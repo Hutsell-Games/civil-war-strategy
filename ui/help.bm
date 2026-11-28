@@ -1,0 +1,170 @@
+' The help that F1 shows at a menu (menu_arrow_key): the text of HELP_FILE, as the DOS game's
+' CWSDOC.COM showed it. The file starts with the list of topics, and each topic starts at its
+' heading (help_heading$).
+
+' Shows the help, from the list of topics, until the player goes back to the game. F1 to F4
+' show a topic. Up, Down, PgUp and PgDn move through a topic longer than the screen. F5 or Esc
+' goes back. A script is told of each wait as place 3, with the topic's number for its letter:
+' 0 for the list, 1 to 4 for a topic. The caller draws the game's screen again.
+SUB help_show
+    DIM lines$(HELP_MAX_LINES)
+    DIM line_count AS INTEGER
+    DIM topic AS INTEGER
+    DIM first AS INTEGER
+    DIM last AS INTEGER
+    DIM top AS INTEGER
+    DIM pressed$
+    CALL help_load(lines$(), line_count)
+    IF line_count = 0 THEN
+        CLS
+        COLOR COLOR_YELLOW
+        LOCATE 14, 10
+        PRINT "The help is the file "; HELP_FILE; ", and it is missing."
+        CALL report_wait_key
+        EXIT SUB
+    END IF
+    topic = 0
+    CALL help_topic_lines(lines$(), line_count, topic, first, last)
+    top = first
+    DO
+        CALL help_draw_page(lines$(), first, last, top)
+        CALL script_mark_key_wait(3, LTRIM$(STR$(topic)))
+        DO
+            _LIMIT 60
+            pressed$ = INKEY$
+        LOOP WHILE pressed$ = ""
+        IF pressed$ = CHR$(KEY_ESC) THEN
+            EXIT DO
+        END IF
+        IF LEN(pressed$) = 2 THEN
+            pressed$ = RIGHT$(pressed$, 1)
+            IF pressed$ = KEY_F5$ THEN
+                EXIT DO
+            END IF
+            SELECT CASE pressed$
+                CASE KEY_F1$, KEY_F2$, KEY_F3$, KEY_F4$
+                    topic = INSTR(KEY_F1$ + KEY_F2$ + KEY_F3$ + KEY_F4$, pressed$)
+                    CALL help_topic_lines(lines$(), line_count, topic, first, last)
+                    top = first
+                CASE KEY_DOWN$
+                    top = top + 1
+                CASE KEY_UP$
+                    top = top - 1
+                CASE KEY_PAGE_DOWN$
+                    top = top + HELP_PAGE_ROWS
+                CASE KEY_PAGE_UP$
+                    top = top - HELP_PAGE_ROWS
+            END SELECT
+            top = help_page_top(top, first, last)
+        END IF
+    LOOP
+END SUB
+
+' The heading line of a topic, 1 to HELP_TOPICS, in the order of the list of topics.
+FUNCTION help_heading$ (topic)
+    SELECT CASE topic
+        CASE 1
+            help_heading$ = "OBJECT OF THE GAME"
+        CASE 2
+            help_heading$ = "MAP"
+        CASE 3
+            help_heading$ = "GETTING STARTED"
+        CASE 4
+            help_heading$ = "CUSTOMIZING"
+        CASE ELSE
+            help_heading$ = ""
+    END SELECT
+END FUNCTION
+
+' The topic whose heading a line is, or 0 when it is no heading.
+FUNCTION help_topic_of (text$)
+    DIM k AS INTEGER
+    help_topic_of = 0
+    FOR k = 1 TO HELP_TOPICS
+        IF RTRIM$(text$) = help_heading$(k) THEN
+            help_topic_of = k
+            EXIT FUNCTION
+        END IF
+    NEXT k
+END FUNCTION
+
+' The lines of a topic, first to last: from its heading to the line before the next heading,
+' less the blank lines at its end. Topic 0 is the list of topics, the lines before the first
+' heading. A topic whose heading the file does not have gives no lines: last is below first.
+SUB help_topic_lines (lines$(), line_count, topic, first, last)
+    DIM i AS INTEGER
+    first = 1
+    last = 0
+    IF topic > 0 THEN
+        first = 0
+        FOR i = 1 TO line_count
+            IF help_topic_of(lines$(i)) = topic THEN
+                first = i
+                EXIT FOR
+            END IF
+        NEXT i
+        IF first = 0 THEN
+            first = 1
+            EXIT SUB
+        END IF
+    END IF
+    last = line_count
+    FOR i = first + 1 TO line_count
+        IF help_topic_of(lines$(i)) > 0 THEN
+            last = i - 1
+            EXIT FOR
+        END IF
+    NEXT i
+    DO WHILE last >= first
+        IF RTRIM$(lines$(last)) <> "" THEN
+            EXIT DO
+        END IF
+        last = last - 1
+    LOOP
+END SUB
+
+' The first line a page shows: top, kept so that the page starts within the topic and shows
+' as many of its lines as fit.
+FUNCTION help_page_top (top, first, last)
+    DIM shown AS INTEGER
+    shown = top
+    IF shown > last - HELP_PAGE_ROWS + 1 THEN
+        shown = last - HELP_PAGE_ROWS + 1
+    END IF
+    IF shown < first THEN
+        shown = first
+    END IF
+    help_page_top = shown
+END FUNCTION
+
+' Draws a page of the help: the topic's lines from top, its headings in yellow, and the keys
+' at the bottom. A topic longer than a page says which of its lines the page starts on.
+SUB help_draw_page (lines$(), first, last, top)
+    DIM i AS INTEGER
+    DIM bottom AS INTEGER
+    CLS
+    IF last < first THEN
+        COLOR COLOR_YELLOW
+        LOCATE 2, 3
+        PRINT "This topic is not in the file "; HELP_FILE; "."
+    END IF
+    bottom = top + HELP_PAGE_ROWS - 1
+    IF bottom > last THEN
+        bottom = last
+    END IF
+    FOR i = top TO bottom
+        COLOR COLOR_GRAY
+        IF help_topic_of(lines$(i)) > 0 THEN
+            COLOR COLOR_YELLOW
+        END IF
+        LOCATE i - top + 1, 1
+        PRINT lines$(i);
+    NEXT i
+    COLOR COLOR_LIGHT_CYAN
+    LOCATE 29, 2
+    PRINT "F1-F4 Topics   Up Down PgUp PgDn   F5 or Esc Back to the Game";
+    IF last - first + 1 > HELP_PAGE_ROWS THEN
+        LOCATE 29, 66
+        PRINT "Line"; top - first + 1; "of"; last - first + 1;
+    END IF
+END SUB

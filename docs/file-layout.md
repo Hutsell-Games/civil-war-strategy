@@ -67,6 +67,7 @@ A topic has a file of the same name in each folder that has a part of it: `army.
 | `ui\ai.bm` | The computer's messages |
 | `ui\events.bm` | The special events' messages and tunes |
 | `ui\victory.bm` | The warnings, the end of the game and the Hall of Fame |
+| `ui\help.bm` | The help that F1 shows: the topics of `docs\CWSDOC.TXT` |
 | `draw\map.bm` | The map's line work, the cities, the fleets and the markers |
 | `draw\icons.bm` | The flags of armies and trains, and the large flags |
 | `draw\ships.bm` | The ships' icons and pictures |

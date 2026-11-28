@@ -112,6 +112,7 @@ SUB tuning_defaults
     rail_per_city = 5
     rail_most_times = 2
     rail_least_divisor = 4
+    train_destination_hidden = 1
     ai_move_spread = 30
     ai_leave_fort_penalty = 25
     ai_leave_fort_realism_penalty = 50
@@ -146,6 +147,7 @@ SUB tuning_defaults
     ai_fleet_wanted = 5
     ai_reinforce_below = 155
     ai_fortify_cash = 222
+    map_name_style = 2
 END SUB
 
 ' Sets the knob named key$ to value#. why$ is "" when it was set; otherwise it says why
@@ -699,6 +701,11 @@ SUB tuning_set (key$, value#, why$)
             IF why$ = "" THEN
                 rail_least_divisor = value#
             END IF
+        CASE "train_destination_hidden"
+            why$ = tuning_check$(key$, value#, 0, 1, TRUE)
+            IF why$ = "" THEN
+                train_destination_hidden = value#
+            END IF
         CASE "ai_move_spread"
             why$ = tuning_check$(key$, value#, 0, 1000, TRUE)
             IF why$ = "" THEN
@@ -869,6 +876,11 @@ SUB tuning_set (key$, value#, why$)
             IF why$ = "" THEN
                 ai_fortify_cash = value#
             END IF
+        CASE "map_name_style"
+            why$ = tuning_check$(key$, value#, 1, 3, TRUE)
+            IF why$ = "" THEN
+                map_name_style = value#
+            END IF
         CASE ELSE
             why$ = "unknown knob: " + key$
     END SELECT
@@ -986,6 +998,7 @@ FUNCTION tuning_changes$
     list$ = list$ + tuning_note$("rail_per_city", (rail_per_city), 5)
     list$ = list$ + tuning_note$("rail_most_times", (rail_most_times), 2)
     list$ = list$ + tuning_note$("rail_least_divisor", (rail_least_divisor), 4)
+    list$ = list$ + tuning_note$("train_destination_hidden", (train_destination_hidden), 1)
     list$ = list$ + tuning_note$("ai_move_spread", (ai_move_spread), 30)
     list$ = list$ + tuning_note$("ai_leave_fort_penalty", (ai_leave_fort_penalty), 25)
     list$ = list$ + tuning_note$("ai_leave_fort_realism_penalty", (ai_leave_fort_realism_penalty), 50)
@@ -1020,6 +1033,7 @@ FUNCTION tuning_changes$
     list$ = list$ + tuning_note$("ai_fleet_wanted", (ai_fleet_wanted), 5)
     list$ = list$ + tuning_note$("ai_reinforce_below", (ai_reinforce_below), 155)
     list$ = list$ + tuning_note$("ai_fortify_cash", (ai_fortify_cash), 222)
+    list$ = list$ + tuning_note$("map_name_style", (map_name_style), 2)
     tuning_changes$ = list$
 END FUNCTION
 

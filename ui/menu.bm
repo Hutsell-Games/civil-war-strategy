@@ -67,9 +67,7 @@ END SUB
 ' Draws the menu's box at menu_col and menu_row, with its heading and its rows in menu_color.
 SUB draw_menu (title_col, menu_width)
     DIM i AS INTEGER
-    VIEW (8 * menu_col - 6, 16 * menu_row - 11)-(8 * (menu_col + menu_width + 1) + 7, 16 * (menu_row + menu_item_count + 2) + 8)
-    CLS 1
-    VIEW
+    CALL clear_area(8 * menu_col - 6, 16 * menu_row - 11, 8 * (menu_col + menu_width + 1) + 7, 16 * (menu_row + menu_item_count + 2) + 8)
     LINE (8 * menu_col - 6, 16 * menu_row - 11)-(8 * (menu_col + menu_width + 1) + 7, 16 * (menu_row + menu_item_count + 2) + 8), menu_color, B
     LINE (8 * menu_col - 2, 16 * (menu_row + 1) + 3)-(8 * (menu_col + menu_width + 1) + 3, 16 * (menu_row + 1) + 6), menu_color, B
     IF ABS(menu_box_type) = BOX_DOUBLE THEN
@@ -261,7 +259,8 @@ END SUB
 
 ' A key of two bytes at a menu, given by its second byte. Up, Down, PgUp and PgDn move the row,
 ' round from one end to the other. At a plain menu (MENU_PLAIN) and the main menu
-' (MENU_MAIN_KEYS), F3 draws the screen again and F4 shows the force report. F7 ends the turn
+' (MENU_MAIN_KEYS), F1 shows the help, F3 draws the screen again and F4 shows the force
+' report. F7 ends the turn
 ' (done = TRUE) at the main menu only: the original took it at every plain menu, where the 99
 ' it gives back was read as a row.
 SUB menu_arrow_key (kind, pressed$, row, title_col, menu_width, done)
@@ -274,6 +273,11 @@ SUB menu_arrow_key (kind, pressed$, row, title_col, menu_width, done)
             row = row + 1
         CASE KEY_PAGE_DOWN$
             row = menu_item_count
+        CASE KEY_F1$
+            IF kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS THEN
+                CALL help_show
+                CALL menu_redraw(title_col, menu_width)
+            END IF
         CASE KEY_F3$
             IF kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS THEN
                 CALL menu_redraw(title_col, menu_width)
@@ -343,8 +347,8 @@ SUB menu_mark_row (kind, row, menu_width, row_shown)
                 IF _FILEEXISTS(file$) THEN
                     CALL draw_picture(550, 150, file$)
                     IF current_side = SIDE_REBEL THEN
-                        PAINT (560, 160), 8, 0
-                        PAINT (570, 155), 7, 0
+                        CALL paint_fill(560, 160, 8, 0)
+                        CALL paint_fill(570, 155, 7, 0)
                     END IF
                 END IF
             END IF

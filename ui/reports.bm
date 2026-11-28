@@ -192,7 +192,10 @@ SUB report_armies (side)
     END IF
     IF train_army(side) > 0 THEN
         COLOR COLOR_YELLOW
-        PRINT " Army #"; train_army(side); army_name$(train_army(side)); " on train to "; city_name$(army_order(train_army(side)));
+        PRINT " Army #"; train_army(side); army_name$(train_army(side)); " on train";
+        IF train_destination_shown(side) THEN
+            PRINT " to "; city_name$(army_order(train_army(side)));
+        END IF
     END IF
     LINE (0, 0)-(639, 449), 15, B
     LINE (0, 62)-(639, 62), 15
@@ -333,9 +336,7 @@ END SUB
 
 '                               Battle Report
 SUB report_battle_summary
-    VIEW (200, 123)-(400, 412)
-    CLS 1
-    VIEW
+    CALL clear_area(200, 123, 400, 412)
     LINE (200, 123)-(400, 412), 15, B
     COLOR COLOR_YELLOW
     LOCATE 9, 32

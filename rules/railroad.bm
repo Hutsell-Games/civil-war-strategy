@@ -26,6 +26,12 @@ SUB railroad_unload (side)
     army_order(army) = ORDER_BUSY
 END SUB
 
+' Whether the screen may name the city the side's train is going to. The side to move always
+' sees its own.
+FUNCTION train_destination_shown (side)
+    train_destination_shown = (side = current_side) OR (opt_players <> PLAYERS_TWO) OR (train_destination_hidden = 0)
+END FUNCTION
+
 ' Counts the side's track out of a city: each road to a city of the side, and each road on
 ' from there to another city of the side.
 FUNCTION railroad_route_count (side, city)

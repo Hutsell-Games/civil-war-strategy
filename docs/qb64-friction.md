@@ -10,6 +10,40 @@ concern named groups of constants, parameter intent and diagnostics. These are
 inputs to a QB64Rust decision, not decisions to add features. The game continues
 to use source accepted by both QB64Rust and QB64pe.
 
+## What QB64Rust makes of this list (2026-11-28)
+
+Reviewed on 2026-11-28 from QB64Rust's side. Its records are in QB64Rust's
+`docs\DECISIONS.md` and `docs\SOMEDAY.md`; this section only says where each item went.
+
+- **Built as lints, which change no program (sections 6 and 7).** `never-set`
+  warns about a SUB's or FUNCTION's local variable that is read but never set. It
+  names the array of the same name when there is one, as `side_cash()` was for
+  `ai_fortify`. `single-fraction` warns where a SINGLE variable holding a fraction
+  such as `.3` is multiplied and the result stored in an integer. Both are given in
+  included files too, since this game's code is all in `.bm` files. On the port
+  before commit `87c054d`, `never-set` reports `side_cash` in `ai/forces.bm`. On the
+  original `CWSTRAT.BAS` (QB64Rust's `tests\programs\civil-war-strategy`), it reports
+  `index` in `SUB events`, the mercenaries of rule change G20, and `index` in
+  `SUB menu`, line 4809, where `CASE 5` prints `armyname$(index)` with `index`
+  always 0. Whether the port's menu keeps that is not checked.
+- **Worth building behind the extension switch, when it exists (sections 4, 5 and 7).**
+  `ENUM` comes first, as a checked type that would catch a `REDRAW_*` value passed
+  where a `VICTORY_*` one belongs. Constants with a scope alone would not. `BYVAL`
+  for BASIC procedures comes second; it would replace calls such as
+  `menu_army_recruit((current_side))`. After them come defaults on `TYPE` fields
+  and fields by name, which would replace most of `make_knobs.py`'s output. The
+  knobs would first have to move into a `TYPE`.
+- **Worth it, but only after a design (sections 1 and 2).** Module scope has the
+  strongest evidence and the most risk. Private names alone would not have saved
+  `fleet_at_sea`, since both names were meant to be seen everywhere; that needs
+  qualified names. Keeping drawing and keyboard input out of `rules\` stays a
+  project check under any module system. Revisit it when the engine split has an
+  interface, as "Keeping the evidence current" says.
+- **Not a compiler feature (sections 3 and 8).** One `.bm` file that includes the
+  procedure files, included by both `cws.bas` and `tests/rules_test.bas`, removes
+  the double list in plain BASIC. The positional `CITIES.GRD` is the game's format
+  choice.
+
 ## 1. Files do not give names a scope
 
 **Evidence.** [cws.bas](../cws.bas) textually includes the procedure files, and

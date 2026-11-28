@@ -7,9 +7,9 @@
 SUB paint_at_pen (fill, border)
     DIM x AS INTEGER
     DIM y AS INTEGER
-    x = POINT(0)
-    y = POINT(1)
-    PAINT (x, y), fill, border
+    x = POINT(2)
+    y = POINT(3)
+    CALL paint_fill(x, y, fill, border)
 END SUB
 
 SUB draw_cannon
@@ -22,8 +22,8 @@ SUB draw_cannon
     PSET (580, 380), 0
 
     DRAW "BR15"
-    x = POINT(0)
-    y = POINT(1)
+    x = POINT(2)
+    y = POINT(3)
     CIRCLE (x, y), 25, 1, , , 1.4
     CIRCLE (x + 5, y), 27, 1, 4, 1.5, 1.4
     CIRCLE (x, y), 29, 1, , , 1.4
@@ -44,14 +44,14 @@ SUB draw_cannon
     DRAW "BU5C8F8D7F6R1F1R16D7E3U7G3E2BE2C8L16H6U8C8G3BE3C8H8G6BR5"
     CALL paint_at_pen(8, 8)
     DRAW "BL38"
-    x = POINT(0)
-    y = POINT(1)
+    x = POINT(2)
+    y = POINT(3)
     CIRCLE (x, y), 30, 4, , , 1.4
     CIRCLE (x + 5, y), 35, 4, 4, 1.5, 1.4
     CIRCLE (x, y), 35, 4, , , 1.4
     CIRCLE (x, y), 8, 4, , , 1.4
-    PAINT (x, y), 1, 4
-    PAINT (x, y), 0, 4
+    CALL paint_fill(x, y, 1, 4)
+    CALL paint_fill(x, y, 0, 4)
     DRAW "BR23"
     CALL paint_at_pen(1, 4)
     CALL paint_at_pen(4, 4)
@@ -107,8 +107,8 @@ SUB draw_chesapeake
     LINE -(525, 115)
     LINE -(515, 85)
     LINE -(527, 95)
-    PAINT (500, 400), 1, 10
-    PAINT (510, 110), 2
+    CALL paint_fill(500, 400, 1, 10)
+    CALL paint_fill(510, 110, 2, 2)
 END SUB
 
 ' Loads a .PNG picture file of the 16 colors of SCREEN 12 and returns its image handle, for
@@ -128,7 +128,7 @@ END SUB
 
 ' The title screen. It also takes the capital's star from the icon file, for draw_cities.
 SUB draw_title
-    SCREEN 12
+    CALL screen_show
     CALL draw_picture(100, 100, GFXDIR + "CWSICON.PNG")
     GET (101, 101)-(113, 113), pic_capital()
     CLS

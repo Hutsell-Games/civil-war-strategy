@@ -20,7 +20,7 @@ SUB draw_map_marker (from_city, to_city, mark)
     y1 = city_y(to_city)
     SELECT CASE mark
         CASE MARK_MOVE_LINE
-            LINE (x, y)-(x1, y1), 15, , &HF0F0
+            CALL line_styled(x, y, x1, y1, 15, &HF0F0&)
 
         CASE MARK_RECRUIT
             FOR i = 6 TO 8
@@ -35,7 +35,7 @@ SUB draw_map_marker (from_city, to_city, mark)
             FOR j = 1 TO 3
                 FOR i = 4 TO 10 STEP 1
                     CIRCLE (x, y), i, 4
-                    PAINT (x, y), 14, 4
+                    CALL paint_fill(x, y, 14, 4)
                     ' Not sound_effect: the RND is drawn only with the sound on, as in the original.
                     IF opt_sound >= SOUND_EFFECTS THEN
                         SOUND 37 + 50 * RND, .03
@@ -50,7 +50,7 @@ SUB draw_map_marker (from_city, to_city, mark)
                 CALL draw_map_restore(x - 8, y - 6, x + 10, y + 8)
             END IF
             IF x1 + y1 > 0 THEN
-                LINE (x, y)-(x1, y1), 2, , &HF0F0
+                CALL line_styled(x, y, x1, y1, 2, &HF0F0&)
             END IF
             ' The flag of an army still in the city covers a corner of the city's mark.
             IF city_army(from_city) = 0 THEN
@@ -59,7 +59,7 @@ SUB draw_map_marker (from_city, to_city, mark)
 
         CASE MARK_ERASE_LINE
             IF x1 + y1 > 0 THEN
-                LINE (x, y)-(x1, y1), 2, , &HF0F0
+                CALL line_styled(x, y, x1, y1, 2, &HF0F0&)
             END IF
 
         CASE MARK_FLASH_FRAME
@@ -91,10 +91,10 @@ SUB draw_map_marker (from_city, to_city, mark)
             LINE -(x - 6, y - 2), 12
             LINE -(x - 10, y), 12
             LINE -(x + 1, y), 12
-            PAINT (x - 2, y - 1), 15, 12
+            CALL paint_fill(x - 2, y - 1, 15, 12)
 
         CASE MARK_ROAD
-            LINE (x + 12, y + 11)-(x1, y1), 0, , &H1111
+            CALL line_styled(x + 12, y + 11, x1, y1, 0, &H1111&)
 
         CASE ELSE
     END SELECT
@@ -146,7 +146,7 @@ END SUB
 SUB draw_city_dot (city, dot_color)
     CIRCLE (city_x(city), city_y(city)), 4, 0
     CIRCLE (city_x(city), city_y(city)), 3, dot_color
-    PAINT (city_x(city), city_y(city)), dot_color, dot_color
+    CALL paint_fill(city_x(city), city_y(city), dot_color, dot_color)
 END SUB
 
 ' Erases a city's fort mark and draws the cities again, after its fort level changed.
@@ -159,33 +159,197 @@ SUB city_redraw_fort (city)
     CALL draw_cities
 END SUB
 
+' The cities' names on the map, in the screen's font at 8 by 16 pixels a letter. The DOS game drew
+' them in capitals of its own strokes, 12 pixels a letter at this screen's size. A name is centered
+' below its city, or as near to that as it is free (city_name_place). Each name has an outline
+' around its letters, so that it reads over rivers, roads and the mountains. The outlines go
+' first, then the letters, so no outline covers a letter.
+' _PRINTSTRING takes the screen's own pixels, whatever WINDOW says: name_left and name_top are
+' twice the map's coordinates.
 SUB draw_city_names
     DIM k AS INTEGER
-    DIM j AS INTEGER
-    DIM letter_x AS INTEGER
-    DIM letter AS INTEGER
+    DIM pass AS INTEGER
+    DIM dx AS INTEGER
+    DIM dy AS INTEGER
+    DIM style AS INTEGER
+    DIM letter_color AS INTEGER
+    DIM outline_color AS INTEGER
+    DIM old_color AS LONG
+    DIM name_left(MAX_CITIES) AS INTEGER
+    DIM name_top(MAX_CITIES) AS INTEGER
+    style = map_name_style
     FOR k = 1 TO MAX_CITIES
-        FOR j = 1 TO LEN(city_name$(k))
-            letter_x = city_x(k) + 6 * (j - 4) - 3
-            letter = ASC(MID$(UCASE$(city_name$(k)), j, 1)) - 64
-            IF letter_x > MAP_RIGHT THEN
-                EXIT FOR
-            END IF
-            PSET (letter_x, city_y(k) + 12), 10
-
-            IF city_port_type(k) < PORT_RIVER THEN
-                IF opt_alt_colors > 0 THEN
-                    DRAW "S4C7"
+        CALL city_name_place(k, name_left(), name_top())
+    NEXT k
+    old_color = _DEFAULTCOLOR
+    _FONT map_name_font
+    _PRINTMODE _KEEPBACKGROUND
+    FOR pass = 1 TO 2
+        FOR k = 1 TO MAX_CITIES
+            SELECT CASE style
+                CASE 2
+                    outline_color = 0
+                    letter_color = 15
+                    IF city_port_type(k) >= PORT_RIVER THEN letter_color = 11
+                CASE 3
+                    outline_color = map_color_under(name_left(k) \ 2, name_top(k) \ 2 + 1, (name_left(k) + 8 * LEN(city_name$(k))) \ 2, name_top(k) \ 2 + 7)
+                    letter_color = 0
+                    IF city_port_type(k) >= PORT_RIVER THEN letter_color = 15
+                CASE ELSE
+                    outline_color = 15
+                    letter_color = 0
+                    IF city_port_type(k) >= PORT_RIVER THEN letter_color = 1
+            END SELECT
+            IF pass = 1 THEN
+                IF style = 3 THEN
+                    LINE ((name_left(k) - 2) / 2, (name_top(k) + 1) / 2)-((name_left(k) + 8 * LEN(city_name$(k)) + 1) / 2, (name_top(k) + 14) / 2), outline_color, BF
                 ELSE
-                    DRAW "S4C0"
+                    COLOR outline_color
+                    FOR dy = -1 TO 1
+                        FOR dx = -1 TO 1
+                            IF dx <> 0 OR dy <> 0 THEN
+                                _PRINTSTRING (name_left(k) + dx, name_top(k) + dy), city_name$(k)
+                            END IF
+                        NEXT dx
+                    NEXT dy
                 END IF
             ELSE
-                DRAW "C10"
+                COLOR letter_color
+                _PRINTSTRING (name_left(k), name_top(k)), city_name$(k)
             END IF
-            IF letter > 0 AND letter < 27 THEN
-                DRAW map_font$(letter)
+        NEXT k
+    NEXT pass
+    _PRINTMODE _FILLBACKGROUND
+    _FONT screen_font
+    COLOR old_color
+END SUB
+
+' Sets name_left(city) and name_top(city): the screen's pixel where the city's name starts, the
+' top left of its first letter's cell. The names of the cities before it are placed already.
+' The name's home is centered below the city's dot. When it is not free there (city_name_is_free),
+' the name moves the least that frees it: sideways 2 pixels at a time, or down, where a pixel down
+' counts as two sideways and 10 down is the most. A name that is free nowhere near stays at home.
+SUB city_name_place (city, name_left() AS INTEGER, name_top() AS INTEGER)
+    DIM name_width AS INTEGER
+    DIM home_x AS INTEGER
+    DIM home_y AS INTEGER
+    DIM cost AS INTEGER
+    DIM dx AS INTEGER
+    DIM dy AS INTEGER
+    DIM side AS INTEGER
+    name_width = 8 * LEN(city_name$(city))
+    home_x = 2 * city_x(city) - name_width \ 2
+    home_x = _MAX(4, _MIN(home_x, 2 * MAP_RIGHT - 3 - name_width))
+    home_y = 2 * city_y(city) + 12
+    name_left(city) = home_x
+    name_top(city) = home_y
+    FOR cost = 0 TO 60 STEP 2
+        FOR dy = 0 TO _MIN(cost \ 2, 10) STEP 2
+            dx = cost - 2 * dy
+            FOR side = -1 TO 1 STEP 2
+                IF city_name_is_free(city, home_x + side * dx, home_y + dy, name_left(), name_top()) THEN
+                    name_left(city) = home_x + side * dx
+                    name_top(city) = home_y + dy
+                    EXIT SUB
+                END IF
+            NEXT side
+        NEXT dy
+    NEXT cost
+END SUB
+
+' Whether the city's name may start at the screen's pixel left, top: on the map, and clear of every
+' city's mark, of the place of every city's flag, and of the names of the cities before it.
+' The letters of a name fill rows 2 to 13 of their cells; with the outline, a pixel more each way.
+FUNCTION city_name_is_free (city, left, top, name_left() AS INTEGER, name_top() AS INTEGER)
+    DIM other AS INTEGER
+    DIM right AS INTEGER
+    DIM x AS INTEGER
+    DIM y AS INTEGER
+    DIM mark_right AS INTEGER
+    right = left + 8 * LEN(city_name$(city))
+    city_name_is_free = FALSE
+    IF left < 4 OR right > 2 * MAP_RIGHT - 3 OR top + 14 > 2 * 440 - 3 THEN
+        EXIT FUNCTION
+    END IF
+    FOR other = 1 TO MAX_CITIES
+        x = 2 * city_x(other)
+        y = 2 * city_y(other)
+        ' The city's dot and fort, or the capital's star and the fort's box beside it (draw_city).
+        mark_right = x + 11
+        IF other = side_capital(SIDE_UNION) OR other = side_capital(SIDE_REBEL) THEN
+            mark_right = x + 31
+        END IF
+        IF boxes_overlap(left - 1, top + 1, right, top + 14, x - 13, y - 13, mark_right, y + 11) THEN
+            EXIT FUNCTION
+        END IF
+        ' The place of the city's flag (draw_flag_icon).
+        IF boxes_overlap(left - 1, top + 1, right, top + 14, x - 40, y - 34, x - 3, y - 5) THEN
+            EXIT FUNCTION
+        END IF
+        ' The name of a city placed before.
+        IF other < city THEN
+            IF boxes_overlap(left - 2, top, right + 1, top + 15, name_left(other) - 1, name_top(other) + 1, name_left(other) + 8 * LEN(city_name$(other)), name_top(other) + 14) THEN
+                EXIT FUNCTION
             END IF
-        NEXT j
+        END IF
+    NEXT other
+    city_name_is_free = TRUE
+END FUNCTION
+
+' Whether the boxes from left1, top1 to right1, bottom1 and from left2, top2 to right2, bottom2
+' have a pixel in common.
+FUNCTION boxes_overlap (left1, top1, right1, bottom1, left2, top2, right2, bottom2)
+    boxes_overlap = left1 <= right2 AND left2 <= right1 AND top1 <= bottom2 AND top2 <= bottom1
+END FUNCTION
+
+' The color most of the bare map has from x1, y1 to x2, y2, the land's (2) or the sea's (1), for a
+' name's halo. It reads map_base, the map before its cities (draw_map_area). The land's when there
+' is no map_base.
+FUNCTION map_color_under (x1, y1, x2, y2)
+    DIM m AS _MEM
+    DIM x AS INTEGER
+    DIM y AS INTEGER
+    DIM land AS LONG
+    DIM sea AS LONG
+    DIM pixel AS INTEGER
+    map_color_under = 2
+    IF map_base >= -1 THEN
+        EXIT FUNCTION
+    END IF
+    m = _MEMIMAGE(map_base)
+    FOR y = _MAX(y1, 0) TO _MIN(y2, 479)
+        FOR x = _MAX(x1, 0) TO _MIN(x2, 639)
+            pixel = _MEMGET(m, m.OFFSET + (2 * y) * 1280& + 2 * x, _UNSIGNED _BYTE)
+            IF pixel = 1 THEN
+                sea = sea + 1
+            ELSEIF pixel = 2 THEN
+                land = land + 1
+            END IF
+        NEXT x
+    NEXT y
+    _MEMFREE m
+    IF sea > land THEN
+        map_color_under = 1
+    END IF
+END FUNCTION
+
+' DRAWs strokes$, a letter of map_font$, in letter_color from the pen, with each pixel of the DOS
+' game's screen a block of 2 by 2, as the DOS game's letters looked at twice the size. A letter
+' drawn once has lines one pixel thin, faint on the map, and a gap where two of its strokes only
+' touched, as the bar of a T. So it is drawn four times, from the pen and half a DOS pixel right,
+' down, and both. The pen's pixel, which the caller set, takes its whole block; PSET also sets
+' DRAW's color, so each copy names letter_color. The pen ends after the last.
+SUB draw_map_letter (strokes$, letter_color)
+    DIM x!
+    DIM y!
+    DIM pen_color AS INTEGER
+    DIM k AS INTEGER
+    x! = POINT(2)
+    y! = POINT(3)
+    pen_color = POINT(x!, y!)
+    FOR k = 0 TO 3
+        PSET (x! + (k AND 1) * .5, y! + (k \ 2) * .5), pen_color
+        DRAW "C" + LTRIM$(STR$(letter_color)) + strokes$
     NEXT k
 END SUB
 
@@ -258,7 +422,7 @@ SUB draw_commerce_box (side)
         FOR j = 1 TO LEN(word$)
             letter = ASC(MID$(UCASE$(word$), j, 1)) - 64
             PSET (440 + 10 * j, 312), 0
-            DRAW map_font$(letter)
+            CALL draw_map_letter(map_font$(letter), 0)
         NEXT j
     ELSE
         LINE (447, 291)-(525, 335), 1, BF
@@ -301,19 +465,53 @@ END SUB
 
 ' Clears the screen and draws the map, with everything on it.
 SUB draw_map
-    SCREEN 12
+    CALL screen_show
     CALL draw_map_area
 END SUB
 
 ' Draws the map again over its area, (1, 16) to (MAP_RIGHT, 440). The rest of the screen stays as
 ' it is: the top line, the bottom line and the panel at the right.
+' Drawing the bare map fills the land and the sea while the player watches, so it is drawn once and
+' then copied back from map_base. Only what lies inside the map's box is copied back, so the bare
+' map draws nothing outside it. The marks are drawn again each time.
 SUB draw_map_area
-    DIM k AS INTEGER
-    ' DRAW's scale as SCREEN leaves it, since the letters and marks below take the scale in force.
-    DRAW "S4"
+    ' DRAW's scale as screen_show leaves it, since the letters and marks below take the scale in force.
+    DRAW "S8"
+    IF map_base < -1 THEN
+        CALL draw_map_put_bare
+    ELSE
+        CALL draw_map_bare
+    END IF
+    ' The marks start from the same color and pen whichever way the bare map came.
+    COLOR COLOR_LIGHT_GREEN
+    PSET (380, 120), POINT(380, 120)
+    CALL draw_map_marks
+END SUB
+
+' Puts the bare map, as draw_map_bare kept it in map_base, back over the map's area. It copies the
+' screen's pixels that the bare map covers: x from 2 * 1 to 2 * MAP_RIGHT and y from 2 * 16 to
+' 2 * 440, as its box's lines are one pixel thin on the screen of twice the size.
+SUB draw_map_put_bare
+    DIM source AS _MEM
+    DIM target AS _MEM
+    DIM y AS INTEGER
+    DIM offset AS _OFFSET
+    source = _MEMIMAGE(map_base)
+    target = _MEMIMAGE(0)
+    FOR y = 2 * 16 TO 2 * 440
+        offset = y * 1280& + 2
+        _MEMCOPY source, source.OFFSET + offset, 2 * MAP_RIGHT - 1 TO target, target.OFFSET + offset
+    NEXT y
+    _MEMFREE source
+    _MEMFREE target
+END SUB
+
+' Draws the bare map over its area: the land, the sea, the borders, the rivers and the mountains.
+' It keeps a copy in map_base, for draw_map_put_bare and draw_map_restore.
+SUB draw_map_bare
     LINE (1, 16)-(MAP_RIGHT, 440), 0, BF
     LINE (1, 16)-(MAP_RIGHT, 440), 10, B
-    PAINT (200, 200), 2, 10
+    CALL paint_fill(200, 200, 2, 10)
     COLOR COLOR_LIGHT_GREEN
     '==========================  Mountains =================================
     IF pic_mountain < -1 THEN
@@ -500,9 +698,9 @@ SUB draw_map_area
     LINE -(25, 435)
     LINE -(1, 435)
     '----------------------------------
-    PAINT (250, 430), 1, 10
-    PAINT (110, 439), 1, 10
-    PAINT (50, 439), 1, 10
+    CALL paint_fill(250, 430, 1, 10)
+    CALL paint_fill(110, 439, 1, 10)
+    CALL paint_fill(50, 439, 1, 10)
     '----------------------------------
     LINE (1, 300)-(61, 300) 'Ark
     LINE (91, 205)-(71, 205)
@@ -599,7 +797,12 @@ SUB draw_map_area
         _FREEIMAGE map_base
     END IF
     map_base = _COPYIMAGE(0)
+END SUB
 
+' Draws what changes on the map over the bare map: the cities, their names, the trains, the flags,
+' the marks, the fleets, the train's box and the month.
+SUB draw_map_marks
+    DIM k AS INTEGER
     CALL draw_cities
     PSET (493, 280), 1
     IF fleet_city(SIDE_UNION) = 30 OR fleet_city(SIDE_REBEL) = 30 THEN

@@ -1,8 +1,9 @@
 OPTION _EXPLICIT
 DEFINT A-Z
-' The window opens at 1280 by 960 (window_open). The player may resize it, and the 640 by 480 screen
-' is scaled to fill it. Alt+Enter goes full screen.
-$RESIZE:STRETCH
+' The window opens at 1280 by 960, the size of the screen (window_open). The player may resize it,
+' and the screen is scaled to fill it, smoothly, so that its thin lines stay when it is made
+' smaller. Alt+Enter goes full screen.
+$RESIZE:SMOOTH
 ' $INCLUDE: 'cws.bi'
 DIM replay AS INTEGER
 DIM message$
@@ -60,6 +61,12 @@ DO
             CALL stop_on_load_error(tuning_error$)
         END IF
         CALL show_new_game
+    END IF
+    ' In a two-player game the first player's turn screen comes once the game is chosen, not over
+    ' the title.
+    IF opt_players = PLAYERS_TWO THEN
+        CALL draw_player_turn
+        CALL draw_map
     END IF
     new_game = FALSE
     DO
@@ -150,34 +157,15 @@ DATA "H1U2E1R2F1D2G1L1BE1F1R1","U4R3F1G1L2BR1F2","R3E1H1L2H1E1R3"
 DATA "U4L2BR3R1","H1U3BR4D3G1L1","H2U2BR4D2G2","H2U2BF3BU1D1F1E2U2"
 DATA "E4BD4H4","U2H2BR4G2","E4L4BD4R4"
 
-' Opens the 640 by 480 screen in a window twice its size, 1280 by 960, when the desktop has room
-' for it. No statement sets a window's size, so this asks for 1280 by 960 as the smallest size
-' allowed, which makes the window grow, and then lifts the limit so the player may make it smaller.
-' The window opens at 640 by 400 and takes the screen's 640 by 480 at its first frame. The limit
-' waits for that, or that frame would shrink the window again once the limit is lifted.
+' Loads the screen's font, makes the screen and shows it (screen_show), which fits the window.
 SUB window_open
-    SCREEN 12
-    IF _DESKTOPWIDTH < 1280 OR _DESKTOPHEIGHT < 1024 THEN
-        EXIT SUB
+    screen_font = _LOADFONT(GFXDIR + SCREEN_FONT_FILE, 32, "MONOSPACE")
+    map_name_font = _LOADFONT(GFXDIR + SCREEN_FONT_FILE, 16, "MONOSPACE")
+    IF screen_font <= 0 OR map_name_font <= 0 THEN
+        CALL stop_on_load_error("The font " + GFXDIR + SCREEN_FONT_FILE + " could not be loaded.")
     END IF
-    CALL window_wait_height(480)
-    _WINDOWSIZELIMIT (1280, 960)
-    CALL window_wait_height(960)
-    _WINDOWSIZELIMIT
-END SUB
-
-' Waits until the window reports at least the height asked for, or for a second at most.
-SUB window_wait_height (height)
-    DIM started!
-    started! = TIMER
-    DO
-        _LIMIT 200
-        IF _RESIZE THEN
-            IF _RESIZEHEIGHT >= height THEN
-                EXIT DO
-            END IF
-        END IF
-    LOOP UNTIL ABS(TIMER - started!) > 1
+    screen_image = _NEWIMAGE(1280, 960, 12)
+    CALL screen_show
 END SUB
 
 ' Stops the game with the error of a data file that could not be read: message$, which is ""
@@ -223,6 +211,7 @@ END SUB
 ' $INCLUDE: 'ui/ai.bm'
 ' $INCLUDE: 'ui/events.bm'
 ' $INCLUDE: 'ui/victory.bm'
+' $INCLUDE: 'ui/help.bm'
 ' $INCLUDE: 'draw/map.bm'
 ' $INCLUDE: 'draw/icons.bm'
 ' $INCLUDE: 'draw/ships.bm'

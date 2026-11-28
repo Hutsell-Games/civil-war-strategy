@@ -3758,6 +3758,24 @@ SUB TestLoadGameKeepsTheTrainsCity
     AssertEqualInt 0, city_army(0), "city 0 holds no army"
 END SUB
 
+' The screen names where the side to move sends its train. In a two-player game it does not
+' name where the other side's is going, unless the knob train_destination_hidden is 0 (G68).
+SUB TestTrainDestinationShown
+    DIM players AS INTEGER
+    players = opt_players
+    current_side = SIDE_REBEL
+    train_destination_hidden = 1
+    opt_players = PLAYERS_TWO
+    AssertEqualInt TRUE, train_destination_shown(SIDE_REBEL), "the side to move sees its own"
+    AssertEqualInt FALSE, train_destination_shown(SIDE_UNION), "the other side's is hidden"
+    train_destination_hidden = 0
+    AssertEqualInt TRUE, train_destination_shown(SIDE_UNION), "the knob at 0 shows it, as the original did"
+    train_destination_hidden = 1
+    opt_players = PLAYERS_ONE
+    AssertEqualInt TRUE, train_destination_shown(SIDE_UNION), "one player: the computer's is shown"
+    opt_players = players
+END SUB
+
 ' The computer's strength ratio of the game before is not kept by a new game or a load. It is 0,
 ' as in a game started from the title (G32).
 SUB TestNewGameAndLoadClearTheStrengthRatio
@@ -4104,6 +4122,7 @@ END SUB
 '$INCLUDE: '../ui/ai.bm'
 '$INCLUDE: '../ui/events.bm'
 '$INCLUDE: '../ui/victory.bm'
+'$INCLUDE: '../ui/help.bm'
 '$INCLUDE: '../draw/map.bm'
 '$INCLUDE: '../draw/icons.bm'
 '$INCLUDE: '../draw/ships.bm'

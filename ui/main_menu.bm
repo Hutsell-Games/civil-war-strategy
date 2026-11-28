@@ -65,7 +65,7 @@ SUB menu_main_railroad
         LOCATE 4, PANEL_TEXT_COL
         PRINT "RAILROAD MOVE"
         PSET (550, 20), 0
-        DRAW "C15S6" + TRAIN_OUTLINE$ + "U9L2U5R1BF4"
+        DRAW "C15S12" + TRAIN_OUTLINE$ + "U9L2U5R1BF4"
         side_color = side_color_of(current_side)
         CALL paint_at_pen(side_color, 15)
         COLOR COLOR_WHITE
@@ -135,15 +135,11 @@ END SUB
 
 ' The title menu: Resume Saved Game, Start NEW Game or Quit. The choice is left in
 ' menu_choice as a TITLE_* action. Resume is omitted when no save slot exists. Esc does nothing.
-' In a two-player game the first player's turn screen comes before it.
 SUB menu_title
     CALL clear_bottom_line
     CALL wait_seconds(.3)
     menu_box_type = BOX_DOUBLE
     menu_highlight = COLOR_WHITE
-    IF opt_players = PLAYERS_TWO THEN
-        CALL draw_player_turn
-    END IF
     menu_text$(0) = "Civil War Strategy"
     menu_item_count = 0
     IF any_saved_game THEN
@@ -188,14 +184,18 @@ SUB menu_scenario (picked)
     END IF
 END SUB
 
-' A new game begins: the history file is started when History is on, and the map is drawn.
+' A new game begins: the history file is started when History is on, and the map is drawn. In a
+' two-player game the first player's turn screen comes first and the map after it (cws.bas), so the
+' map is not drawn here only to be cleared.
 SUB show_new_game
     IF opt_history = HISTORY_ON THEN
         CLS
         CALL history_start
     ELSE
-        SCREEN 12
+        CALL screen_show
         CLS
     END IF
-    CALL draw_map
+    IF opt_players <> PLAYERS_TWO THEN
+        CALL draw_map
+    END IF
 END SUB

@@ -2,6 +2,288 @@
 ' numbers there, the top bar, the train's box, the screen between two players' turns, the
 ' waits for a time or a key, and the sound effects and music the Noise setting allows.
 
+' Shows the screen, as SCREEN 12 did in the DOS game. When it is already shown this does
+' nothing, as SCREEN 12 did nothing in SCREEN 12: the picture, the colors, the cursors and
+' DRAW's scale stay. Else it shows it cleared, with those as they start, as after the text screen
+' of the Hall of Fame. The screen is 1280 by 960 (window_open), and WINDOW SCREEN maps the DOS
+' game's 640 by 480 onto it at twice the size, so the game draws in the DOS game's coordinates.
+' Four things the WINDOW does not map. Text has a font of 16 by 32, so LOCATE's 80 columns and
+' 30 rows are where they were. DRAW's scales are twice the DOS game's: S8 where it had S4.
+' POINT(0) and POINT(1) give the pen in the screen's own pixels, so the game reads POINT(2) and
+' POINT(3). And VIEW takes the screen's own pixels, so clear_area clears a part of the screen.
+SUB screen_show
+    ' The text screen has no pixel size.
+    IF _PIXELSIZE(0) <> 0 THEN
+        EXIT SUB
+    END IF
+    SCREEN screen_image
+    _FONT screen_font
+    VIEW
+    COLOR COLOR_WHITE, COLOR_BLACK
+    CLS
+    WINDOW SCREEN (0, 0)-(639.5, 479.5)
+    DRAW "S8"
+    CALL window_fit(1280, 960)
+END SUB
+
+' Fits the window to the desktop after the screen changed to one of screen_width by screen_height
+' pixels: the 1280 by 960 screen, or the Hall of Fame's text screen. The window takes the screen's
+' size. On a desktop with less room it is made as large as fits, in the screen's shape: no
+' statement sets a window's size, so this asks for that size as the largest allowed, which makes
+' the window shrink, and then lifts the limit so the player may make it larger. The limit waits
+' for the window to take the screen's size first, or that would make it grow again. In a browser
+' the screen is the page's canvas, and its size stays.
+SUB window_fit (screen_width, screen_height)
+    DIM fit_width AS INTEGER
+    DIM fit_height AS INTEGER
+    $IF WASM THEN
+    $ELSE
+        ' Room for the window's title bar and the taskbar.
+        IF _DESKTOPWIDTH >= screen_width AND _DESKTOPHEIGHT >= screen_height + 64 THEN
+            EXIT SUB
+        END IF
+        fit_height = _DESKTOPHEIGHT - 96
+        fit_width = CLNG(fit_height) * screen_width \ screen_height
+        IF fit_width > _DESKTOPWIDTH - 32 THEN
+            fit_width = _DESKTOPWIDTH - 32
+            fit_height = CLNG(fit_width) * screen_height \ screen_width
+        END IF
+        CALL window_wait_height(screen_height)
+        _WINDOWSIZELIMIT -(fit_width, fit_height)
+        CALL window_wait_height(fit_height)
+        _WINDOWSIZELIMIT
+    $END IF
+END SUB
+
+' Waits until the window reports the height asked for, or for a second at most.
+SUB window_wait_height (height)
+    DIM started!
+    started! = TIMER
+    DO
+        _LIMIT 200
+        IF _RESIZE THEN
+            IF _RESIZEHEIGHT = height THEN
+                EXIT DO
+            END IF
+        END IF
+    LOOP UNTIL ABS(TIMER - started!) > 1
+END SUB
+
+' Clears the area from x1, y1 to x2, y2 with the background color, as CLS 1 cleared a VIEW of
+' it. The .5 takes in the second pixel of the last column and row, on the screen of twice the size.
+SUB clear_area (x1, y1, x2, y2)
+    LINE (x1, y1)-(x2 + .5, y2 + .5), _BACKGROUNDCOLOR, BF
+END SUB
+
+' A dotted or dashed line as LINE with a style drew it on the DOS game's screen: from x1, y1 to
+' x2, y2 in line_color, with a pixel where the style has a bit set, its 16 bits taken from the top
+' and again from the top after the last. On the screen of twice the size LINE would draw the dots
+' one pixel small, a quarter of their size, so each is drawn as a block of 2 by 2. The pen is left
+' at x2, y2.
+SUB line_styled (x1, y1, x2, y2, line_color, style AS LONG)
+    DIM x AS INTEGER
+    DIM y AS INTEGER
+    DIM across AS INTEGER
+    DIM down AS INTEGER
+    DIM step_x AS INTEGER
+    DIM step_y AS INTEGER
+    DIM excess AS INTEGER
+    DIM count AS INTEGER
+    DIM twice AS INTEGER
+    DIM end_x AS INTEGER
+    DIM end_y AS INTEGER
+    DIM reversed AS INTEGER
+    DIM bit_number AS INTEGER
+    ' The pixels are found from the left end (the upper, of a line straight down), so that a road
+    ' drawn from each of its two cities goes through the same pixels. The style still counts from
+    ' x1, y1: the two passes of a road have dots of their own, as in the DOS game.
+    IF x1 < x2 OR (x1 = x2 AND y1 <= y2) THEN
+        x = x1
+        y = y1
+        end_x = x2
+        end_y = y2
+    ELSE
+        x = x2
+        y = y2
+        end_x = x1
+        end_y = y1
+        reversed = TRUE
+    END IF
+    across = ABS(end_x - x)
+    down = ABS(end_y - y)
+    step_x = SGN(end_x - x)
+    step_y = SGN(end_y - y)
+    excess = across - down
+    DO
+        bit_number = count
+        IF reversed THEN
+            bit_number = _MAX(across, down) - count
+        END IF
+        IF style AND 2 ^ (15 - (bit_number MOD 16)) THEN
+            LINE (x, y)-(x + .5, y + .5), line_color, BF
+        END IF
+        IF x = end_x AND y = end_y THEN
+            EXIT DO
+        END IF
+        count = count + 1
+        twice = 2 * excess
+        IF twice > -down THEN
+            excess = excess - down
+            x = x + step_x
+        END IF
+        IF twice < across THEN
+            excess = excess + across
+            y = y + step_y
+        END IF
+    LOOP
+    PSET (x2, y2), POINT(x2, y2)
+END SUB
+
+' PAINT as it filled the DOS game's screen: from x, y up to border_color, in fill_color, and the
+' pen left at x, y. On the screen of twice the size a line is one pixel thin, so an outline that
+' was closed only by two pixels side by side has a gap, and PAINT would leak out through it. So
+' this fills the DOS game's pixels, each a block of 2 by 2 on the screen, and a block with a pixel
+' of border_color is a border. Each block the fill reaches is filled whole. A border block beside
+' one is filled in its pixels on the fill's side of the line.
+SUB paint_fill (x, y, fill_color, border_color)
+    DIM m AS _MEM
+    DIM done(639, 479) AS _BYTE
+    DIM queue_x(307199) AS INTEGER
+    DIM queue_y(307199) AS INTEGER
+    DIM queue_count AS LONG
+    DIM i AS LONG
+    DIM offset AS _OFFSET
+    DIM bx AS INTEGER
+    DIM by AS INTEGER
+    DIM nx AS INTEGER
+    DIM ny AS INTEGER
+    DIM direction AS INTEGER
+    DIM facing AS INTEGER
+    DIM filled AS INTEGER
+    DIM k AS INTEGER
+    IF x < 0 OR x > 639 OR y < 0 OR y > 479 THEN
+        EXIT SUB
+    END IF
+    m = _MEMIMAGE(_DEST)
+    IF paint_block_is_border(m, x, y, border_color) THEN
+        ' The point's block has a line in it: fill the block's pixels that its pixel reaches, and
+        ' start from the blocks beside those pixels.
+        filled = paint_block_part(m, x, y, 1, fill_color, border_color)
+        FOR k = 0 TO 3
+            IF filled AND 2 ^ k THEN
+                nx = x + (k AND 1) * 2 - 1
+                ny = y
+                FOR direction = 1 TO 2
+                    IF nx >= 0 AND nx <= 639 AND ny >= 0 AND ny <= 479 THEN
+                        IF done(nx, ny) = 0 AND NOT paint_block_is_border(m, nx, ny, border_color) THEN
+                            done(nx, ny) = 1
+                            queue_x(queue_count) = nx
+                            queue_y(queue_count) = ny
+                            queue_count = queue_count + 1
+                        END IF
+                    END IF
+                    nx = x
+                    ny = y + (k \ 2) * 2 - 1
+                NEXT direction
+            END IF
+        NEXT k
+    ELSE
+        done(x, y) = 1
+        queue_x(0) = x
+        queue_y(0) = y
+        queue_count = 1
+    END IF
+    i = 0
+    DO WHILE i < queue_count
+        bx = queue_x(i)
+        by = queue_y(i)
+        offset = m.OFFSET + (2 * by) * 1280& + 2 * bx
+        _MEMPUT m, offset, fill_color AS _UNSIGNED _BYTE
+        _MEMPUT m, offset + 1, fill_color AS _UNSIGNED _BYTE
+        _MEMPUT m, offset + 1280, fill_color AS _UNSIGNED _BYTE
+        _MEMPUT m, offset + 1281, fill_color AS _UNSIGNED _BYTE
+        FOR direction = 1 TO 4
+            nx = bx
+            ny = by
+            ' The pixels of the next block that face this one: bit k is pixel k of the block,
+            ' x + (k AND 1), y + k \ 2.
+            SELECT CASE direction
+                CASE 1
+                    nx = bx + 1
+                    facing = 5
+                CASE 2
+                    nx = bx - 1
+                    facing = 10
+                CASE 3
+                    ny = by + 1
+                    facing = 3
+                CASE ELSE
+                    ny = by - 1
+                    facing = 12
+            END SELECT
+            IF nx >= 0 AND nx <= 639 AND ny >= 0 AND ny <= 479 THEN
+                IF done(nx, ny) = 0 THEN
+                    IF paint_block_is_border(m, nx, ny, border_color) THEN
+                        filled = paint_block_part(m, nx, ny, facing, fill_color, border_color)
+                    ELSE
+                        done(nx, ny) = 1
+                        queue_x(queue_count) = nx
+                        queue_y(queue_count) = ny
+                        queue_count = queue_count + 1
+                    END IF
+                END IF
+            END IF
+        NEXT direction
+        i = i + 1
+    LOOP
+    _MEMFREE m
+    PSET (x, y), POINT(x, y)
+END SUB
+
+' Whether the block of 2 by 2 pixels of the DOS game's pixel bx, by has a pixel of border_color.
+FUNCTION paint_block_is_border (m AS _MEM, bx, by, border_color)
+    DIM offset AS _OFFSET
+    offset = m.OFFSET + (2 * by) * 1280& + 2 * bx
+    paint_block_is_border = _MEMGET(m, offset, _UNSIGNED _BYTE) = border_color OR _MEMGET(m, offset + 1, _UNSIGNED _BYTE) = border_color OR _MEMGET(m, offset + 1280, _UNSIGNED _BYTE) = border_color OR _MEMGET(m, offset + 1281, _UNSIGNED _BYTE) = border_color
+END FUNCTION
+
+' Fills the pixels of the block bx, by that are not border_color and that reach one of the
+' pixels in start (bit k is pixel k: x + (k AND 1), y + k \ 2) inside the block. Returns the
+' pixels it filled, as bits.
+FUNCTION paint_block_part (m AS _MEM, bx, by, start, fill_color, border_color)
+    DIM offset AS _OFFSET
+    DIM open_pixels AS INTEGER
+    DIM filled AS INTEGER
+    DIM grown AS INTEGER
+    DIM k AS INTEGER
+    offset = m.OFFSET + (2 * by) * 1280& + 2 * bx
+    FOR k = 0 TO 3
+        IF _MEMGET(m, offset + (k \ 2) * 1280 + (k AND 1), _UNSIGNED _BYTE) <> border_color THEN
+            open_pixels = open_pixels OR 2 ^ k
+        END IF
+    NEXT k
+    filled = start AND open_pixels
+    DO
+        ' A pixel's neighbors in the block: k XOR 1 beside it, k XOR 2 above or below it.
+        grown = filled
+        FOR k = 0 TO 3
+            IF filled AND 2 ^ k THEN
+                grown = grown OR (2 ^ (k XOR 1) OR 2 ^ (k XOR 2)) AND open_pixels
+            END IF
+        NEXT k
+        IF grown = filled THEN
+            EXIT DO
+        END IF
+        filled = grown
+    LOOP
+    FOR k = 0 TO 3
+        IF filled AND 2 ^ k THEN
+            _MEMPUT m, offset + (k \ 2) * 1280 + (k AND 1), fill_color AS _UNSIGNED _BYTE
+        END IF
+    NEXT k
+    paint_block_part = filled
+END FUNCTION
+
 ' Saves or restores the 21-by-21 pixel area centered on x and y using saved_under_marker().
 SUB screen_snapshot (x, y, put_back)
     SELECT CASE put_back
@@ -34,9 +316,7 @@ SUB start_bottom_message
 END SUB
 
 SUB clear_right_panel
-    VIEW (528, 1)-(639, 450)
-    CLS 1
-    VIEW
+    CALL clear_area(528, 1, 639, 450)
 END SUB
 
 ' Shows the trains carrying armies and their destination names in a box at the map's upper left.
@@ -59,10 +339,12 @@ SUB draw_train_box
         IF i = SIDE_REBEL THEN
             PSET (60, 25), 3
         END IF
-        DRAW "C0S4" + TRAIN_OUTLINE$ + "U8L2U5BF4"
+        DRAW "C0S8" + TRAIN_OUTLINE$ + "U8L2U5BF4"
         CALL paint_at_pen(side_color, 0)
-        LOCATE 4, 6 * (i - 1) + 2
-        PRINT LEFT$(city_name$(army_order(train_army(i))), 5)
+        IF train_destination_shown(i) THEN
+            LOCATE 4, 6 * (i - 1) + 2
+            PRINT LEFT$(city_name$(army_order(train_army(i))), 5)
+        END IF
     NEXT i
 END SUB
 
@@ -172,6 +454,9 @@ SUB draw_top_bar
         settings$ = settings$ + " G" + LTRIM$(STR$(opt_graphics))
     END IF
     settings$ = settings$ + STR$(opt_players)
+    COLOR COLOR_WHITE
+    LOCATE 1, PANEL_TEXT_COL
+    PRINT "F1 =  H E L P";
     COLOR side_color
     LOCATE 26, PANEL_TEXT_COL
     PRINT "F3 Redrw Scrn"

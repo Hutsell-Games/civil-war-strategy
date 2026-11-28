@@ -259,9 +259,17 @@ CONST KEY_UP$ = "H"
 CONST KEY_DOWN$ = "P"
 CONST KEY_PAGE_UP$ = "I"
 CONST KEY_PAGE_DOWN$ = "Q"
+CONST KEY_F1$ = ";"
+CONST KEY_F2$ = "<"
 CONST KEY_F3$ = "="
 CONST KEY_F4$ = ">"
+CONST KEY_F5$ = "?"
 CONST KEY_F7$ = "A"
+' The help (help_show, ui/help.bm): its four topics, the most lines of HELP_FILE it reads, and
+' how many lines of a topic a page shows.
+CONST HELP_TOPICS = 4
+CONST HELP_MAX_LINES = 400
+CONST HELP_PAGE_ROWS = 27
 ' A long pause that a key ends (wait_seconds). A pause of 99 means "press a key"; see io/script.bm.
 CONST PAUSE_LONG = 9
 ' The column of the right panel, where most menus go.
@@ -274,11 +282,11 @@ CONST MAP_RIGHT = 527
 CONST TRAIN_OUTLINE$ = "R9D4R6U3R3D3R7U5H3U2R9D3G2D6F1D3F5L10D1G1L4H2L7G2L3H2L3"
 ' The sizes of the GET buffers. saved_under_army() holds the 19-by-14 area under a city's flag
 ' (draw/icons.bm), saved_under_marker() a marker's area of at most 21 by 21 (ui/screen.bm), and
-' pic_capital() the 13-by-13 star (draw/pictures.bm). The sizes are the DOS game's. They are not
-' made smaller, since what GET needs has not been measured in each compiler.
+' pic_capital() the 13-by-13 star (draw/pictures.bm). The areas are twice as large on the screen
+' (screen_show).
 CONST FLAG_BUFFER_SIZE = 300
-CONST MARKER_BUFFER_SIZE = 300
-CONST CAPITAL_BUFFER_SIZE = 60
+CONST MARKER_BUFFER_SIZE = 500
+CONST CAPITAL_BUFFER_SIZE = 210
 '==========================================================================
 ' The menu that menu_select shows (ui/menu.bm).
 DIM SHARED menu_choice%, menu_col%, menu_row%, menu_item_count%, menu_box_type%, menu_color%, menu_highlight%, menu_key$
@@ -337,6 +345,12 @@ DIM SHARED pic_capital(CAPITAL_BUFFER_SIZE)
 DIM SHARED pic_mountain AS LONG
 ' A copy of the map without its cities and marks, kept by draw_map_area for draw_map_restore.
 DIM SHARED map_base AS LONG
+' The screen, 1280 by 960 pixels in the 16 colors of SCREEN 12, and the font of its text. Both are
+' made once, by window_open (cws.bas); screen_show (ui/screen.bm) shows the screen.
+DIM SHARED screen_image AS LONG
+DIM SHARED screen_font AS LONG
+' The font of the cities' names on the map, 8 by 16 pixels a letter (draw_city_names).
+DIM SHARED map_name_font AS LONG
 ' Set by script_start (io/script.bm) when tests\play.py runs the program.
 DIM SHARED scripted
 ' Set by script_start when CWS_AUTOPLAY is 1 as well: the computer plays both sides.

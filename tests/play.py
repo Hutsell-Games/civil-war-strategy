@@ -64,6 +64,9 @@ NOT_DATA_SUFFIXES = SOURCE_SUFFIXES | {
 }
 # The folders of data files, copied whole into a run's folder.
 DATA_FOLDERS: tuple[str, ...] = ("graphics", "scenarios")
+# The data files in folders of their own, copied to the same place in a run's folder when the
+# game has them: the help that F1 shows (HELP_FILE, io/folders.bi).
+DATA_FILES: tuple[str, ...] = ("docs/CWSDOC.TXT",)
 # The folder of scenarios/ that a game starts on (the first of SCENARIOS.LST). make_save.py
 # starts a saved game from its opening position.
 FIRST_SCENARIO = "standard"
@@ -427,6 +430,10 @@ def copy_data(work: Path, game: Path = GAME, test_data: Path = TEST_DATA) -> Non
             shutil.copy2(path, work / path.name)
     for folder in DATA_FOLDERS:
         shutil.copytree(game / folder, work / folder)
+    for name in DATA_FILES:
+        if (game / name).is_file():
+            (work / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(game / name, work / name)
     if test_data.is_dir():
         for path in test_data.iterdir():
             if path.is_file():

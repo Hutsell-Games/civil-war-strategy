@@ -6,6 +6,25 @@ source rather than extending version 1.61.
 
 ## Unreleased
 
+### The screen
+
+- The game draws at 1280×960, twice the original 640×480. Text uses the Terminus
+  Bold font at twice the size, and lines are one pixel thin, so both are sharp
+  rather than doubled pixels. The pictures are the same, at twice the size. The
+  layout of every screen is unchanged.
+- City names on the map are in the screen's font, in small letters, a third
+  narrower than the original's capitals. They are white in a black outline, and
+  light cyan for a port, so they read over rivers, roads and the mountains. A
+  name is centered below its city. One that would cross another name, a city's
+  mark or a flag's place moves a few pixels aside or down. The knob
+  `map_name_style` picks another look: 1 is black letters in a white outline,
+  3 is black letters on cleared land.
+- On a desktop too small for the window, it opens as large as fits, and the screen
+  is scaled into it smoothly. In a browser, the game starts at 1280×960.
+- The map appears at once when it is drawn again, after a report, a menu or the
+  month's moves. Before, it filled in where the player could see it each time.
+  A new two-player game no longer flashes the map before the first turn screen.
+
 ### Computer play
 
 - When weighing an attack, the computer counts a fort of 2 as stronger than a fort
@@ -59,6 +78,10 @@ source rather than extending version 1.61.
   once for each of its armies.
 - In a two-player game, an army that takes a fortified city without a battle asks
   "Raze ?", as in a one-player game. Before, no fort could be razed.
+- In a two-player game you no longer see where the other player's train is
+  going, as the manual says. Before, the train box on the map and the Enemy
+  Armies report named the city. The knob `train_destination_hidden` set to 0 in
+  `TUNING.DAT` shows it again.
 - When the month's Troops list has no city, Troops closes for the month. Before,
   opening Troops again drew the cities again.
 
@@ -140,6 +163,12 @@ source rather than extending version 1.61.
 
 ### Menus
 
+- In a two-player game the title menu stays on the title screen. The
+  player's turn screen comes once the game is started or loaded; before, it
+  replaced the title before the menu was shown.
+- F1 shows the quick help again, as in DOS: the list of topics, F1 to F4 for a
+  topic, and F5 or Esc to go back to the game. Up, Down, PgUp and PgDn move
+  through Getting Started. "F1 = HELP" is back at the top right.
 - The Commands menu shows Supply as "-" when it would give no army supplies:
   every army has them, or is cut off, or the treasury cannot buy a day of them.
   After a purchase that leaves Supply as "-", the main menu comes back, as it does

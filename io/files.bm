@@ -1,5 +1,5 @@
 ' The game's files: the list of scenarios, a scenario's setup and map, the saved games, the
-' settings (cws.cfg), the battle summary, the Hall of Fame and the history file. The events
+' settings (cws.cfg), the battle summary, the Hall of Fame, the history file and the help. The events
 ' file is read by io/events_file.bm.
 
 ' Reads scenarios/SCENARIOS.LST: each scenario's folder and title, up to MAX_SCENARIOS.
@@ -504,6 +504,28 @@ SUB hall_of_fame_load (names$(), scores())
             END IF
         NEXT i
     NEXT side
+    CLOSE #file_num
+END SUB
+
+' Reads the help, HELP_FILE, into lines$(), a line in each, and gives their count in
+' line_count. A missing file gives 0. The lines past the last of lines$() are left out.
+SUB help_load (lines$(), line_count)
+    DIM file_num AS INTEGER
+    DIM text$
+    line_count = 0
+    IF NOT _FILEEXISTS(HELP_FILE) THEN
+        EXIT SUB
+    END IF
+    file_num = FREEFILE
+    OPEN "I", file_num, HELP_FILE
+    DO WHILE NOT EOF(file_num) AND line_count < UBOUND(lines$)
+        LINE INPUT #file_num, text$
+        IF RIGHT$(text$, 1) = CHR$(13) THEN
+            text$ = LEFT$(text$, LEN(text$) - 1)
+        END IF
+        line_count = line_count + 1
+        lines$(line_count) = text$
+    LOOP
     CLOSE #file_num
 END SUB
 

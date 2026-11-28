@@ -120,7 +120,7 @@ army_destroyed_points = 25          ; an army that surrenders or is crushed give
 fleet_sunk_points = 10              ; a fleet lost in a sea battle gives the winner this
 fleet_lost_points = 5               ; a fleet lost outside a sea battle gives the enemy this
 wiped_out_points = 300              ; the winner's points when the enemy has no troops left
-victory_points_bonus = 100          ; the winner's points for any other victory
+victory_points_bonus = 100          ; added to wiped_out_points, and given for no other victory
 time_limit_points_share = .7        ; at the time limit both sides keep this share of their points
 
 ; The navy.
@@ -147,6 +147,9 @@ rail_rebel_cities = 23              ; the Rebels' capacity changes for each city
 rail_per_city = 5                   ; by this many hundred troops for each city
 rail_most_times = 2                 ; capacity is at most this many times the setting
 rail_least_divisor = 4              ; and at least that most divided by this
+
+; The railroad: what the other side sees.
+train_destination_hidden = 1        ; in a two-player game, 1 hides where the other side's train is going (the train box and the Enemy Armies report), and 0 shows it, as the original did
 
 ; The computer: where its armies move.
 ai_move_spread = 30                 ; a random part of every move's score, up to this
@@ -187,6 +190,9 @@ ai_armies_spread = 3                ; plus up to this at random
 ai_fleet_wanted = 5                 ; it builds ships while its fleet is smaller than this
 ai_reinforce_below = 155            ; it reinforces an army smaller than this
 ai_fortify_cash = 222               ; the Union computer without a fleet stops fortifying below this cash
+
+; The map's look: no rule reads these.
+map_name_style = 2                  ; how the cities' names are drawn: 1 black letters in a white outline, 2 white letters in a black outline, 3 black letters on cleared land with no outline
 
 ; Rules between knobs, checked when every file has been read:
 ;   huge_army_size must be above large_army_size

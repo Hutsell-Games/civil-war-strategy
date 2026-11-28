@@ -12,4 +12,4 @@ one-statement-per-line = true
 # there, so what it writes (CWS.CFG, HISCORE.CWS, saved games) stays out of the repo. A file is copied when the
 # copy is missing or older than the repo's.
 [build]
-copy = ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios"]
+copy = ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios", "docs/CWSDOC.TXT"]

@@ -14,6 +14,8 @@ SUB hall_of_fame
     PRINT "press a key";
     CALL wait_key("H")
     SCREEN 0
+    _FONT screen_font
+    CALL window_fit(_WIDTH * _FONTWIDTH, _HEIGHT * _FONTHEIGHT)
     COLOR COLOR_YELLOW, COLOR_MAGENTA
     CLS
     COLOR COLOR_LIGHT_CYAN, COLOR_BLACK

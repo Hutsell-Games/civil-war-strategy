@@ -90,9 +90,9 @@ SUB draw_army_flag (army)
         x = x - 3
         y = y + 4
         PSET (x, y), 13
-        DRAW "C11S8"
-        DRAW map_font$(19)
-        DRAW "S4"
+        DRAW "S16"
+        CALL draw_map_letter(map_font$(19), 11)
+        DRAW "S8"
     END IF
 END SUB
 
@@ -113,7 +113,7 @@ SUB draw_train (side, show)
             LINE (x - 8, y - 6)-(x + 10, y + 7), 10, BF
             PSET (x - 6, y - 2), 3
             side_color = side_bright_color(side)
-            DRAW "C0S2" + TRAIN_OUTLINE$ + "U8L2U5BF4S4"
+            DRAW "C0S4" + TRAIN_OUTLINE$ + "U8L2U5BF4S8"
             CALL paint_at_pen(side_color, 0)
         CASE ELSE
             CALL draw_erase_flag(city)

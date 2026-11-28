@@ -9,15 +9,14 @@ SUB show_message_box (text$, box_color)
     DIM box_row AS INTEGER
     DIM box_width AS INTEGER
     DIM shown$
-    DIM saved_screen(1 TO 8000)
+    ' What GET took for the screen's full width and 65 rows, on the screen of twice the size (2026-11-28).
+    DIM saved_screen(1 TO 41100)
     shown$ = LEFT$(text$, 59)
     box_col = 32 - LEN(shown$) \ 2
     box_row = 10
     box_width = LEN(shown$)
     GET (8 * box_col - 4, 16 * box_row - 3)-(8 * (box_col + box_width + 1) + 15, 16 * (box_row + 3) + 7), saved_screen()
-    VIEW (8 * box_col - 4, 16 * box_row - 3)-(8 * (box_col + box_width + 1) + 7, 16 * (box_row + 3) + 4)
-    CLS 1
-    VIEW
+    CALL clear_area(8 * box_col - 4, 16 * box_row - 3, 8 * (box_col + box_width + 1) + 7, 16 * (box_row + 3) + 4)
     LINE (8 * box_col, 16 * box_row - 1)-(8 * (box_col + box_width + 1) + 15, 16 * (box_row + 3) + 7), 0, BF
     LINE (8 * box_col - 4, 16 * box_row - 3)-(8 * (box_col + box_width + 1) + 7, 16 * (box_row + 3)), box_color, BF
     LINE (8 * box_col - 4, 16 * box_row - 3)-(8 * (box_col + box_width + 1) + 7, 16 * (box_row + 3)), 15, B

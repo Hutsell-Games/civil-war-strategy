@@ -112,7 +112,7 @@ army_destroyed_points | 25 | 0 | 1000 | an army that surrenders or is crushed gi
 fleet_sunk_points | 10 | 0 | 1000 | a fleet lost in a sea battle gives the winner this
 fleet_lost_points | 5 | 0 | 1000 | a fleet lost outside a sea battle gives the enemy this
 wiped_out_points | 300 | 0 | 1000 | the winner's points when the enemy has no troops left
-victory_points_bonus | 100 | 0 | 1000 | the winner's points for any other victory
+victory_points_bonus | 100 | 0 | 1000 | added to wiped_out_points, and given for no other victory
 time_limit_points_share | .7 | 0 | 1 | at the time limit both sides keep this share of their points
 
 [The navy]
@@ -139,6 +139,9 @@ rail_rebel_cities | 23 | 0 | 40 | the Rebels' capacity changes for each city abo
 rail_per_city | 5 | 0 | 200 | by this many hundred troops for each city
 rail_most_times | 2 | 1 | 10 | capacity is at most this many times the setting
 rail_least_divisor | 4 | 1 | 100 | and at least that most divided by this
+
+[The railroad: what the other side sees]
+train_destination_hidden | 1 | 0 | 1 | in a two-player game, 1 hides where the other side's train is going (the train box and the Enemy Armies report), and 0 shows it, as the original did
 
 [The computer: where its armies move]
 ai_move_spread | 30 | 0 | 1000 | a random part of every move's score, up to this
@@ -179,6 +182,9 @@ ai_armies_spread | 3 | 0 | 20 | plus up to this at random
 ai_fleet_wanted | 5 | 0 | 10 | it builds ships while its fleet is smaller than this
 ai_reinforce_below | 155 | 0 | 1250 | it reinforces an army smaller than this
 ai_fortify_cash | 222 | 0 | 19999 | the Union computer without a fleet stops fortifying below this cash
+
+[The map's look: no rule reads these]
+map_name_style | 2 | 1 | 3 | how the cities' names are drawn: 1 black letters in a white outline, 2 white letters in a black outline, 3 black letters on cleared land with no outline
 
 # Rules between knobs: check | a BASIC condition on the knobs' names | what a playtester is told.
 # They are checked when every tuning file has been read (tuning_relations$).

@@ -5060,3 +5060,216 @@ spaces around the numbers.
 Fixed on 2026-11-27: they read `PANEL_TEXT_COL`, a new constant of 68 in `cws.bi`. No recorded
 screen changed. Left as it is: `LOCATE row, 68` in the army report (`ui\reports.bm`), a column of
 the report and not of the panel.
+
+## CWS.DOC review: completed items
+
+From [cws-doc-review.md](../cws-doc-review.md), "Features the port removed or replaced". Its open
+items stay there. Fixed in CWS.DOC on 2026-11-28.
+
+| Section | The manual said | Now says |
+| --- | --- | --- |
+| 1.2 | `CWSDOC.COM`, `FACE1–5.VGA`, `FORT0–2.VGA`, `MTN.VGA`, and the map files beside the program | The folders `scenarios` (with `SCENARIOS.LST`, `EVENTS.DAT`, `TUNING.DAT`, and `standard` and `alternate` for the map files) and `graphics` (the `.PNG` pictures, with `CWSICON.PNG`). `docs` holds CWS.DOC and CWSDOC.TXT. `OLDHIST.ORY` is listed with the history files. |
+| 1.3 | `CWS Q` skips the opening music and graphics | Removed: the code never reads the command line. Run the game from its own folder. |
+| 1.4 | Move the capital from Utility | From the Capital row of the COMMANDS menu. The 50-point capital bonus in the same paragraph was fixed (see "Victory points" below). |
+| 1.8 | Ctrl-B screen saver | Removed. Set Up and Sequence of Play are now 1.8 and 1.9, in the contents too. |
+| 3.1 | Troops, Ships, Army Moves, Railroad, NEXT TURN, Informs… | Troops, Moves, Ships, Railroad, END TURN, Inform, COMMANDS, UTILITY, Files (`menu_main`, `ui/main_menu.bm`). |
+| 6.1 | Solo, Sounds, Events, Jan Cmpgn | 1 Player, Noise, Rndom Evt, Jan Campgn (`menu_utility`, `ui/options.bm`), with a note on 2 Player, Aggress and History. 6.6 names the Reg Color / Alt Color row. |
+| 8.1 | Run `ALTMAP.BAT` | The Scenario menu after Start NEW Game, and the folders under `scenarios`. |
+
+### Rules where the manual was wrong
+
+#### Combat (7.3, [rules/battle.bm](../../rules/battle.bm))
+
+- **Base strength** is rounded to the nearest whole number, not rounded up. 23,000 men gives
+  2, not 3.
+- **Veteran bonus** needs experience above 8 (so 9 or 10), not "8 or more".
+- **Outnumbered defender:** the attacker column of the table is right; the defender column is
+  not.
+    - A defender outnumbered 2:1 to 5:1 keeps 80% of its strength, not −2.
+    - Outnumbered more than 5:1, it keeps 50%; it is not set to 1.
+    - It gets +2 once it has 1.5 times the attacker's troops, so the "1:2 to 2:1 → 0" row is
+      partly wrong.
+- **Fort bonus** depends on whether the defender has a move order.
+    - With no order it always gets the bonus, even after fighting earlier in the month.
+    - A defender holding a move order it has not carried out yet gets no bonus.
+    - So the "exceptional commander" note does not describe the code.
+- **The 1-to-20 limit** is the scenario's TCR. The Alternate Map's is 25.
+
+#### Victory points (1.4, [rules/victory.bm](../../rules/victory.bm), [rules/city.bm](../../rules/city.bm))
+
+- **Capital:** taking it moves 100 points (+100 to the taker, −100 to the loser), not a
+  50-point bonus.
+- **Ending the game:** the 100-point bonus is given only for wiping out the enemy, which also
+  gives 300. No other victory gets a bonus.
+- **Monthly bonuses:** a side earns +50 a month with more than 29 cities, and +100 more with
+  more than 34. The manual mentions neither.
+
+#### Supply (2.2 and 5.5, [rules/turn.bm](../../rules/turn.bm), [rules/army.bm](../../rules/army.bm))
+
+- **Prices:** ".002 / .001 per 1,000 men" is off by a factor of 1,000. The real prices are 2
+  and 1 per 1,000 men. The 44-for-22,000 example is right.
+- **July and September:** armies use no supply, but the automatic resupply still costs money.
+  It is not free.
+- **Manual Supply** lists only armies with 1 day of supply or less, and fills them up to 5 days
+  in total rather than adding up to 5.
+- **Port cities:** "always in supply" applies only to sea ports (type 99), not river ports
+  (type 90).
+
+#### Other rules
+
+- **Drill (5.8):** experience can reach 6, not 5. The leader's rating still caps it.
+- **Join (5.4):** the leader's rating is not reduced. Supplies are added together, capped at
+  10, not averaged. Experience is averaged by troop numbers.
+- **Union income bonus (7.4):** paid only when the computer plays the Union, not "always".
+- **Railroad under Realism (6.13 d):** capacity changes by 500 troops per city, not 5,000. It is
+  measured from fixed counts of 11 Union and 23 Rebel cities, which happen to match the
+  Standard Map.
+- **Fortify (5.3):** any army in the city can fortify, including one with a move order, which it
+  then loses. Nothing stops the same army fortifying twice in one month.
+- **Defaults:** sections 3.6 and 6.15 assume January campaigns are banned and aggression is 1.
+  The shipped `CWS.CFG` (the same as the DOS original) has January campaigns allowed, Realism
+  on and aggression 3.
+- **Bombarding:** an enemy capital never turns neutral. The manual does not say so.
+- **Moving the capital:** the 500 is paid even if you then press Esc. The manual does not say
+  so.
+
+#### What the original DOS game does
+
+Checked on 2026-11-28 against `origin/canonical-source` (`CWSTRAT.BAS`, `CWSTRAT2.BAS`, its
+`CWS.CFG`, `CWS.INI` and `ALTMAP.INI`), with the record in [rule-changes.md](../rule-changes.md).
+
+The manual was already wrong about the original game on almost every point above. The current
+game does what the original did. In five places the port changed the rule; all five are fixes
+recorded in rule-changes.md. None of them goes back toward what the manual says, except partly
+the first and the last.
+
+Where the current game is the same as the original:
+
+- **Combat:** base strength rounded to the nearest whole number (`DEFINT A-Z`; `x = .01 *
+  armysize`), the veteran bonus above 8, the defender's +2 above 1.5:1 and 80% at 2:1 to 5:1,
+  the fort bonus only with no move order (`armymove(defend) = 0`), and the limit read as TCR
+  from each map's `.INI`. Nothing in the original matches the "exceptional commander" note.
+- **Victory points:** the capital moves 100 points each way (`capture`); the 100-point end
+  bonus is given only when the enemy is wiped out (`victor`, `j = 7`); the monthly +50 above
+  29 cities and +100 above 34 (`tupdate`).
+- **Supply:** 2 per 1,000 men for the automatic resupply (`.2 * armysize`, in hundreds); July
+  and September use no supply but still charge for the resupply (`iterate`); Manual Supply
+  lists armies with 1 day or less and fills to 5 in total (`resupply`); only sea ports (type
+  99) are exempt.
+- **Other rules:** Drill stops above 5, so experience reaches 6. Join does not lower the
+  leader's rating, sums supplies capped at 10, and averages experience by troops. The Union
+  bonus is paid only when one player plays the Rebels (`CWSTRAT.BAS:158`). The railroad
+  changes by 5 hundred troops a city (`traincapacity`). Fortify takes the order of the city's
+  army and has no once-a-month check. The capital never turns neutral when bombarded. Moving
+  the capital charges 500 and gives the enemy 50 before the city menu, so Esc still pays. The
+  original `CWS.CFG` is the shipped one: January campaigns allowed, Realism on, aggression 3.
+
+Where the port changed the original:
+
+| Rule | Original | Current | Toward the manual? |
+| --- | --- | --- | --- |
+| Defender outnumbered more than 5:1 (G4) | 80%: the `< .5` case came before `< .2`, so 50% was never reached | 50% | Partly. The manual says "set to 1"; 50% is nearer than 80%. |
+| Rebels above 34 cities (G9) | Rebel points became the Union's points plus 100 | Rebels add 100 to their own | The manual says nothing. |
+| Railroad under Realism (G12) | The 11 or 23 baseline chosen by the player's side, for both trains | Chosen by the train's own side | No. The manual's 5,000 a city is wrong in both. |
+| Union bonus after Realism or players change (G23, G54) | Kept the old value until Balance changed | Always matches the settings | The manual says nothing. |
+| Supply with cash for part of a day (G56) | Rounded to the nearest day, so cash for 0.6 of a day bought a day | Rounded down | Yes. The manual says no supply without money for a whole unit. |
+
+#### Recommendation
+
+Fix the manual to say what the code does, for every rule above. Change no code.
+
+- The original game agrees with the current one on all but five points. On those five, the
+  current game is a recorded bug fix. Going toward the manual would mean changing rules that
+  the 1.57 game already played this way, and every recorded game would change.
+- Most of the manual's errors read as slips of its own: a price off by 1,000, "rounding up"
+  beside an example, "8 or more", 5,000 for 5 hundred.
+- Two points need a decision before the manual is written:
+    - **The end-game bonus.** `TUNING.DAT` says `victory_points_bonus` is given for any other
+      victory; the code, as in the original, gives it only for a wipe-out. I recommend keeping the
+      code and fixing the comment.
+    - **The Union bonus in two-player games.** The original works out 50 a step of Balance for
+      two players (`unionplus`) but never pays it; the manual says the Union "always" gets a
+      bonus. That looks like Hutsell meant to pay it. Paying it changes every two-player game,
+      and the computer playing both sides already favors the Rebels (`TODO.md`). I recommend
+      keeping the code and writing the manual to say the bonus is paid when the computer plays
+      the Union. Paying it would be a rule change of its own, with a rule-changes.md row.
+
+#### Done
+
+Done on 2026-11-28, with the recommendation above. CWS.DOC now says what the code does for
+every rule in this section, and no rule changed. The 7.3 "Outman" item was also fixed to
+agree with the table. The comment of `victory_points_bonus` in `tools/tuning/knobs.txt`, and
+so in `scenarios/TUNING.DAT`, now says it is given only with a wipe-out. It was:
+
+- **Victory bonus comment:** `TUNING.DAT` says `victory_points_bonus` is "the winner's points
+  for any other victory". `victory_won` in [rules/victory.bm](../../rules/victory.bm) adds it only
+  when the enemy is wiped out. Either the comment or the code is wrong.
+
+### Data file chapter (9), editing slips and unmentioned behavior
+
+Fixed in CWS.DOC on 2026-11-28, at the user's request. Each point was checked against the code
+first. No code changed.
+
+#### CWS.CFG (9.2, `config_read` in [io/files.bm](../../io/files.bm))
+
+- **Field 2, Graphics,** is 0 to 3, not 0 or 1.
+- **Field 6, Display,** is 1, 2, 3 or 8, not 1, 2 or 4.
+- **Field 7 was backwards:** 3 favors the Union and 7 favors the Rebels (`event_roll` in
+  [rules/events.bm](../../rules/events.bm)).
+- **Fields 12 to 15** are totals of all games, and the casualties are in hundreds.
+- **Field 17,** the enemy's aggression, was not listed.
+
+#### CWS.INI (9.1, `load_scenario` in [io/files.bm](../../io/files.bm))
+
+- **Dates:** the text gave year then month; the files hold month then year.
+- **Rebel fleet:** its line follows the Union's and was not documented.
+- **Last line:** it is read as 8 pairs, so its 17th number is ignored.
+- **Months:** a turn is two months. The Standard Map uses the odd months and the Alternate
+  Map, which starts in April, the even ones.
+- **Not changed:** the example army lines and the `"IWWW"` fleet differ from the shipped
+  Standard Map, which has `"WWWW"`. They stay as they are (user, 2026-11-28).
+
+#### Editing slips
+
+- **CWSLEAD.DAT** was numbered "7.2", sat inside 9.1 and was not in the contents. It is now
+  section 9.4, after CITIES.GRD, so that 9.2 and 9.3 keep their numbers.
+- **Section 6.10** stopped at "if they are not". It now ends "turned OFF", and says that each
+  new game and each change of Side sets the events to favor the computer
+  (`option_events_favor_computer` in [rules/setup.bm](../../rules/setup.bm)).
+- **DEFAC** was spelled "DEFASC" in 9.1. Only these two spellings were found.
+
+#### Behavior the manual did not mention
+
+| Behavior | Now in | Code |
+| --- | --- | --- |
+| Vary Start works only before the first End Turn, and sets the computer's aggression at random | 6.11 | `vary_start_conditions`, [rules/setup.bm](../../rules/setup.bm) |
+| Under Realism an army in a cut-off city gets no supply, monthly or from Supply | 6.13 h | `army_supply_cut_off`, [rules/city.bm](../../rules/city.bm) |
+| A new army raised in a cut-off city gets a third of its troops even with Realism off | 6.13 c | `army_raise`, [rules/army.bm](../../rules/army.bm) |
+| An army with no supply and more than 5,000 men has a 20% chance each month of losing 10% | 5.5 | `turn_army_supply`, [rules/turn.bm](../../rules/turn.bm) |
+| An army that moves into a city gains a day of supply, and more with a 20% chance each, up to 10 | 5.5 | `turn_army_forages`, [rules/turn.bm](../../rules/turn.bm) |
+| Random events happen in two-player games, where a new game sets them to favor the Rebels | 6.10 | `turn_resolve`, [ui/turn.bm](../../ui/turn.bm); G34 |
+| `EVENTS.DAT` and `TUNING.DAT` | 9.5, new | [io/events_file.bm](../../io/events_file.bm), [io/tuning_file.bm](../../io/tuning_file.bm) |
+| The 1280 by 960 window, resizing, and Alt+Enter for full screen | 1.3 | `window_open`, [cws.bas](../../cws.bas) |
+
+The new text was not paged: the page breaks and the page numbers in the contents are where
+they were, and the two new contents lines give page 25.
+
+#### Function keys (4), CITIES.GRD (9.3) and the train's destination
+
+Fixed on 2026-11-28, at the user's request.
+
+- **4.1, F1 help:** it was first removed from the manual, as the game had no F1 help. The same
+  day F1 help came back (`help_show` in [ui/help.bm](../../ui/help.bm)), so 4.1 is F1 again and
+  says that it shows `docs/CWSDOC.TXT`, with F1 to F4 for its topics and F5 or Esc to go back.
+- **4.3, F4:** the force summary was not documented. It is the new 4.3, after F3 (4.2), and F7
+  is now 4.4 (`menu_arrow_key` in [ui/menu.bm](../../ui/menu.bm)).
+- **9.3, port flag:** 0, 90 (river port) or 99 (sea port). The manual knew only 0 and 99.
+- **9.3, Atlanta example:** its links are 4, 8, 25 and 34, as in the Standard Map's file. The
+  manual had 6, 8, 25 and 35.
+- **The train's destination (3.7):** the manual says the opponent does not know it, but the
+  Enemy Armies report printed "on train to <city>", as the original did (`CWSTRAT2.BAS:838`).
+  The train box on the map named it too. Here the code changed, not the manual: in a
+  two-player game both now hide the other side's destination (`train_destination_shown` in
+  [rules/railroad.bm](../../rules/railroad.bm); G68 in [rule-changes.md](../rule-changes.md)).
+  The knob `train_destination_hidden` set to 0 shows it again. A one-player game is as before:
+  the computer's train arrives in the month it is sent, so there was nothing to hide.

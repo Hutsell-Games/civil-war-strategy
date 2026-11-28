@@ -37,7 +37,7 @@ that is never shown, and your keys and mouse cannot reach it. Everything a run m
 `tests\out\`, which git ignores. A build is made again only when a
 source file, the compiler or the screen hook changed. Each run prints a line such as
 `[57/172] navy-build [rust 2]` as it ends, and the results follow once all have ended. What a
-command prints also goes to `tests\out\last-<command>.txt`. All 43 scripts take about half a
+command prints also goes to `tests\out\last-<command>.txt`. All 44 scripts take about half a
 minute with four jobs on Windows. Only one of `play.py`, `make_scripts.py` and `autoplay.py run`
 plays games at a time: a second one refuses to start (`tests\out\play.lock`), since games that
 share the machine wait too long and fail with "no prompt in time".
@@ -60,8 +60,8 @@ FAIL  rebel [rust]: differs at checkpoint 4, tests/scripts/rebel.keys line 41
     the screen recorded: tests/out/fail/rebel-recorded-4.png
 ```
 
-A checkpoint is usually a digest, a hash of the screen. It hashes the 640 by 480 screen, not the window, so
-resizing the window (`$RESIZE:STRETCH`) or full screen changes no checkpoint. To show the screen, `check` plays the script again with
+A checkpoint is usually a digest, a hash of the screen. It hashes the 1280 by 960 screen, not the window, so
+resizing the window (`$RESIZE:SMOOTH`) or full screen changes no checkpoint. To show the screen, `check` plays the script again with
 full screens and writes a PNG of the one that differs. The recorded screen gets a PNG too when `record` ran on
 this machine: it keeps a copy with full screens in `tests\out\recorded\`.
 
@@ -113,6 +113,7 @@ The places a script can name (`play until <place>[:<letter>]`, `rule <place>[:<l
 |---|---|---|
 | 1 | A pause that any key ends. The letter says which (below) | `wait_key` (`ui\screen.bm`), and `TICK` |
 | 2 | A menu. The letter is the first letter of the menu's title | `menu`, `ui\menu.bm` |
+| 3 | A page of the help. The letter is 0 for the list of topics, 1 to 4 for a topic | `help_show`, `ui\help.bm` |
 | 4 | A line of text: the commander's name for the Hall of Fame | `maxx`, `rules\victory.bm` |
 
 The letters of place 1: `R` the Random Events menu's "press a key"; `T` a player's turn begins, in a two-player
@@ -132,7 +133,7 @@ plain keys, or `play until` that menu.
 A menu takes Up, Down, PgUp and PgDn, and the first letter of an entry, which chooses it at once. A "-" entry
 (one that is not available) is chosen by the key `-`. A letter that matches no entry is ignored, and the menu
 announces its wait again. At a main menu, F3 draws the screen again, F4 shows the force report and F7 ends the
-turn without the End Turn menu. F1 showed the help in DOS; the port removed it, and a menu ignores F1.
+turn without the End Turn menu. F1 shows the help, at the same menus as F3 and F4.
 
 ## The scripts
 
@@ -234,6 +235,7 @@ on a desktop nobody sees.
 | `navy-losses` | From a prepared save, as the Rebels: a shore battery sinks their only ship, no army is left free to move, the Balance menu's faces, the Raze menu, and "NO SHIPYARDS AVAILABLE" |
 | `navy-first-fleet` | From a prepared save, as the Rebels with their ship off Philadelphia: the Union computer has no fleet and no shipyard, and tries to start its first fleet at Philadelphia (`ai_fleet_orders`) |
 | `menu-keys` | At the main menu, PgDn, Down from the last row round to the first, PgDn and PgUp |
+| `help` | F1 at the main menu: the list of topics, each of the four topics, the keys that move through Getting Started, and F5 back. F1 at the Files menu, and Esc back |
 | `bad-files` | A run without `MTN.PNG`, with a `CWS.CFG` that names no player count and no display speed, and with a map that has two one-way roads, which Chk Links reports |
 | `bad-events` | A run with a `scenarios\EVENTS.DAT` that has a line the game cannot read: the game names the file, the line and the reason, and ends before the title |
 | `sound-union` | The game starts with music on as the Union: the title tune, the ironclads' announcement and an event's tune run, unheard |

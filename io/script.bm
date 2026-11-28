@@ -143,6 +143,7 @@ END FUNCTION
 '        F  a report: "press a key" (report_wait_key)
 '        L  wait_seconds of 99 seconds or more
 '   2  a menu; letter$ is the first letter of the menu's title
+'   3  a page of the help (help_show); letter$ is 0 for the list of topics, 1 to 4 for a topic
 '   4  a line of text: the name of the commander for the Hall of Fame
 ' Byte &H4F1 holds the place, &H4F2 the letter, and &H4F0 counts the waits.
 SUB script_mark_key_wait (place, letter$)
