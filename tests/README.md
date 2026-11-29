@@ -112,15 +112,7 @@ python tests\autoplay.py compare native.json wasm.json        # "games that ende
   second run that `check` makes for the PNG.
 - All 44 scripts take about 11 minutes with four jobs, without the waits below.
 
-On 2026-11-28, 36 of the 44 scripts passed in the wasm build. The 8 that fail show two faults of
-QB64Rust's wasm build, not of the game (QB64Rust's `docs\STATUS.md`, "Known bugs"):
-
-- `bad-files`: `BEEP` stops the page. The game beeps for the missing `MTN.PNG`, and the run waits out its
-  300 seconds.
-- `commands`, `navy`, `options`, `rebel`, `two-player`, `union-events` and `union-time`: one `state`
-  each differs, in one word. At the Hall of Fame's question for the commander's name, a text screen, the
-  recorded state says the text cursor is `on` and the page's says `off`. Every other checkpoint of these
-  scripts is the same.
+On 2026-11-29 all 44 scripts passed in the wasm build.
 
 In that run the launcher of `pass-rebel-1861` wrote its screens and then took more than ten minutes to
 end; the script passed. It ended at once in a run before.
