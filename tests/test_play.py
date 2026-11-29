@@ -2,10 +2,12 @@
 
 import contextlib
 import io
+import os
 import sys
 import tempfile
 import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -411,6 +413,64 @@ class LockTest(unittest.TestCase):
             with play.one_at_a_time(), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(play.main(["check", "title"]), 2)
             self.assertEqual(log.read_text(), "the running command's log\n")
+
+
+class WasmTest(unittest.TestCase):
+    """The wasm build: a page, run by QB64Rust's browser launcher with the SDK's Node."""
+
+    def tools(self, tmp: Path) -> play.Tools:
+        node = tmp / "emsdk" / "node" / "1" / ("node.exe" if os.name == "nt" else "bin/node")
+        node.parent.mkdir(parents=True)
+        node.write_text("")
+        (tmp / "browser.mjs").write_text("")
+        return play.Tools(qb64rust_repo=tmp, exes={}, screen_state=tmp / "s", press_any_key=tmp / "p",
+                          state_to_png=tmp / "t", browser=tmp / "browser.mjs", emsdk=tmp / "emsdk")
+
+    def test_no_sdk_is_a_setup_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tools = replace(self.tools(Path(tmp)), emsdk=Path(tmp) / "none")
+            with self.assertRaises(play.SetupError):
+                play.wasm_node(tools)
+
+    def test_a_run_starts_the_launcher_with_the_games_variables(self):
+        started = []
+
+        class Launcher:
+            pid = 0
+
+            def __init__(self, cmd, **options):
+                started.append((cmd, options["env"]))
+
+            def wait(self, timeout=None):
+                return 124  # the launcher's exit code when --for ran out
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(play, "OUT", Path(tmp) / "out"), \
+                mock.patch.object(play.subprocess, "Popen", Launcher), \
+                mock.patch.dict(os.environ, {"CWS_SHOW_WINDOWS": "1"}):
+            # A CWS_ variable of the caller's shell would go to the page too.
+            for name in [n for n in os.environ if n.startswith("CWS_") and n != "CWS_SHOW_WINDOWS"]:
+                del os.environ[name]
+            tools = self.tools(Path(tmp))
+            build = Path(tmp) / "build"
+            build.mkdir()
+            for suffix in (".js", ".wasm", ".html"):
+                (build / f"cws{suffix}").write_text(suffix)
+            keys = Path(tmp) / "one.keys"
+            keys.write_text("#! seed 7\n#! files cws.his\n#! timeout 50\n")
+            run = play.run_script(tools, build / "cws.js", play.load_script(keys), play.WASM,
+                                  extra_env={"CWS_AUTOPLAY": "1"}, save=("autoplay.txt",))
+            work = run.folder / "game"
+            cmd, env = started[0]
+            self.assertEqual(cmd[:5], [str(play.wasm_node(tools)), str(tools.browser), str(work / "cws.html"),
+                                       "--for", "50"])
+            # The game's own variables go with --env; the one this file reads does not.
+            self.assertEqual(cmd[5:], ["--env", "CWS_AUTOPLAY=1", "--env", "CWS_SEED=7",
+                                       "--save", "cws.his", "--save", "autoplay.txt"])
+            self.assertEqual(env["QB64_SCREEN_KEYS"], str(keys.resolve()))
+            self.assertTrue((work / "cws.wasm").is_file())
+            self.assertTrue((work / "graphics").is_dir())
+            # 124 is a run killed at its timeout.
+            self.assertIsNone(run.rc)
 
 
 if __name__ == "__main__":

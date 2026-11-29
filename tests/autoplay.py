@@ -3,7 +3,7 @@
 "Autoplay").
 
     python tests/autoplay.py run <out.json> [--seeds 1-100] [--mode two|one] [--map standard|alternate]
-                                            [--tuning <file>]
+                                            [--tuning <file>] [--compiler rust|wasm]
     python tests/autoplay.py summary <results.json>
     python tests/autoplay.py compare <before.json> <after.json>
 
@@ -20,6 +20,10 @@ when a victory rule ends it.
 Each seed is one game. The seed also sets the computer's aggression (seed mod 6) and Realism
 (seed mod 2); the play balance is Even and the random events are neutral, so that neither side
 gets help. Run it on two versions of the game and compare the results to see what a change does.
+
+--compiler wasm plays the games in QB64Rust's build for the browser, as pages in headless Chrome
+(tests/play.py, WASM). "compare" of a native run and a wasm run of the same seeds shows whether
+the two builds play the same games.
 """
 
 from __future__ import annotations
@@ -74,7 +78,7 @@ def keys_for(seed: int, mode: str, side: int, alternate: bool) -> str:
 
 
 def play_game(tools: play.Tools, exe: Path, seed: int, mode: str, side: int, alternate: bool,
-              tuning: Path | None = None) -> dict:
+              tuning: Path | None = None, compiler: str = "rust") -> dict:
     name = f"autoplay-{mode}-{side}-{'alt' if alternate else 'std'}-{seed}"
     keys = play.OUT / "autoplay" / f"{name}.keys"
     keys.parent.mkdir(parents=True, exist_ok=True)
@@ -84,7 +88,8 @@ def play_game(tools: play.Tools, exe: Path, seed: int, mode: str, side: int, alt
     if tuning:
         # The game reads this file on top of its tuning files (load_tuning, io/tuning_file.bm).
         env["CWS_TUNING"] = str(tuning.resolve())
-    run = play.run_script(tools, exe, play.load_script(keys), "rust", extra_env=env)
+    # A page's files stay in the page: the launcher brings the result back (run_script, save).
+    run = play.run_script(tools, exe, play.load_script(keys), compiler, extra_env=env, save=("autoplay.txt",))
     game = {"seed": seed, "mode": mode, "side": side, "map": "alternate" if alternate else "standard"}
     result = run.folder / "game" / "autoplay.txt"
     if not result.exists():
@@ -107,7 +112,7 @@ def parse_seeds(text: str) -> list[int]:
 
 def cmd_run(args: argparse.Namespace) -> int:
     tools = play.find_tools(args)
-    exe = play.build(tools, "rust")
+    exe = play.build(tools, args.compiler)
     sides = (1,) if args.mode == "two" else (1, 2)
     games = [(seed, side) for seed in parse_seeds(args.seeds) for side in sides]
     alternate = args.map == "alternate"
@@ -115,7 +120,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     if tuning and not tuning.is_file():
         print(f"no tuning file {tuning}")
         return 2
-    found = play.parallel(args.jobs, [lambda s=s, d=d: play_game(tools, exe, s, args.mode, d, alternate, tuning)
+    found = play.parallel(args.jobs, [lambda s=s, d=d: play_game(tools, exe, s, args.mode, d, alternate, tuning,
+                                                                 args.compiler)
                                       for s, d in games])
     # Each game records the tuning it was played with: the shipped file, the scenario's own when
     # there is one, and the --tuning file, each as its text ("" for none).
@@ -192,6 +198,10 @@ def cmd_compare(args: argparse.Namespace) -> int:
             mb = statistics.mean(months_played(b[s]) for s in seeds)
             ma = statistics.mean(months_played(a[s]) for s in seeds)
             print(f"   game end, mean month: before {mb:.1f}, after {ma:.1f}")
+        # Two builds of the same source (native and wasm) must end every game the same.
+        result = ("winner", "rule", "month", "year", "points", "cities")
+        differ = [s for s in seeds if any(b[s][f] != a[s][f] for f in result)]
+        print(f"   games that ended differently: {len(differ)}" + (f" (seeds {differ})" if differ else ""))
     return 0
 
 
@@ -206,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mode", choices=("two", "one"), default="two")
     p.add_argument("--map", choices=("standard", "alternate"), default="standard")
     p.add_argument("--tuning", help="a tuning file whose lines count on top of scenarios/TUNING.DAT")
+    p.add_argument("--compiler", choices=("rust", play.WASM), default="rust",
+                   help="the build that plays: rust (native, the default) or wasm (a page in headless Chrome)")
     p = sub.add_parser("summary", help="who won the games of a results file")
     p.add_argument("results")
     p = sub.add_parser("compare", help="the same games on two versions of the game")

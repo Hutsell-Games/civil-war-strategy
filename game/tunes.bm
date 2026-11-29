@@ -1,9 +1,9 @@
 ' The war's tunes: Shenandoah, the title's tune, and each side's short tune.
 '
 ' A tune is played one note at a time, and a key stops it before its next note. A PLAY in the
-' foreground returns about a quarter of a second before its sound ends, in QB64pe, QB64Rust and
-' QBJS, so the next note is queued in time and the notes join without a gap. PLAY "MB" would not
-' do: QB64pe cannot take back notes already queued, and QBJS has no PLAY function to pace them.
+' foreground returns about a quarter of a second before its sound ends, in QB64pe and QB64Rust,
+' so the next note is queued in time and the notes join without a gap. PLAY "MB" would not
+' do: QB64pe cannot take back notes already queued.
 
 SUB play_shenandoah
     DIM stopped AS INTEGER

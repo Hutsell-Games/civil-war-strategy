@@ -1,7 +1,7 @@
 """The BASIC source is plain ASCII:  python -m unittest discover -s tests -p "test_*.py"
 
 A character above 127, such as a box-drawing line or a check mark, is written with its code
-page 437 number: CHR$(201), or STRING$(57, 178). Then QB64pe, QB64Rust and QBJS read the file
+page 437 number: CHR$(201), or STRING$(57, 178). Then QB64pe and QB64Rust read the file
 the same way, and the file is UTF-8 too, so any editor or tool can change it without changing
 its bytes. A file with one byte above 127 is not UTF-8, and editing tools that write UTF-8
 refuse the whole file.

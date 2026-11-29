@@ -4,6 +4,8 @@ DEFINT A-Z
 ' and the screen is scaled to fill it, smoothly, so that its thin lines stay when it is made
 ' smaller. Alt+Enter goes full screen.
 $RESIZE:SMOOTH
+' The icon of cws.exe and of its window: a shield of blue and gray with a gold star.
+$EXEICON:'./graphics/cws.ico'
 ' $INCLUDE: 'cws.bi'
 DIM replay AS INTEGER
 DIM message$
@@ -15,6 +17,8 @@ DIM month_over AS INTEGER
 DIM title_choice AS INTEGER
 DIM picked AS INTEGER
 
+' Set first, so that the window of a data file's error message has the title too.
+_TITLE "Civil War Strategy"
 CALL script_mute
 replay = FALSE
 ' Each game: the title, then the main menu until the game ends or a new one is asked for.

@@ -3947,7 +3947,8 @@ Checked: `tests\rules_test.bas` 223 passed; the Python tests 49 passed;
 
 Was `docs\archived\qbjs-plan-completed.md`.
 
-The completed parts of [../qbjs-plan.md](../qbjs-plan.md), moved here on 2026-11-17: steps 0 to 3a,
+The completed parts of `docs\qbjs-plan.md` (since 2026-11-28 `UPSTREAM-PLAN.md` in our QBJS fork,
+`..\qbjs`, branch `game/cws`), moved here on 2026-11-17: steps 0 to 3a,
 the autoplay check of step 4, the progress record to 2026-11-17, the effort estimate, and the
 answered questions with the panel. Step 12 was moved here on 2026-11-18 and 19, as the last progress
 entries. The plan keeps what is still open. "The steps file" below is
@@ -4595,6 +4596,39 @@ Role-played by Claude, 2026-11-16.
   reload, and the function keys, decide whether the game is usable. Look at both early in step 4.
 - **Recommendation:** start with step 1 and the four certain items of step 2 (`DEFINT`, the `CONST`
   bug, the old `OPEN`, and `TAB` from step 3). Nothing in them waits for an answer.
+
+### Stopped on 2026-11-28
+
+Moved here from `docs\qbjs-plan.md` on 2026-11-28, when the QBJS port of the game stopped. The
+game's browser build is QB64Rust's wasm target instead (user: "I think we are abandoning QBJS for
+WASM"; QB64Rust's `docs\DECISIONS.md`). The rest of the plan, step 14 (the fixes to offer upstream
+QBJS) and the QBJS bugs found and not fixed, moved to our QBJS fork: `UPSTREAM-PLAN.md` in
+`..\qbjs`, on its branch `game/cws`. The runners of `tests\web\` were removed the same day; they
+are on the game's branch `qbjs-web`.
+
+The goal was that the game runs in a web browser, built by QBJS, from the same source that QB64pe
+and QB64Rust build, and that its rules play the same as in the native build. The way there was to
+extend QBJS, not to rewrite the game for it (user, 2026-11-16). By then steps 0 to 12 were done,
+with the game's QBJS work on its branch `qbjs-web`.
+
+Not done when the port stopped:
+
+- **Step 13**, the checks the scripts cannot make, for the user in a real Chrome window with
+  `node tests\web\serve.js`: the music and sounds, the keys F3, F4, F7, PgUp and PgDn (the browser
+  may take F3 and F7 first), the speed of a computer's turn, and whether saves, `CWS.CFG` and
+  `HISCORE.CWS` survive a reload of the page (`QB.persistFiles`).
+- Whether QBJS handles `KILL` and `NAME`, and whether the QBJS port's saves still work (a "Not
+  checked yet" item of `SOMEDAY.md`).
+- By reference rested on a scan. Copy in, copy out differs from QB when one variable is passed in
+  two arguments, or when a `SHARED` variable is passed to a procedure that also uses it by name.
+  On 2026-11-16 `alias_scan.py` found no such call that matters in the game. It was to be run again
+  after each change to the game.
+
+How the game's build was checked: autoplay over 100 seeds for a change that can move the game's
+numbers (integers, rounding, by reference, files, `MOD`, `READ`), 10 for a drawing or text change,
+and 20 for the first run of a map or mode. A silent mistake showed in `tests\web\autoplay.js` as a
+different last line. A fix went in QBJS when QBJS differed from QB64, and in the game only when the
+game depended on something no browser can give.
 
 ## Code smells review: completed items
 

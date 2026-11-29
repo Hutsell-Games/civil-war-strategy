@@ -88,6 +88,43 @@ audio relay out of the run. With that relay, queued audio sometimes stopped drai
 The null device consumes the samples silently; the game still executes its `PLAY` and
 `SOUND` statements. This is the same setup as QB64Rust's Linux test runner.
 
+### The wasm build, in a browser
+
+`--compiler wasm` plays the scripts in QB64Rust's build for the browser (`qb64rust --target wasm`). It is
+an option of `check`, `explore` and `seeds`, and of `autoplay.py run`:
+
+```
+python tests\play.py check --compiler wasm [script ...]       # the page against the same recorded screens
+python tests\autoplay.py run wasm.json --seeds 1-10 --compiler wasm
+python tests\autoplay.py compare native.json wasm.json        # "games that ended differently: 0"
+```
+
+- The build is a page (`cws.html`, `cws.js`, `cws.wasm`) with the same screen hook linked in. Each run is
+  one headless Chrome, started by QB64Rust's launcher (`tools\wasm\browser.mjs`, with its manual
+  `tools\wasm\README.md`). It opens no window and no port, so it runs on the host.
+- It needs the Emscripten SDK beside QB64Rust's repo (`..\emsdk`), or where `QB64RUST_EMSDK_ROOT` says,
+  and Chrome or Edge.
+- The page starts with the files of the run's folder. What the game writes stays in the page, except the
+  script's `#! files` and autoplay's `autoplay.txt`, which the launcher writes back. The page's file
+  system tells letter case apart, as Linux does.
+- `record` and `compare` leave the wasm build out: the recorded screens come from the two native builds.
+- A page whose program crashes does not end. The run waits for the script's timeout, and so does the
+  second run that `check` makes for the PNG.
+- All 44 scripts take about 11 minutes with four jobs, without the waits below.
+
+On 2026-11-28, 36 of the 44 scripts passed in the wasm build. The 8 that fail show two faults of
+QB64Rust's wasm build, not of the game (QB64Rust's `docs\STATUS.md`, "Known bugs"):
+
+- `bad-files`: `BEEP` stops the page. The game beeps for the missing `MTN.PNG`, and the run waits out its
+  300 seconds.
+- `commands`, `navy`, `options`, `rebel`, `two-player`, `union-events` and `union-time`: one `state`
+  each differs, in one word. At the Hall of Fame's question for the commander's name, a text screen, the
+  recorded state says the text cursor is `on` and the page's says `off`. Every other checkpoint of these
+  scripts is the same.
+
+In that run the launcher of `pass-rebel-1861` wrote its screens and then took more than ten minutes to
+end; the script passed. It ended at once in a run before.
+
 ## How the game takes part
 
 The game has hooks for the scripts, all in `io\script.bm`. They do nothing unless the program is started with the

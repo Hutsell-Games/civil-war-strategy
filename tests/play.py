@@ -10,6 +10,9 @@
     python tests/play.py seeds <script> <first> <last> [--timeout s]
                                                 the seeds of the range that play the script to its end
 
+check, explore and seeds take --compiler: rust (the default), pe, or wasm, QB64Rust's build for
+the browser, played as a page in headless Chrome (tests/README.md, "The wasm build, in a browser").
+
 A script is tests/scripts/<name>.keys, a keys file of QB64Rust's screen-state check
 (QB64Rust/tools/screen/README.md). Its recorded screens are tests/scripts/<name>.screen. A script
 names no files: "check" with no name runs them all.
@@ -101,6 +104,10 @@ CFG_FIELDS = {
 }
 
 COMPILERS = ("pe", "rust")
+# QB64Rust's build for the browser (--target wasm): a page, run in headless Chrome by QB64Rust's
+# tools/wasm/browser.mjs. It is judged by the same recorded screens; record and compare leave it out.
+WASM = "wasm"
+BUILDS = (*COMPILERS, WASM)
 DEFAULT_TIMEOUT = 300
 # The programs a script can play: the source each is built from. The build keeps the name of
 # the DOS program, cws.exe.
@@ -118,21 +125,26 @@ class Tools:
     screen_state: Path
     press_any_key: Path
     state_to_png: Path
+    browser: Path
+    emsdk: Path
 
 
 def find_tools(args: argparse.Namespace) -> Tools:
     """Finds the compilers and QB64Rust's screen tools. QB64Rust's repo is beside this one unless
-    --qb64rust-repo or CWS_QB64RUST_REPO says otherwise; QB64pe is beside QB64Rust's repo."""
+    --qb64rust-repo or CWS_QB64RUST_REPO says otherwise; QB64pe is beside QB64Rust's repo, and so
+    is the Emscripten SDK of the wasm build (emsdk), unless QB64RUST_EMSDK_ROOT names it."""
     repo = Path(args.qb64rust_repo or os.environ.get("CWS_QB64RUST_REPO") or GAME.parent / "QB64Rust")
     exe = ".exe" if os.name == "nt" else ""
     rust = os.environ.get("QB64RUST") or repo / "target" / "release" / f"qb64rust{exe}"
     pe = os.environ.get("QB64PE") or repo.parent / "QB64pe" / f"qb64pe{exe}"
     tools = Tools(
         qb64rust_repo=repo,
-        exes={"rust": Path(rust), "pe": Path(pe)},
+        exes={"rust": Path(rust), "pe": Path(pe), WASM: Path(rust)},
         screen_state=repo / "tools" / "screen" / "screen_state.cpp",
         press_any_key=repo / "tools" / "legacy_tests" / "press_any_key.py",
         state_to_png=repo / "tools" / "screen" / "state_to_png.py",
+        browser=repo / "tools" / "wasm" / "browser.mjs",
+        emsdk=Path(os.environ.get("QB64RUST_EMSDK_ROOT") or repo.parent / "emsdk"),
     )
     for path in (tools.screen_state, tools.press_any_key, tools.state_to_png):
         if not path.is_file():
@@ -140,15 +152,31 @@ def find_tools(args: argparse.Namespace) -> Tools:
     return tools
 
 
+def wasm_node(tools: Tools) -> Path:
+    """The Node of the Emscripten SDK, which runs QB64Rust's browser launcher."""
+    name = "node.exe" if os.name == "nt" else "bin/node"
+    found = sorted(tools.emsdk.glob(f"node/*/{name}"))
+    if not found or not tools.browser.is_file():
+        raise SetupError(f"the wasm build needs the Emscripten SDK ({tools.emsdk}; set QB64RUST_EMSDK_ROOT) "
+                         f"and QB64Rust's {rel(tools.browser)}")
+    return found[0]
+
+
+# The files of a wasm build beside its <program>.js; the build writes .data only when it has files to pack.
+WASM_SUFFIXES = (".js", ".wasm", ".html", ".data")
+
+
 # ---------------------------------------------------------------------------------- building
 
 
 def source_stamp(tools: Tools, compiler: str) -> str:
-    """A hash of what a build depends on: the game's sources, the compiler, the screen hook."""
+    """A hash of what a build depends on: the game's sources and its icon ($EXEICON, cws.bas), the
+    compiler, the screen hook."""
     h = hashlib.sha256()
     folders = [GAME] + [GAME / d for d in SOURCE_FOLDERS if (GAME / d).is_dir()]
-    for path in sorted(p for folder in folders for p in folder.iterdir()):
-        if path.is_file() and path.suffix.lower() in SOURCE_SUFFIXES:
+    icons = sorted((GAME / "graphics").glob("*.ico"))
+    for path in sorted(p for folder in folders for p in folder.iterdir()) + icons:
+        if path.is_file() and path.suffix.lower() in SOURCE_SUFFIXES | {".ico"}:
             h.update(path.relative_to(GAME).as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
     exe = tools.exes[compiler]
     st = exe.stat()
@@ -166,7 +194,8 @@ def build(tools: Tools, compiler: str, coverage: bool = False, program: str = DE
     name = compiler + ("-coverage" if coverage else "") + f"-{program}"
     folder = OUT / "build" / name
     folder.mkdir(parents=True, exist_ok=True)
-    target = folder / (f"{program}.exe" if os.name == "nt" else program)
+    wasm = compiler == WASM
+    target = folder / (f"{program}.js" if wasm else f"{program}.exe" if os.name == "nt" else program)
     stamp_file = folder / "stamp.txt"
     stamp = source_stamp(tools, compiler)
     if target.is_file() and stamp_file.is_file() and stamp_file.read_text() == stamp:
@@ -175,11 +204,15 @@ def build(tools: Tools, compiler: str, coverage: bool = False, program: str = DE
     log = folder / "build-log.txt"
     # The path of the hook must hold no blank (tools/screen/README.md); forward slashes suit both.
     hook = tools.screen_state.resolve().as_posix()
-    cmd = [str(exe), "-x", *(["--coverage"] if coverage else []), str(GAME / PROGRAMS[program]), "-o",
-           str(target), f"-f:ExtraLinkerFlags={hook}"]
+    cmd = [str(exe), "-x", *(["--coverage"] if coverage else []), *(["--target", WASM] if wasm else []),
+           str(GAME / PROGRAMS[program]), "-o", str(target), f"-f:ExtraLinkerFlags={hook}"]
+    env = dict(os.environ)
+    if wasm:
+        wasm_node(tools)
+        env["QB64RUST_EMSDK_ROOT"] = str(tools.emsdk)
     print(f"building {PROGRAMS[program]} with {compiler}{' --coverage' if coverage else ''} ...", flush=True)
     with open(log, "wb") as out:
-        rc = subprocess.run(cmd, stdout=out, stderr=subprocess.STDOUT, cwd=GAME).returncode
+        rc = subprocess.run(cmd, stdout=out, stderr=subprocess.STDOUT, cwd=GAME, env=env).returncode
     if rc != 0 or not target.is_file():
         raise SetupError(f"the {compiler} build failed (exit code {rc}); see {rel(log)}")
     stamp_file.write_text(stamp)
@@ -502,8 +535,12 @@ def kill_tree(proc: subprocess.Popen) -> None:
 
 def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str = "",
                keys: Path | None = None, full_states: bool = False,
-               extra_env: dict[str, str] | None = None) -> Run:
-    """Runs the game once in a fresh copy of its data files, with the script's keys."""
+               extra_env: dict[str, str] | None = None, save: tuple[str, ...] = ()) -> Run:
+    """Runs the game once in a fresh copy of its data files, with the script's keys. The wasm build
+    runs as a page in headless Chrome, which starts with the files of the run's folder. Of the
+    files the page's game writes, only the script's "#! files" and those named in save come back
+    to the run's folder."""
+    wasm = compiler == WASM
     folder = OUT / "run" / f"{script.name}-{compiler}{'-' + tag if tag else ''}"
     work = folder / "game"
     shutil.rmtree(folder, ignore_errors=True)
@@ -514,7 +551,9 @@ def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str 
         copy_test_folder(work, TEST_DATA / name)
     remove_files(work, script.without)
     game = work / exe.name
-    shutil.copy2(exe, game)
+    for built in ([exe.with_suffix(s) for s in WASM_SUFFIXES] if wasm else [exe]):
+        if built.is_file():
+            shutil.copy2(built, work / built.name)
     # In QB64Rust's suites VM, whose own OpenGL cannot open a QB64 program's window, QB64RUST_OPENGL_DIR
     # names Mesa's software OpenGL; its two DLLs go beside the program, as QB64Rust's runner puts them
     # (QB64Rust's tools/legacy_tests/run_legacy_tests.py, link_opengl). Unset, nothing is copied.
@@ -537,7 +576,18 @@ def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str 
     else:
         env.pop("QB64_SCREEN_DIGEST_AS_STATE", None)
     env.update(extra_env or {})
-    if os.name == "nt":
+    if wasm:
+        # The launcher gives the page the QB64 variables of this process by itself, and the game's
+        # own with --env. When --for runs out it still writes the state file, and exits with 124.
+        cmd = [str(wasm_node(tools)), str(tools.browser), str(game.with_suffix(".html")),
+               "--for", str(script.timeout)]
+        mine = ("CWS_SHOW_WINDOWS", "CWS_QB64RUST_REPO")  # read by this file, not by the game
+        for name in sorted(n for n in env if n.startswith("CWS_") and n not in mine):
+            cmd += ["--env", f"{name}={env[name]}"]
+        for name in (*script.files, *save):
+            cmd += ["--save", name]
+        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    elif os.name == "nt":
         # END waits for a key event of the console; the helper gives it. The window goes on a
         # desktop that is never shown, unless CWS_SHOW_WINDOWS=1.
         cmd = [sys.executable, "-I", str(tools.press_any_key)]
@@ -560,10 +610,13 @@ def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str 
         proc = subprocess.Popen(cmd, cwd=work, env=env, stdout=log, stderr=subprocess.STDOUT,
                                 stdin=subprocess.DEVNULL, creationflags=flags)
         try:
-            rc: int | None = proc.wait(timeout=script.timeout)
+            # The launcher ends a page itself at the script's timeout; it gets a minute more to do so.
+            rc: int | None = proc.wait(timeout=script.timeout + (60 if wasm else 0))
         except subprocess.TimeoutExpired:
             kill_tree(proc)
             rc = None
+    if wasm and rc == 124:
+        rc = None
     data = state.read_bytes() if state.is_file() else b""
     return with_files(Run(script, compiler, tag, rc, data, folder), work)
 
@@ -1042,7 +1095,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="runs at a time (default 4 on Windows, 1 on Linux)")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("check", help="the QB64Rust build against the recorded screens")
-    p.add_argument("--compiler", choices=COMPILERS, default="rust")
+    p.add_argument("--compiler", choices=BUILDS, default="rust")
     p.add_argument("scripts", nargs="*")
     p = sub.add_parser("compare", help="the two builds against each other")
     p.add_argument("scripts", nargs="*")
@@ -1053,11 +1106,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="run the unit tests too when scripts are named (they always run when none is)")
     p.add_argument("scripts", nargs="*")
     p = sub.add_parser("explore", help="one run with a PNG of every state; stops at the next wait")
-    p.add_argument("--compiler", choices=COMPILERS, default="rust")
+    p.add_argument("--compiler", choices=BUILDS, default="rust")
     p.add_argument("--wait-ms", type=int, default=5000, help="how long the last prompt waits (default 5000)")
     p.add_argument("keys")
     p = sub.add_parser("seeds", help="the seeds of a range with which a script plays to its end")
-    p.add_argument("--compiler", choices=COMPILERS, default="rust")
+    p.add_argument("--compiler", choices=BUILDS, default="rust")
     p.add_argument("--timeout", type=int, default=0, help="seconds for each run (default: the script's)")
     p.add_argument("script")
     p.add_argument("first", type=int)

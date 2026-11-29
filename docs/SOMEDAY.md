@@ -39,8 +39,7 @@ plain message when one of them is missing.
    more than this caller needs.
 
 The older readers in `io\files.bm` do not return an error's text, as the newer `io\events_file.bm`
-and `io\tuning_file.bm` do. Making them alike is not worth doing for its own sake. QBJS's translator
-has no `ON ERROR` (`tools\qb2js.bas` at `266df99`, not checked again).
+and `io\tuning_file.bm` do. Making them alike is not worth doing for its own sake.
 
 Not checked yet:
 
@@ -49,7 +48,6 @@ Not checked yet:
 - That `VAL` of a field read as a string gives the same number as `INPUT #` into a number. The saves
   are written by `WRITE #`, so the values are plain. A test should load every recorded save both
   ways.
-- That QBJS handles `KILL` and `NAME`, and that the QBJS port's saves still work.
 
 Not covered: `save_game` stops on its `OPEN` when the folder is read-only. It needs a design of its
 own.

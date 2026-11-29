@@ -8,6 +8,8 @@ source rather than extending version 1.61.
 
 ### The screen
 
+- The window is titled "Civil War Strategy". The game and its window have an
+  icon: a round shield of blue and gray with a gold star.
 - The game draws at 1280×960, twice the original 640×480. Text uses the Terminus
   Bold font at twice the size, and lines are one pixel thin, so both are sharp
   rather than doubled pixels. The pictures are the same, at twice the size. The
