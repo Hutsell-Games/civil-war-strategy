@@ -151,25 +151,15 @@ FUNCTION event_conditions_hold (first, count, row, good_side)
         met = FALSE
         SELECT CASE condition_relation(condition)
             CASE RELATION_IS
-                IF amount! = condition_value!(condition) THEN
-                    met = TRUE
-                END IF
+                met = (amount! = condition_value!(condition))
             CASE RELATION_ABOVE
-                IF amount! > condition_value!(condition) THEN
-                    met = TRUE
-                END IF
+                met = (amount! > condition_value!(condition))
             CASE RELATION_BELOW
-                IF amount! < condition_value!(condition) THEN
-                    met = TRUE
-                END IF
+                met = (amount! < condition_value!(condition))
             CASE RELATION_AT_LEAST
-                IF amount! >= condition_value!(condition) THEN
-                    met = TRUE
-                END IF
+                met = (amount! >= condition_value!(condition))
             CASE RELATION_AT_MOST
-                IF amount! <= condition_value!(condition) THEN
-                    met = TRUE
-                END IF
+                met = (amount! <= condition_value!(condition))
         END SELECT
         IF condition_subject(condition) = SUBJECT_ONCE THEN
             met = NOT event_done(row)

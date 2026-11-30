@@ -23,6 +23,10 @@ Questions 2 and 3 below remain open before steps 1 and 3. The structure reviews 
 
 ## Current decisions and working rules
 
+- **QB64Rust only.** The game no longer needs to build or run with QB64pe (user,
+  2026-11-30). It may use QB64Rust's language extensions, behind the per-file switch, once
+  they are built. Until the first one is used, `play.py compare` and `record` still work
+  with QB64pe; after that, both need a QB64Rust-only form.
 - **Refactors keep recorded screens identical.** Run `play.py check`, `play.py compare` and
   the unit tests. Preserve the order of random draws and screen statements. A deliberate
   behavior or screen change is a separate commit; record only the scripts whose checkpoints
@@ -41,7 +45,9 @@ Questions 2 and 3 below remain open before steps 1 and 3. The structure reviews 
   `OPTION _EXPLICIT` stays on. Rename locals when their procedure is reworked. A one-letter
   local that is only a count, a pixel offset or a radius may stay. One that holds an army, a
   city, a road, a side or another thing is named for it (user, 2026-11-29;
-  `tools\refactor\rename_loops.py`).
+  `tools\refactor\rename_loops.py`). A variable set from a comparison has the comparison in
+  parentheses: `raze = (menu_choice = 2)`, not `raze = menu_choice = 2` (user, 2026-11-30;
+  checked by `tests\test_style.py`).
 - **Folder responsibilities.** Rules and computer decisions draw nothing, print nothing and
   read no key. Commands carry out orders for the player or computer and may show results,
   but open no menu and read no key. Menus and other screens live in `ui\`.

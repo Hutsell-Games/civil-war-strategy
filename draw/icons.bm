@@ -41,7 +41,7 @@ SUB animate_army (army, picture_taken)
     CALL city_update_occupier(from_city)
     CALL draw_city_flag(from_city)
 
-    IF picture_taken <= 0 THEN
+    IF picture_taken = ANIMATE_TAKE_PICTURE THEN
         CALL flag_picture_save(from_city)
         IF city_army(from_city) = 0 THEN
             CALL draw_erase_flag(from_city)

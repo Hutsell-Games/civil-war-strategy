@@ -96,10 +96,7 @@ SUB menu_main_end_turn (ended)
     CALL menu_set_two("End Turn", "Yes", "NOT YET")
     CALL menu_select(MENU_PLAIN, 2)
     CALL clear_right_panel
-    ended = FALSE
-    IF menu_choice = 1 THEN
-        ended = TRUE
-    END IF
+    ended = (menu_choice = 1)
 END SUB
 
 ' Inform: the reports, then the lines of the armies' moves drawn again on the map.

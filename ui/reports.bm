@@ -78,10 +78,8 @@ SUB menu_report (side)
     END IF
     CALL menu_select(MENU_PLAIN, 1)
     SELECT CASE menu_choice
-        CASE IS < 0
-            CLS
-            CALL draw_map
-            EXIT SUB
+        CASE 1
+            CALL report_armies(side)
         CASE 2
             CALL report_armies(other_side(side))
         CASE 3
@@ -94,8 +92,6 @@ SUB menu_report (side)
             CALL report_battle_summary
         CASE 7
             CALL report_recap
-        CASE ELSE
-            CALL report_armies(side)
     END SELECT
     CLS
     CALL draw_map
@@ -442,8 +438,7 @@ SUB check_map_links
         IF added(route) THEN
             PRINT "+ Adding return route from "; city_name$(from_city(route)); " to "; city_name$(to_city(route))
             fixed = fixed + 1
-        END IF
-        IF NOT added(route) THEN
+        ELSE
             unresolved = unresolved + 1
             PRINT "Error in CITIES.GRD entry for city #"; from_city(route); city_name$(from_city(route)); ": no return route to "; city_name$(to_city(route))
             CALL wait_seconds(1)

@@ -177,18 +177,13 @@ SUB ai_navy_attack (side, action, again)
     IF city_owner(fleet_city(side)) = side THEN
         EXIT SUB
     END IF
-    IF city_army(fleet_city(side)) > 0 AND RND > .5 THEN
-        ' The fleet sails instead of attacking an army. The original set the order to Sail and
-        ' then bombarded all the same (docs/rule-changes.md, G24).
+    ' The fleet sails instead of attacking an army. The original set the order to Sail and
+    ' then bombarded all the same (docs/rule-changes.md, G24). BASIC works out both sides of
+    ' AND and OR, so the RND is drawn once each call.
+    IF (city_army(fleet_city(side)) > 0 AND RND > .5) OR city_owner(fleet_city(side)) = SIDE_NONE THEN
         action = NAVY_SAIL
         again = TRUE
         EXIT SUB
-    ELSE
-        IF city_owner(fleet_city(side)) = SIDE_NONE THEN
-            action = NAVY_SAIL
-            again = TRUE
-            EXIT SUB
-        END IF
     END IF
     IF NOT navy_can_attack(side) THEN
         IF fleet_exists(side) THEN

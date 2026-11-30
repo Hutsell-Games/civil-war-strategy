@@ -297,7 +297,7 @@ END FUNCTION
 ' Whether the boxes from left1, top1 to right1, bottom1 and from left2, top2 to right2, bottom2
 ' have a pixel in common.
 FUNCTION boxes_overlap (left1, top1, right1, bottom1, left2, top2, right2, bottom2)
-    boxes_overlap = left1 <= right2 AND left2 <= right1 AND top1 <= bottom2 AND top2 <= bottom1
+    boxes_overlap = (left1 <= right2 AND left2 <= right1 AND top1 <= bottom2 AND top2 <= bottom1)
 END FUNCTION
 
 ' The color most of the bare map has from x1, y1 to x2, y2, the land's (2) or the sea's (1), for a

@@ -372,8 +372,5 @@ END SUB
 ' TRUE when the computer's army razes the fort of a city it takes without a battle: under the
 ' Realism setting, in the lower part of the map.
 FUNCTION ai_razes_fort (city)
-    ai_razes_fort = FALSE
-    IF opt_realism = REALISM_ON AND city_y(city) > 150 THEN
-        ai_razes_fort = TRUE
-    END IF
+    ai_razes_fort = (opt_realism = REALISM_ON AND city_y(city) > 150)
 END FUNCTION

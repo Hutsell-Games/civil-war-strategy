@@ -244,7 +244,7 @@ END SUB
 FUNCTION paint_block_is_border (image AS _MEM, bx, by, border_color)
     DIM offset AS _OFFSET
     offset = image.OFFSET + (2 * by) * 1280& + 2 * bx
-    paint_block_is_border = _MEMGET(image, offset, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1280, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1281, _UNSIGNED _BYTE) = border_color
+    paint_block_is_border = (_MEMGET(image, offset, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1280, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1281, _UNSIGNED _BYTE) = border_color)
 END FUNCTION
 
 ' Fills the pixels of the block bx, by that are not border_color and that reach one of the

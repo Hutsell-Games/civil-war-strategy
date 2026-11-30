@@ -235,6 +235,11 @@ source rather than extending version 1.61.
   cyan after that menu was shown, and Ships and Port took the light blue of
   Build's ship-type menu.
 
+### Building
+
+- The source is built with QB64Rust only. Version 1.7 could also be built with
+  QB64pe; later versions may use QB64Rust's own language features.
+
 ## Version 1.7
 
 The current port, on `main`, supports QB64Rust and QB64pe. Its title screen, manual and

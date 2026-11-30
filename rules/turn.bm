@@ -56,7 +56,7 @@ END SUB
 ' Whether winter stops a move into city: in January and February, without the January
 ' Campaigns setting, an army may not move into a city that is not its side's.
 FUNCTION winter_stops_move (side, city)
-    winter_stops_move = turn_month <= winter_months AND opt_winter_campaigns = 0 AND city_owner(city) <> side
+    winter_stops_move = (turn_month <= winter_months AND opt_winter_campaigns = 0 AND city_owner(city) <> side)
 END FUNCTION
 
 ' Two months pass: December goes to February. The original went to January from November and
@@ -150,31 +150,22 @@ END SUB
 ' The city the defender of city retreats to: the richest city of its side next to city, and
 ' after the first one found only an empty one. 0 when there is none.
 FUNCTION turn_retreat_city (city, attacker_side)
-    DIM best_road AS INTEGER
+    DIM best_city AS INTEGER
     DIM best AS INTEGER
     DIM road AS INTEGER
     DIM neighbor AS INTEGER
-    turn_retreat_city = 0
     best = 0
-    best_road = 0
+    best_city = 0
     FOR road = 1 TO city_road_count(city)
         neighbor = city_road(city, road)
         IF (city_owner(neighbor) = other_side(attacker_side)) AND city_value(neighbor) > best THEN
-            IF best = 0 THEN
-                best_road = road
+            IF best = 0 OR city_army(neighbor) = 0 THEN
+                best_city = neighbor
                 best = city_value(neighbor)
-            ELSE
-                IF city_army(neighbor) = 0 THEN
-                    best_road = road
-                    best = city_value(neighbor)
-                END IF
             END IF
         END IF
     NEXT road
-    IF best_road = 0 THEN
-        EXIT FUNCTION
-    END IF
-    turn_retreat_city = city_road(city, best_road)
+    turn_retreat_city = best_city
 END FUNCTION
 
 ' The defender is in the city it retreated to, and done for the month.

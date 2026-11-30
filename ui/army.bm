@@ -41,7 +41,6 @@ END SUB
 
 ' Raze ?: the player's army takes a city with a fort, without a battle. raze is TRUE on Yes.
 SUB menu_raze_fort (raze)
-    raze = FALSE
     menu_col = PANEL_COL
     menu_row = 15
     menu_highlight = COLOR_WHITE
@@ -49,9 +48,7 @@ SUB menu_raze_fort (raze)
     CALL menu_set_two("Raze ?", "No", "Yes")
     CALL menu_select(MENU_PLAIN, 1)
     CALL clear_right_panel
-    IF menu_choice = 2 THEN
-        raze = TRUE
-    END IF
+    raze = (menu_choice = 2)
 END SUB
 
 ' Lets the player pick an army and a neighboring destination, then records its move if winter rules allow it.
@@ -271,32 +268,33 @@ SUB menu_army_cancel (side)
         EXIT SUB
     END IF
     CALL menu_select(MENU_CITY_BOX, 1)
-    SELECT CASE menu_choice
-        CASE 1 TO menu_item_count
-            city = menu_value(menu_choice)
+    IF menu_choice < 1 OR menu_choice > menu_item_count THEN
+        CALL clear_right_panel
+        EXIT SUB
+    END IF
+    city = menu_value(menu_choice)
 
-            army = 0
-            FOR candidate = first_army TO last_army
-                IF army_city(candidate) = city AND army_has_move(candidate) THEN
-                    IF cancel_short_name$(army_name$(candidate)) = menu_text$(menu_choice) THEN
-                        army = candidate
-                        EXIT FOR
-                    END IF
-                END IF
-            NEXT candidate
-            IF army = 0 THEN
-                CALL clear_right_panel
-                EXIT SUB
+    army = 0
+    FOR candidate = first_army TO last_army
+        IF army_city(candidate) = city AND army_has_move(candidate) THEN
+            IF cancel_short_name$(army_name$(candidate)) = menu_text$(menu_choice) THEN
+                army = candidate
+                EXIT FOR
             END IF
+        END IF
+    NEXT candidate
+    IF army = 0 THEN
+        CALL clear_right_panel
+        EXIT SUB
+    END IF
 
-            CALL start_bottom_message
-            PRINT army_name$(army); " has cancelled move to "; city_name$(army_order(army));
-            CALL wait_seconds(1)
-            CALL draw_map_marker(army_city(army), army_order(army), MARK_ERASE_ARMY)
-            CALL army_set_order(army, ORDER_NONE)
-            CALL sound_effect(2999, .5)
-            CALL draw_stack_markers(side)
-    END SELECT
+    CALL start_bottom_message
+    PRINT army_name$(army); " has cancelled move to "; city_name$(army_order(army));
+    CALL wait_seconds(1)
+    CALL draw_map_marker(army_city(army), army_order(army), MARK_ERASE_ARMY)
+    CALL army_set_order(army, ORDER_NONE)
+    CALL sound_effect(2999, .5)
+    CALL draw_stack_markers(side)
     CALL clear_right_panel
 END SUB
 

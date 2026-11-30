@@ -234,29 +234,21 @@ END SUB
 ' Fills the Ships menu: Build, Attack, Sail and Raid, each "-" when the fleet cannot do it,
 ' and Invasion when the fleet lies off a neutral city. start_row is the row the menu starts on.
 SUB menu_navy_items (side, start_row)
-    start_row = 1
+    ' A fleet at sea can neither build nor attack. The menu starts on the first of Build, Attack
+    ' and Sail that is open. The original started on the "-" of Build when both were "-".
     menu_text$(0) = "Ships"
     menu_text$(1) = "Build"
-    IF NOT fleet_is_at_sea(side) THEN
-        IF NOT navy_can_build(side) THEN
-            menu_text$(1) = "-"
-            start_row = 2
-        END IF
-    END IF
     menu_text$(2) = "Attack"
-    IF NOT fleet_is_at_sea(side) THEN
-        IF NOT navy_can_attack(side) THEN
-            menu_text$(2) = "-"
-            start_row = 1
-            ' With Build "-" too, Sail. The original started on the "-" of Build.
-            IF menu_text$(1) = "-" THEN
-                start_row = 3
-            END IF
-        END IF
-    ELSE
+    start_row = 1
+    IF NOT navy_can_build(side) THEN
         menu_text$(1) = "-"
+        start_row = 2
+    END IF
+    IF NOT navy_can_attack(side) THEN
         menu_text$(2) = "-"
-        start_row = 3
+        IF start_row = 2 THEN
+            start_row = 3
+        END IF
     END IF
     menu_text$(3) = "Sail"
     IF NOT fleet_exists(side) THEN

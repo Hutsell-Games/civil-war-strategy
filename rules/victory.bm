@@ -39,15 +39,12 @@ END FUNCTION
 ' The original asked for the year and the month each, so a later year's earlier month did not
 ' count, and a limit in December was never met while the months were odd (G70).
 FUNCTION victory_time_up
-    victory_time_up = victory_date_months&(turn_year, turn_month) >= victory_date_months&(victory_rule(VICTORY_YEAR), victory_rule(VICTORY_MONTH))
+    victory_time_up = (victory_date_months&(turn_year, turn_month) >= victory_date_months&(victory_rule(VICTORY_YEAR), victory_rule(VICTORY_MONTH)))
 END FUNCTION
 
 ' TRUE when the time limit's year has come and its date is still ahead.
 FUNCTION victory_time_near
-    victory_time_near = FALSE
-    IF victory_rule(VICTORY_YEAR) > 0 AND turn_year >= victory_rule(VICTORY_YEAR) AND NOT victory_time_up THEN
-        victory_time_near = TRUE
-    END IF
+    victory_time_near = (victory_rule(VICTORY_YEAR) > 0 AND turn_year >= victory_rule(VICTORY_YEAR) AND NOT victory_time_up)
 END FUNCTION
 
 ' The victory rule that the side has met, in rule: 2 time, 3 cities, 4 income, 5 the capital,
@@ -88,18 +85,12 @@ END SUB
 
 ' TRUE when the side holds nine tenths of the cities the cities rule asks for.
 FUNCTION victory_near_cities (side)
-    victory_near_cities = FALSE
-    IF victory_rule(VICTORY_CITIES) > 0 AND side_city_count(side) >= .9 * victory_rule(VICTORY_CITIES) THEN
-        victory_near_cities = TRUE
-    END IF
+    victory_near_cities = (victory_rule(VICTORY_CITIES) > 0 AND side_city_count(side) >= .9 * victory_rule(VICTORY_CITIES))
 END FUNCTION
 
 ' TRUE when the side has nine tenths of the share of the income the income rule asks for.
 FUNCTION victory_near_income (side)
-    victory_near_income = FALSE
-    IF victory_rule(VICTORY_INCOME) > 0 AND victory_income_share#(side) >= .009 * victory_rule(VICTORY_INCOME) THEN
-        victory_near_income = TRUE
-    END IF
+    victory_near_income = (victory_rule(VICTORY_INCOME) > 0 AND victory_income_share#(side) >= .009 * victory_rule(VICTORY_INCOME))
 END FUNCTION
 
 ' TRUE when the side has nine tenths of the strength ratio the ratio rule asks for. union_troops and

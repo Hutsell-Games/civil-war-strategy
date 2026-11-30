@@ -7,8 +7,9 @@ has not been completed.
 
 The strongest case so far is for scope and visibility across files. Smaller cases
 concern named groups of constants, parameter intent and diagnostics. These are
-inputs to a QB64Rust decision, not decisions to add features. The game continues
-to use source accepted by both QB64Rust and QB64pe.
+inputs to a QB64Rust decision, not decisions to add features. The game no longer
+needs to build with QB64pe (user, 2026-11-30), so it may use QB64Rust's language
+extensions once they are built.
 
 ## What QB64Rust makes of this list (2026-11-28)
 
@@ -28,7 +29,10 @@ Reviewed on 2026-11-28 from QB64Rust's side. Its records are in QB64Rust's
   always 0. Whether the port's menu keeps that is not checked.
 - **Worth building behind the extension switch, when it exists (sections 4, 5 and 7).**
   `ENUM` comes first, as a checked type that would catch a `REDRAW_*` value passed
-  where a `VICTORY_*` one belongs. Constants with a scope alone would not. `BYVAL`
+  where a `VICTORY_*` one belongs. Constants with a scope alone would not. QB64Rust
+  built it on 2026-11-30 (OpenSpec change `extensions-switch-enum`, not yet in a
+  release): a file turns it on with `$EXTENSIONS:ENUM`, and QB64pe then rejects
+  that file. `BYVAL`
   for BASIC procedures comes second; it would replace calls such as
   `menu_army_recruit((current_side))`. After them come defaults on `TYPE` fields
   and fields by name, which would replace most of `make_knobs.py`'s output. The

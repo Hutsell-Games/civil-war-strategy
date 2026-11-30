@@ -185,10 +185,7 @@ END FUNCTION
 ' Whether the event other, named by an "instead" or a "then" line of the event row, would be
 ' carried out for no side: row favors none, and other has an effect and no "for" line.
 FUNCTION event_lacks_side (row, other)
-    event_lacks_side = FALSE
-    IF event_favors(row) = SIDE_NONE AND event_effect(other) <> EFFECT_NONE AND event_for(other) = SIDE_NONE THEN
-        event_lacks_side = TRUE
-    END IF
+    event_lacks_side = (event_favors(row) = SIDE_NONE AND event_effect(other) <> EFFECT_NONE AND event_for(other) = SIDE_NONE)
 END FUNCTION
 
 ' The checks of [events] once the whole file is read: "" when it has its banner and chance

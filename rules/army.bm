@@ -33,7 +33,7 @@ END FUNCTION
 ' The computer plays the side: a one-player game, and not the side whose turn it is. Gives -1
 ' or 0, as a comparison does.
 FUNCTION side_is_computers (side)
-    side_is_computers = opt_players = PLAYERS_ONE AND side <> current_side
+    side_is_computers = (opt_players = PLAYERS_ONE AND side <> current_side)
 END FUNCTION
 
 ' The computer plays the army's side (side_is_computers).
@@ -44,18 +44,18 @@ END FUNCTION
 ' The state that army_city() and army_order() hold, by name. Each gives -1 or 0, as a comparison
 ' does. An army exists while it holds a city; army_city() is 0 for an empty slot.
 FUNCTION army_exists (army)
-    army_exists = army_city(army) > 0
+    army_exists = (army_city(army) > 0)
 END FUNCTION
 
 ' The army's order is a city to move to, not ORDER_NONE, ORDER_BUSY or ORDER_DONE.
 FUNCTION army_has_move (army)
-    army_has_move = army_order(army) > 0
+    army_has_move = (army_order(army) > 0)
 END FUNCTION
 
 ' The army has acted this month: it is busy (ORDER_BUSY, after a fort, a drill, a combine, a
 ' train or being raised) or done (ORDER_DONE, after a move or a battle).
 FUNCTION army_has_acted (army)
-    army_has_acted = army_order(army) < 0
+    army_has_acted = (army_order(army) < 0)
 END FUNCTION
 
 ' Gives an army its order: a city to march to, or ORDER_NONE, ORDER_BUSY or ORDER_DONE.
@@ -362,7 +362,7 @@ SUB army_recruit_cities (side, cities(), count)
 END SUB
 
 ' More troops for the army in a city: reinforce_size, or under the Realism setting a number from the
-' city's value, less when the city is cut off (recruits_cut_off; isolated is then 1), and the Balance
+' city's value, less when the city is cut off (recruits_cut_off; isolated is then TRUE), and the Balance
 ' setting's extra troops. The side pays cost_recruit. The army has at most max_army_size, the
 ' limit of a Join; the original had none, and an army past 32,767 wrapped to a negative size
 ' (G46). army_recruit (commands/army.bm) recruits nothing for an army that is full.
@@ -372,9 +372,7 @@ SUB army_add_recruits (side, army, isolated)
     isolated = FALSE
     IF opt_realism = REALISM_ON THEN
         troops = recruit_troops(side, army_city(army), TRUE)
-        IF city_is_cut_off(side, army_city(army)) THEN
-            isolated = TRUE
-        END IF
+        isolated = city_is_cut_off(side, army_city(army))
     END IF
     army_size(army) = army_size(army) + troops
     CALL army_recruit_bonus(side, army)
@@ -386,7 +384,7 @@ END SUB
 
 ' Whether the army has as many troops as an army may have (army_add_recruits).
 FUNCTION army_is_full (army)
-    army_is_full = army_size(army) >= max_army_size
+    army_is_full = (army_size(army) >= max_army_size)
 END FUNCTION
 
 ' The troops a city gives under the Realism setting, in hundreds: by the city's value, for a new
@@ -500,7 +498,7 @@ END FUNCTION
 ' Whether drill can still improve the army: its experience is below drill_experience_below and
 ' below its leader's rating. -1 or 0, as a comparison gives.
 FUNCTION army_can_drill (army)
-    army_can_drill = army_experience(army) < drill_experience_below AND army_experience(army) < army_leader_rating(army)
+    army_can_drill = (army_experience(army) < drill_experience_below AND army_experience(army) < army_leader_rating(army))
 END FUNCTION
 
 ' Whether Army Drill would drill an army: the side has an army with no order that drill can still
@@ -526,12 +524,12 @@ END SUB
 
 ' Whether a side may detach part of an army: the Rebels only.
 FUNCTION side_can_detach (side)
-    side_can_detach = side = SIDE_REBEL
+    side_can_detach = (side = SIDE_REBEL)
 END FUNCTION
 
 ' Whether the army is large enough to detach part of it: min_detach_size troops or more.
 FUNCTION army_can_detach (army)
-    army_can_detach = army_size(army) >= min_detach_size
+    army_can_detach = (army_size(army) >= min_detach_size)
 END FUNCTION
 
 ' Detaches a share (detach_share) of an army's troops and supplies into the free slot, in the city given.

@@ -16,11 +16,11 @@ END SUB
 ' fleet_city() is 0 when the side has no fleet, a city when the fleet lies off it, and
 ' FLEET_AT_SEA when it is raiding.
 FUNCTION fleet_exists (side)
-    fleet_exists = fleet_city(side) > 0
+    fleet_exists = (fleet_city(side) > 0)
 END FUNCTION
 
 FUNCTION fleet_is_at_sea (side)
-    fleet_is_at_sea = fleet_city(side) = FLEET_AT_SEA
+    fleet_is_at_sea = (fleet_city(side) = FLEET_AT_SEA)
 END FUNCTION
 
 ' TRUE when ironclads can be built: always without the Realism setting, and with it from March
@@ -35,13 +35,13 @@ END FUNCTION
 ' Whether the city is a sea port where the side can start a fleet or take new ships: its own,
 ' and not the port the other side's fleet lies off. -1 or 0, as a comparison gives.
 FUNCTION navy_is_shipyard (side, city)
-    navy_is_shipyard = city_port_type(city) = PORT_SEA AND city_owner(city) = side AND fleet_city(other_side(side)) <> city
+    navy_is_shipyard = (city_port_type(city) = PORT_SEA AND city_owner(city) = side AND fleet_city(other_side(side)) <> city)
 END FUNCTION
 
 ' Whether the side's fleet can retreat to the city: a sea port of the side's own, other than the
 ' one the fleet is in. -1 or 0, as a comparison gives.
 FUNCTION navy_is_retreat_port (side, city)
-    navy_is_retreat_port = city_owner(city) = side AND city <> fleet_city(side) AND city_port_type(city) = PORT_SEA
+    navy_is_retreat_port = (city_owner(city) = side AND city <> fleet_city(side) AND city_port_type(city) = PORT_SEA)
 END FUNCTION
 
 ' The sea ports where the side can start a fleet, in the map's order: its own, without the
@@ -89,13 +89,13 @@ END FUNCTION
 FUNCTION navy_can_attack (side)
     navy_can_attack = 0
     IF fleet_exists(side) AND NOT fleet_is_at_sea(side) THEN
-        navy_can_attack = city_owner(fleet_city(side)) = other_side(side)
+        navy_can_attack = (city_owner(fleet_city(side)) = other_side(side))
     END IF
 END FUNCTION
 
 ' Whether the side's fleet can go raiding: it has a ship and is not raiding already.
 FUNCTION navy_can_raid (side)
-    navy_can_raid = fleet_size(side) >= 1 AND raiding_side <> side
+    navy_can_raid = (fleet_size(side) >= 1 AND raiding_side <> side)
 END FUNCTION
 
 ' Whether the side's fleet can land an army: two ships or more, in port off a neutral city.
@@ -108,9 +108,7 @@ FUNCTION navy_can_invade (side)
     IF city_owner(fleet_city(side)) <> SIDE_NONE THEN
         EXIT FUNCTION
     END IF
-    IF side = SIDE_UNION OR (side = SIDE_REBEL AND opt_realism = REALISM_OFF) THEN
-        navy_can_invade = TRUE
-    END IF
+    navy_can_invade = (side = SIDE_UNION OR opt_realism = REALISM_OFF)
 END FUNCTION
 
 ' The side has no fleet: no ships and no port.
@@ -323,10 +321,7 @@ FUNCTION navy_shot_hits (side)
             ironclad_bonus! = -ironclad_aim_bonus#
         END IF
     END IF
-    navy_shot_hits = FALSE
-    IF RND <= ship_hit_chance# + ironclad_bonus! THEN
-        navy_shot_hits = TRUE
-    END IF
+    navy_shot_hits = (RND <= ship_hit_chance# + ironclad_bonus!)
 END FUNCTION
 
 ' Naval combat: the loser's fleet is sunk, and the winner's side gets 10 victory points (the
@@ -334,11 +329,7 @@ END FUNCTION
 SUB navy_fleet_defeated (loser)
     CALL navy_clear_fleet(loser)
     side_victory_points(other_side(loser)) = side_victory_points(other_side(loser)) + fleet_sunk_points
-    IF other_side(loser) = current_side THEN
-        fleet_pursuit = TRUE
-    ELSE
-        fleet_pursuit = FALSE
-    END IF
+    fleet_pursuit = (other_side(loser) = current_side)
 END SUB
 
 ' Whether the side holds a sea port other than the one its fleet is in, for it to retreat to.

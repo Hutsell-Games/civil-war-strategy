@@ -5342,8 +5342,9 @@ side goes through menus, so no unit test reaches it. **Uncommitted** (2026-11-29
 ## Simplification review of 2026-11-30: completed items
 
 From `docs\simplify-review.md`, which keeps the open items. Group A, "Code that does nothing",
-was done on 2026-11-30. The game plays as before: 286 unit tests pass and all 44 scripts match
-their recorded screens. **Uncommitted** (2026-11-30).
+was done on 2026-11-30 (commit 56677d3), and group B, "The same logic, written shorter", the
+same day (**uncommitted**). After each, the game plays as before: 286 unit tests pass and all 44
+scripts match their recorded screens.
 
 ### A. Code that does nothing
 
@@ -5370,3 +5371,46 @@ their recorded screens. **Uncommitted** (2026-11-30).
    `"COMMERCE"` in `draw_commerce_box`; an empty `CASE ELSE` in `draw_map_marker`,
    `draw_flag_icon`, `draw_large_flag` and `menu_army_cancel`; `army = 0` in `ai_recruit_pick`;
    and `clear_right_panel: EXIT SUB` in `menu_save_game`, now two lines with `CALL`.
+
+### B. The same logic, written shorter
+
+7. **A flag set to FALSE, then to TRUE inside an `IF`, now takes the comparison.** In
+   `event_conditions_hold`, `victory_time_near`, `victory_near_cities`, `victory_near_income`,
+   `navy_shot_hits`, `navy_fleet_defeated`,
+   `battle_fight`, `army_add_recruits`, `ai_razes_fort`, `event_lacks_side`,
+   `saved_games_check`, `script_start`, `city_capture`, `menu_main_end_turn` and
+   `menu_raze_fort`. Each condition is comparisons or flags that are -1 or 0, so the value is
+   as before. `event_conditions_hold` keeps `met = FALSE` for a relation it does not know.
+   `city_capture` tests `weaken_fort <> 0`, as `weaken_fort` may be any number that is not 0.
+8. **Not done: `battle_strengths` capping in the assignment.** It was built and then undone
+   (user, 2026-11-30: no churn that is not an improvement). The leader-weight lines grew to
+   169 characters, and "add, then cap" on two lines reads as well. `navy_has_ironclads` (item
+   7), whose `NOT` of a compound test read worse, and the `SELECT CASE` of
+   `ai_railroad_orders` and `draw_train` (item 13), whose labels name the states, were undone
+   for the same reason.
+9. **`turn_retreat_city` (`rules\turn.bm`)** merges its two branches under
+   `IF best = 0 OR city_army(neighbor) = 0` and keeps the city, not the road.
+10. **`ai_navy_attack` (`ai\navy.bm`)** sails under one test,
+    `(city_army(…) > 0 AND RND > .5) OR city_owner(…) = SIDE_NONE`. BASIC works out both sides
+    of `AND` and `OR`, so the `RND` is drawn once each call, as before. A comment says so.
+11. **`menu_navy_items` (`ui\navy.bm`)** no longer asks whether the fleet is at sea:
+    `navy_can_build` and `navy_can_attack` both give FALSE then, and neither draws an `RND`. The
+    start row is 1 when Build is open, else 2 when Attack is, else 3.
+12. **`city_capture` (`commands\city.bm`)** shows the capital's two messages when it was the
+    capital, then calls `animate_city` once.
+13. **A test that says what it means.** `animate_army` tests `picture_taken =
+    ANIMATE_TAKE_PICTURE`; its callers only pass the two constants. `menu_army_cancel`, whose
+    `SELECT CASE` had one case, leaves early when no row was chosen.
+    `check_map_links` uses `ELSE`, as `added()` holds only TRUE or FALSE.
+14. **`menu_report` (`ui\reports.bm`)** has the first report as `CASE 1`. A plain menu gives -1
+    or a row, so the `CASE IS < 0` and the `CASE ELSE` are gone.
+15. **One-line changes.** `ai_recruit_pick` passes `city_army(city) > 0` to `recruit_troops`.
+    `navy_can_invade` is `side = SIDE_UNION OR opt_realism = REALISM_OFF`. `menu_arrow_key`
+    names `kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS` once, as `takes_keys`. `script_tick%`
+    calls `wait_key("L")` and gives FALSE and TRUE. `game_apply_settings` no longer builds
+    `ships$`.
+
+After group B, a variable set from a comparison has the comparison in parentheses (user,
+2026-11-30): `raze = (menu_choice = 2)`. A one-time script, not kept, changed 43 lines in
+17 files, the ones from item 7 and the older ones, and `tests\test_style.py` keeps the rule.
+The parentheses change no value; the test counts above are from before this pass.

@@ -50,7 +50,7 @@ END SUB
 ' Whether the Union's computer, with no fleet, stops fortifying after a fort: on an even
 ' chance, when its cash is below 222. It draws its number for any side, as the original did.
 FUNCTION ai_fortify_stops (side)
-    ai_fortify_stops = side = SIDE_UNION AND fleet_size(SIDE_UNION) < 1 AND RND > .5 AND side_cash(side) < ai_fortify_cash
+    ai_fortify_stops = (side = SIDE_UNION AND fleet_size(SIDE_UNION) < 1 AND RND > .5 AND side_cash(side) < ai_fortify_cash)
 END FUNCTION
 
 ' The computer's choice of a city to fortify: one of its armies' cities whose enemy near it
@@ -186,11 +186,7 @@ FUNCTION ai_recruit_pick (side, cities(), count)
         best_score = 0
         FOR entry = 1 TO count
             city = cities(entry)
-            IF city_army(city) = 0 THEN
-                score = recruit_troops(side, city, FALSE)
-            ELSE
-                score = recruit_troops(side, city, TRUE)
-            END IF
+            score = recruit_troops(side, city, city_army(city) > 0)
             IF score > best_score AND RND > .5 THEN
                 best_score = score
                 choice = entry

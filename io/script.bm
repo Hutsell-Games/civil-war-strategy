@@ -40,10 +40,7 @@ SUB script_start
     END IF
     scripted = TRUE
     script_dice$ = ENVIRON$("CWS_DICE")
-    autoplay = FALSE
-    IF ENVIRON$("CWS_AUTOPLAY") = "1" THEN
-        autoplay = TRUE
-    END IF
+    autoplay = (ENVIRON$("CWS_AUTOPLAY") = "1")
 END SUB
 
 ' The end of an autoplayed game (end_game, ui/victory.bm): writes autoplay.txt and ends the
@@ -112,18 +109,15 @@ END FUNCTION
 ' says "press a key" (the map's links, "There are still defenders"), so a
 ' script waits there for a key; a shorter one returns at once.
 FUNCTION script_tick% (seconds!)
-    script_tick% = 0
+    script_tick% = FALSE
     IF NOT scripted THEN
         EXIT FUNCTION
     END IF
-    script_tick% = -1
+    script_tick% = TRUE
     IF seconds! < 99 THEN
         EXIT FUNCTION
     END IF
-    CALL script_mark_key_wait(1, "L")
-    DO WHILE INKEY$ = ""
-        _LIMIT 60
-    LOOP
+    CALL wait_key("L")
 END FUNCTION
 
 ' Says that the program is about to wait for a key. place names the kind of
