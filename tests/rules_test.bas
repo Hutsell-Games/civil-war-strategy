@@ -1594,6 +1594,24 @@ SUB TestAiRailroadCityToTheCapital
     AssertEqualInt 2, ai_railroad_city(2, 21), "the empty capital, with the enemy next to it"
 END SUB
 
+' City 4, at the end of the Rebels' line, has one piece of their track out of it: the road to
+' city 1, where army 21 waits. A Union army is next to it, in city 5. The computer's train goes
+' there at the default of ai_rail_destination_routes, 1, as in the original, and not at 2.
+SUB TestAiRailroadCityNeedsItsRoutes
+    current_side = 1
+    city_owner(1) = 2: city_owner(4) = 2: city_owner(5) = 1
+    city_road(1, 1) = 4
+    city_road(4, 1) = 1: city_road(4, 2) = 5
+    city_road(5, 1) = 4
+    army_city(21) = 1: army_size(21) = 100: city_army(1) = 21
+    army_city(1) = 5: army_size(1) = 50: city_army(5) = 1
+    city_y(1) = 50: city_y(4) = 10: city_y(5) = 5
+    AssertEqualInt 1, railroad_route_count(2, 4), "one piece of track: the road to city 1"
+    AssertEqualInt 4, ai_railroad_city(2, 21), "at least 1: city 4"
+    ai_rail_destination_routes = 2
+    AssertEqualInt 0, ai_railroad_city(2, 21), "at least 2: no city"
+END SUB
+
 SUB TestAiRecruitPickSmallArmy
     DIM cities(MAX_CITIES) AS INTEGER
     cities(1) = 7: cities(2) = 3

@@ -20,6 +20,7 @@ section, not a new file.
 - [Done: the code review of 2026-11-16](#done-the-code-review-of-2026-11-16)
 - [Done: the plan to run Civil War Strategy in a browser with QBJS](#done-the-plan-to-run-civil-war-strategy-in-a-browser-with-qbjs)
 - [Code smells review: completed items](#code-smells-review-completed-items)
+- [Code smells review of 2026-11-29: completed items](#code-smells-review-of-2026-11-29-completed-items)
 
 ## Done: developer notes of the port
 
@@ -4634,8 +4635,10 @@ game depended on something no browser can give.
 
 Was `docs\archived\code-smells-review-completed.md`.
 
-The items of the code smells review of 2026-11-26 that are fixed. The open items are in
-[../code-smells-review.md](../code-smells-review.md), under the same headings.
+The items of the code smells review of 2026-11-26 that are fixed. Its open items were in
+`docs\code-smells-review.md`. Items 1 and 6 and the open part of 7 moved to
+[../SOMEDAY.md](../SOMEDAY.md) on 2026-11-27, and the file is gone. `code-smells-review.md` is
+now the review of 2026-11-29.
 
 ### Worth fixing
 
@@ -5307,3 +5310,31 @@ Fixed on 2026-11-28, at the user's request.
   [rules/railroad.bm](../../rules/railroad.bm); G68 in [rule-changes.md](../rule-changes.md)).
   The knob `train_destination_hidden` set to 0 shows it again. A one-player game is as before:
   the computer's train arrives in the month it is sent, so there was nothing to hide.
+
+## Code smells review of 2026-11-29: completed items
+
+The items of the code smells review of 2026-11-29 that are done. The open items are in
+[../code-smells-review.md](../code-smells-review.md), under the same numbers.
+
+### 1. The player and the computer use different railroad rules (priority: medium)
+
+A train goes only to a city with enough pieces of its side's track out of it
+(`railroad_route_count`, `rules\railroad.bm`). The player's train needed 2 or more
+(`menu_railroad`, `ui\railroad.bm`). The computer's needed 1 or more (`ai_railroad_city`,
+`ai\railroad.bm`), and so did its move to an empty capital. The city a train leaves needs 2 for
+both. A count of exactly 1 is uncommon: the city has one neighbor of its side, and that
+neighbor has no other neighbor of the side.
+
+DOS did the same (checked 2026-11-29). In `SUB railroad` of `CWSTRAT.BAS` (branch
+`canonical-source`), the player's destination needs `x > 1` (line 1974), and the computer's
+`x` not 0 (line 1948) or, for the capital, `x > 0` (line 1954). The city left needs `x > 1` for
+both (lines 1938 and 1967). So the port had copied it faithfully. The manual (`docs\CWS.DOC`,
+section 3.7) gives one rule for both sides: an origin or a destination "has to join with at
+least 2 other friendly cities". So the computer's 1 is the one that differs from it.
+
+Done on 2026-11-29 as two tuning knobs with the DOS numbers, at the user's choice:
+`rail_destination_routes` (2) for the player and `ai_rail_destination_routes` (1) for the
+computer (`tools\tuning\knobs.txt`). The game plays as before, so it is not a rule change, and
+no recorded screen changes. `TestAiRailroadCityNeedsItsRoutes` (`tests\rules_test.bas`) checks
+that the computer's train goes to a city with one piece of track at 1 and not at 2. The player's
+side goes through menus, so no unit test reaches it. **Uncommitted** (2026-11-29).

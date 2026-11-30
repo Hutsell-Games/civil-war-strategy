@@ -26,13 +26,13 @@ DIM SHARED fort_damage_chance#, fort_damage_per_ship#, blast_base#, blast_per_sh
 DIM SHARED raid_chance#, raid_chance_per_ship#, raid_loss_per_ship#, raid_loss_most_share#
 DIM SHARED wooden_ship_hits, ironclad_hits, ship_hit_chance#, ironclad_aim_bonus#
 DIM SHARED rail_union_cities, rail_rebel_cities, rail_per_city, rail_most_times
-DIM SHARED rail_least_divisor, train_destination_hidden, ai_move_spread, ai_leave_fort_penalty
-DIM SHARED ai_leave_fort_realism_penalty, ai_enemy_capital_bonus, ai_target_value, ai_target_fort
-DIM SHARED ai_empty_enemy_value, ai_march_direction_bonus, ai_beyond_value, ai_beyond_fort
-DIM SHARED ai_capital_road_bonus, ai_stay_weight_even, ai_stay_weight_strong, ai_stay_weight_stronger
-DIM SHARED ai_stay_weight_strongest, ai_aggression_strength, ai_small_army_penalty, ai_cautious_aggression
-DIM SHARED ai_cautious_army_size, ai_cautious_odds#, ai_poor_odds_penalty, ai_realism_penalty
-DIM SHARED ai_no_supply_penalty, ai_odds_bad_penalty, ai_odds_low_penalty, ai_odds_even_penalty
-DIM SHARED ai_odds_good_bonus, ai_attack_spread, ai_armies_base, ai_armies_per_side
-DIM SHARED ai_armies_spread, ai_fleet_wanted, ai_reinforce_below, ai_fortify_cash
-DIM SHARED map_name_style
+DIM SHARED rail_least_divisor, rail_destination_routes, ai_rail_destination_routes, train_destination_hidden
+DIM SHARED ai_move_spread, ai_leave_fort_penalty, ai_leave_fort_realism_penalty, ai_enemy_capital_bonus
+DIM SHARED ai_target_value, ai_target_fort, ai_empty_enemy_value, ai_march_direction_bonus
+DIM SHARED ai_beyond_value, ai_beyond_fort, ai_capital_road_bonus, ai_stay_weight_even
+DIM SHARED ai_stay_weight_strong, ai_stay_weight_stronger, ai_stay_weight_strongest, ai_aggression_strength
+DIM SHARED ai_small_army_penalty, ai_cautious_aggression, ai_cautious_army_size, ai_cautious_odds#
+DIM SHARED ai_poor_odds_penalty, ai_realism_penalty, ai_no_supply_penalty, ai_odds_bad_penalty
+DIM SHARED ai_odds_low_penalty, ai_odds_even_penalty, ai_odds_good_bonus, ai_attack_spread
+DIM SHARED ai_armies_base, ai_armies_per_side, ai_armies_spread, ai_fleet_wanted
+DIM SHARED ai_reinforce_below, ai_fortify_cash, map_name_style

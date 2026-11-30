@@ -140,6 +140,10 @@ rail_per_city | 5 | 0 | 200 | by this many hundred troops for each city
 rail_most_times | 2 | 1 | 10 | capacity is at most this many times the setting
 rail_least_divisor | 4 | 1 | 100 | and at least that most divided by this
 
+[The railroad: where a train may go, by the pieces of the side's track out of a city (railroad_route_count)]
+rail_destination_routes | 2 | 1 | 36 | the player's train goes only to a city with at least this many, as the city it leaves needs 2
+ai_rail_destination_routes | 1 | 1 | 36 | the computer's train goes only to a city with at least this many (the original asked the player for 2 and the computer for 1)
+
 [The railroad: what the other side sees]
 train_destination_hidden | 1 | 0 | 1 | in a two-player game, 1 hides where the other side's train is going (the train box and the Enemy Armies report), and 0 shows it, as the original did
 

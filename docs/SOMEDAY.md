@@ -6,11 +6,11 @@ Ideas for the QB64 port that may be worth doing, but are not planned. Open work 
 ## Bad saves and settings files stop the program
 
 A missing or cut-short save (`cws<n>.sav`) or `CWS.CFG` stops the game with a runtime error. It does
-not show a message. This was item 6 and the open part of item 7 of
-[code-smells-review.md](code-smells-review.md), moved here on 2026-11-27 (user, 2026-11-27). The
-plan below came from a pragmatic engineer's review on 2026-11-27. It is not a priority yet (user,
-2026-11-27). It can be built without changing how the game plays, so the recorded screens stay the
-same.
+not show a message. This was item 6 and the open part of item 7 of the code smells review of
+2026-11-26 (finished items: `archived\devnotes-completed.md`), moved here on 2026-11-27 (user,
+2026-11-27). The plan below came from a pragmatic engineer's review on 2026-11-27. It is not a
+priority yet (user, 2026-11-27). It can be built without changing how the game plays, so the
+recorded screens stay the same.
 
 `load_game` (`io\files.bm`) returns a `problem$` only for a save of a scenario that is not in
 `SCENARIOS.LST`. An empty or cut-short `cws<n>.sav` gives a runtime error (Input past end of file)
@@ -55,8 +55,8 @@ own.
 ## Cosmetic effects draw from the game's dice
 
 Two effects call the same `RND` as the rules. So the Sound and Graphics settings change the
-battles, events and computer moves that come after them. This was item 1 of
-[code-smells-review.md](code-smells-review.md), moved here on 2026-11-27 (user, 2026-11-27).
+battles, events and computer moves that come after them. This was item 1 of the code smells
+review of 2026-11-26, moved here on 2026-11-27 (user, 2026-11-27).
 
 - **The explosion's sound** (`draw\map.bm`, lines 39 to 42) draws `RND` only when
   `opt_sound >= SOUND_EFFECTS`. It sits in loops of 3 by 7, so one explosion draws 21 numbers with

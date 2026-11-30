@@ -91,10 +91,11 @@ FUNCTION ai_railroad_army (side)
     ai_railroad_army = spare_army
 END FUNCTION
 
-' Where the computer sends spare_army by train: a city of its own with no army, the railroad
-' reaching it, and an enemy near it but not more than three times the army. The last such city
-' toward the enemy is taken, or the first with a fort. An empty capital with the enemy near
-' comes first when taking the capital wins the war. 0 when there is no such city.
+' Where the computer sends spare_army by train: a city of its own with no army, at least
+' ai_rail_destination_routes pieces of track out of it, and an enemy near it but not more than
+' three times the army. The last such city toward the enemy is taken, or the first with a fort.
+' An empty capital with the enemy near comes first when taking the capital wins the war. 0 when
+' there is no such city.
 FUNCTION ai_railroad_city (side, spare_army)
     DIM i AS INTEGER
     DIM routes AS INTEGER
@@ -119,7 +120,7 @@ FUNCTION ai_railroad_city (side, spare_army)
         END IF
         candidate_city = i
         routes = railroad_route_count(side, candidate_city)
-        IF routes = 0 THEN
+        IF routes < ai_rail_destination_routes THEN
             _CONTINUE
         END IF
         IF ai_toward_enemy(enemy_side, from_city, i) THEN
@@ -132,7 +133,7 @@ FUNCTION ai_railroad_city (side, spare_army)
     NEXT i
     IF victory_rule(VICTORY_CAPITAL) > 0 AND city_army(side_capital(side)) = 0 THEN
         routes = railroad_route_count(side, side_capital(side))
-        IF routes > 0 THEN
+        IF routes >= ai_rail_destination_routes THEN
             enemy_strength = city_nearby_enemy_strength(side_capital(side))
             IF enemy_strength > 0 THEN
                 to_city = side_capital(side)

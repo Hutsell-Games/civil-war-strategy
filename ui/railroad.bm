@@ -48,7 +48,7 @@ SUB menu_railroad (side, army, city)
         ' The army's city stays the start. The original made a refused city the start, and
         ' then took the army's own city as a destination (G47).
         routes = railroad_route_count(side, to_city)
-        IF routes > 1 THEN
+        IF routes >= rail_destination_routes THEN
             army = chosen_army
             city = to_city
             EXIT SUB
