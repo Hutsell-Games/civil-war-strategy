@@ -506,11 +506,11 @@ END SUB
 ' A fleet puts to sea: the row of its ships and, with full graphics, the picture of the
 ' lead ship. Then a pause.
 SUB draw_fleet_sailing (side)
-    DIM i AS INTEGER
-    FOR i = 1 TO fleet_size(side)
-        PSET (120 + 41 * i, 210), 0
-        CALL draw_fleet_ship(side, i)
-    NEXT i
+    DIM ship AS INTEGER
+    FOR ship = 1 TO fleet_size(side)
+        PSET (120 + 41 * ship, 210), 0
+        CALL draw_fleet_ship(side, ship)
+    NEXT ship
     IF opt_graphics >= GRAPHICS_FULL THEN
         SELECT CASE LEFT$(fleet_ships$(side), 1)
             CASE SHIP_IRONCLAD$

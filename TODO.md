@@ -129,14 +129,14 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
 - **`fleet_city() = 0`, "the side has no fleet", has no constant.** Its tests read `fleet_exists(side)`
   since 2026-11-13 (`docs\archived\devnotes-completed.md`, the structure review, item 2); 7 assignments
   of 0 are left. The constants table there ("Constants") has no row for it; a `FLEET_NONE` would be a new name to agree.
-- **An army without supply moves last**: `move_order_key(i) = 900 + i` (`rules\turn.bm` line 279). The 900
+- **An army without supply moves last**: `move_order_key(army) = 900 + army` (`rules\turn.bm` line 282). The 900
   is a sort key below `MOVE_KEY_NONE` (999), not a special value, so it stays.
 - **Tests of `menu_choice` by sign keep their numbers** (`> 0`, `< 0`, `< 1`); see
   `docs\archived\devnotes-completed.md`, "Constants", section 2. Those of `army_order()` read `army_has_move` and `army_has_acted`
   since 2026-11-13.
-- **The loops over the victory rules keep their numbers**: `FOR i = 1 TO 6` when the rules are read
-  (`io\files.bm` line 58) and `FOR i = 2 TO 6` in `menu_victory_conditions` (`ui\reports.bm` line 20), which
-  also maps a rule to a menu row (`i - 1`).
+- **The loops over the victory rules keep their numbers**: `FOR rule = 1 TO 6` when the rules are read
+  (`io\files.bm` line 60) and `FOR rule = 2 TO 6` in `menu_victory_conditions` (`ui\reports.bm` line 30), which
+  also maps a rule to a menu row (`rule - 1`).
 - **`total_income = union_income_bonus + 200`** (`load_cities`, `io\files.bm` line 120), where the cities are read. The 200
   may be the two capitals' income (`2 * capital_income`), but nothing says so, and the main loop works
   `total_income` out again from the sides' income. It stays a number.

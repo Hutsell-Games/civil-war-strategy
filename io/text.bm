@@ -48,21 +48,21 @@ END FUNCTION
 ' Whether a text is a number as the file writes one: digits, at most one point, and a minus
 ' sign only at the start.
 FUNCTION text_is_number (text$)
-    DIM k AS INTEGER
+    DIM position AS INTEGER
     DIM digits AS INTEGER
     DIM points AS INTEGER
     DIM c$
     text_is_number = FALSE
-    FOR k = 1 TO LEN(text$)
-        c$ = MID$(text$, k, 1)
+    FOR position = 1 TO LEN(text$)
+        c$ = MID$(text$, position, 1)
         IF c$ >= "0" AND c$ <= "9" THEN
             digits = digits + 1
         ELSEIF c$ = "." THEN
             points = points + 1
-        ELSEIF c$ <> "-" OR k > 1 THEN
+        ELSEIF c$ <> "-" OR position > 1 THEN
             EXIT FUNCTION
         END IF
-    NEXT k
+    NEXT position
     IF digits > 0 AND points <= 1 THEN
         text_is_number = TRUE
     END IF
@@ -70,12 +70,12 @@ END FUNCTION
 
 ' The place of the last space in a text. 0 when it has none.
 FUNCTION text_last_space (text$)
-    DIM k AS INTEGER
+    DIM position AS INTEGER
     text_last_space = 0
-    FOR k = LEN(text$) TO 1 STEP -1
-        IF MID$(text$, k, 1) = " " THEN
-            text_last_space = k
+    FOR position = LEN(text$) TO 1 STEP -1
+        IF MID$(text$, position, 1) = " " THEN
+            text_last_space = position
             EXIT FUNCTION
         END IF
-    NEXT k
+    NEXT position
 END FUNCTION

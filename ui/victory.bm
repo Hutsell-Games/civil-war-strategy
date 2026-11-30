@@ -4,6 +4,7 @@
 ' Shows both sides' high scores, asks for qualifying commanders' names and saves the updated Hall of Fame.
 SUB hall_of_fame
     DIM i AS INTEGER
+    DIM place AS INTEGER
     DIM side AS INTEGER
     DIM k AS INTEGER
     DIM commander$
@@ -35,15 +36,15 @@ SUB hall_of_fame
         LOCATE 3, 30 * (side - 1) + 10
         PRINT side_name$(side); " HALL of FAME"
         COLOR COLOR_WHITE, COLOR_BLACK
-        FOR i = 1 TO 5
-            LOCATE 3 + i, 30 * (side - 1) + 8
-            PRINT i, hall_name$(side, i), hall_score(side, i)
-        NEXT i
+        FOR place = 1 TO 5
+            LOCATE 3 + place, 30 * (side - 1) + 8
+            PRINT place, hall_name$(side, place), hall_score(side, place)
+        NEXT place
     NEXT side
 
     FOR side = SIDE_UNION TO SIDE_REBEL
-        i = hall_of_fame_place(side, hall_score())
-        IF i = 0 THEN
+        place = hall_of_fame_place(side, hall_score())
+        IF place = 0 THEN
             _CONTINUE
         END IF
         COLOR COLOR_WHITE, COLOR_BLUE
@@ -56,7 +57,7 @@ SUB hall_of_fame
         NEXT k
         LOCATE 12, 1
         PRINT "Congratulations ! Score of"; side_victory_points(side)
-        PRINT "New Entry into "; side_name$(side); " HALL of FAME in place "; i
+        PRINT "New Entry into "; side_name$(side); " HALL of FAME in place "; place
         IF side_is_computers(side) THEN
             commander$ = "COMPUTER"
             PRINT commander$; " was "; side_name$(side); " commander"
@@ -68,7 +69,7 @@ SUB hall_of_fame
                 commander$ = hall_of_fame_name$(commander$)
             LOOP WHILE commander$ = ""
         END IF
-        CALL hall_of_fame_insert(side, i, commander$, hall_name$(), hall_score())
+        CALL hall_of_fame_insert(side, place, commander$, hall_name$(), hall_score())
     NEXT side
 
     CALL hall_of_fame_save(hall_name$(), hall_score())

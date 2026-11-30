@@ -51,7 +51,7 @@ END SUB
 ' drawn with it. With no saved game, or one whose scenario is not in the list, it loads
 ' nothing. A game loaded opens the month's Troops, Moves and Ships again.
 SUB menu_load_game
-    DIM k AS INTEGER
+    DIM slot AS INTEGER
     DIM file$
     DIM problem$
     IF NOT any_saved_game THEN
@@ -60,12 +60,12 @@ SUB menu_load_game
     END IF
     menu_text$(0) = "Load"
     menu_item_count = 0
-    FOR k = 1 TO 9
-        file$ = save_file_name$(k)
+    FOR slot = 1 TO 9
+        file$ = save_file_name$(slot)
         IF _FILEEXISTS(file$) THEN
-            CALL menu_add_row(LTRIM$(STR$(k)) + " " + file$, k)
+            CALL menu_add_row(LTRIM$(STR$(slot)) + " " + file$, slot)
         END IF
-    NEXT k
+    NEXT slot
     menu_col = PANEL_COL
     menu_row = 14 - .5 * menu_item_count
     CALL menu_select(MENU_PLAIN, 1)
@@ -96,15 +96,15 @@ END SUB
 ' game has a mark after its name. A row has at most 11 characters, as the right panel has room
 ' for no more.
 SUB menu_save_game
-    DIM k AS INTEGER
+    DIM row AS INTEGER
     DIM slot AS INTEGER
     menu_text$(0) = "Save Game"
-    FOR k = 1 TO 9
-        menu_text$(k) = LTRIM$(STR$(k)) + " " + save_file_name$(k)
-        IF _FILEEXISTS(save_file_name$(k)) THEN
-            menu_text$(k) = menu_text$(k) + CHR$(251) ' Checkmark
+    FOR row = 1 TO 9
+        menu_text$(row) = LTRIM$(STR$(row)) + " " + save_file_name$(row)
+        IF _FILEEXISTS(save_file_name$(row)) THEN
+            menu_text$(row) = menu_text$(row) + CHR$(251) ' Checkmark
         END IF
-    NEXT k
+    NEXT row
     menu_col = PANEL_COL
     menu_item_count = 9
     CALL menu_select(MENU_PLAIN, 1)

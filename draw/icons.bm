@@ -32,7 +32,7 @@ SUB animate_army (army, picture_taken)
     DIM step_y AS INTEGER
     DIM from_city AS INTEGER
     DIM to_city AS INTEGER
-    DIM i AS INTEGER
+    DIM tenths AS INTEGER
     DIM step_x AS INTEGER
     from_city = army_city(army)
     to_city = army_order(army)
@@ -50,9 +50,9 @@ SUB animate_army (army, picture_taken)
         END IF
     END IF
 
-    FOR i = 2 TO 8
-        step_x = .1 * (i * city_x(to_city) + (10 - i) * city_x(from_city))
-        step_y = .1 * (i * city_y(to_city) + (10 - i) * city_y(from_city))
+    FOR tenths = 2 TO 8
+        step_x = .1 * (tenths * city_x(to_city) + (10 - tenths) * city_x(from_city))
+        step_y = .1 * (tenths * city_y(to_city) + (10 - tenths) * city_y(from_city))
         GET (step_x - 10, step_y - 10)-(step_x + 9, step_y + 9), saved_under_marker()
         PUT (step_x - 10, step_y - 10), saved_under_army(), PSET
         IF opt_pause! > SPEED_FAST THEN
@@ -63,7 +63,7 @@ SUB animate_army (army, picture_taken)
         CALL sound_effect(200, .1)
         CALL sound_effect(50, .1)
         PUT (step_x - 10, step_y - 10), saved_under_marker(), PSET
-    NEXT i
+    NEXT tenths
     army_city(army) = from_city
 END SUB
 

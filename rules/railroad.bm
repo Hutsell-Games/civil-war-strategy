@@ -36,23 +36,23 @@ END FUNCTION
 ' from there to another city of the side.
 FUNCTION railroad_route_count (side, city)
     DIM routes AS INTEGER
-    DIM j AS INTEGER
+    DIM road AS INTEGER
     DIM neighbor AS INTEGER
-    DIM m AS INTEGER
+    DIM far_road AS INTEGER
     DIM far_city AS INTEGER
     routes = 0
-    FOR j = 1 TO city_road_count(city)
-        neighbor = city_road(city, j)
+    FOR road = 1 TO city_road_count(city)
+        neighbor = city_road(city, road)
         IF city_owner(neighbor) = side THEN
             routes = routes + 1
-            FOR m = 1 TO city_road_count(neighbor)
-                far_city = city_road(neighbor, m)
+            FOR far_road = 1 TO city_road_count(neighbor)
+                far_city = city_road(neighbor, far_road)
                 IF far_city <> city AND city_owner(far_city) = side THEN
                     routes = routes + 1
                 END IF
-            NEXT m
+            NEXT far_road
         END IF
-    NEXT j
+    NEXT road
     railroad_route_count = routes
 END FUNCTION
 

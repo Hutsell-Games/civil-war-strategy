@@ -56,18 +56,18 @@ END FUNCTION
 ' that starts with M (MF, MB, MN, ML, MS) is two letters, so the B, F or N in it is not a note.
 ' After the last note the piece runs to the end of tune$.
 FUNCTION tune_note_end% (tune$, start)
-    DIM i AS INTEGER
+    DIM position AS INTEGER
     DIM c$
     DIM noted AS INTEGER
     noted = FALSE
-    i = start
-    DO WHILE i <= LEN(tune$)
-        c$ = UCASE$(MID$(tune$, i, 1))
+    position = start
+    DO WHILE position <= LEN(tune$)
+        c$ = UCASE$(MID$(tune$, position, 1))
         IF c$ = "M" THEN
             IF noted THEN
                 EXIT DO
             END IF
-            i = i + 1
+            position = position + 1
         ELSEIF INSTR("ABCDEFGNP", c$) > 0 THEN
             IF noted THEN
                 EXIT DO
@@ -78,10 +78,10 @@ FUNCTION tune_note_end% (tune$, start)
                 EXIT DO
             END IF
         END IF
-        i = i + 1
+        position = position + 1
     LOOP
-    IF i > LEN(tune$) THEN
-        i = LEN(tune$) + 1
+    IF position > LEN(tune$) THEN
+        position = LEN(tune$) + 1
     END IF
-    tune_note_end% = i - 1
+    tune_note_end% = position - 1
 END FUNCTION

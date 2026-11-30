@@ -4,21 +4,21 @@
 ' Lets the player fortify an eligible occupied city, paying for the fort and making its army busy this turn.
 ' The caller has checked that the side can pay for a fort (menu_commands).
 SUB menu_city_fortify (city)
-    DIM i AS INTEGER
+    DIM candidate AS INTEGER
     DIM army AS INTEGER
     city = 0
     menu_highlight = COLOR_LIGHT_CYAN
     menu_col = PANEL_COL
     menu_row = 2
     menu_item_count = 0
-    FOR i = side_first_army(current_side) TO side_last_army(current_side)
-        IF army_exists(i) AND city_fort(army_city(i)) < MAX_FORT THEN
+    FOR candidate = side_first_army(current_side) TO side_last_army(current_side)
+        IF army_exists(candidate) AND city_fort(army_city(candidate)) < MAX_FORT THEN
             ' A city with two armies gets one row; the original gave it a row for each (U22).
-            IF NOT menu_has_value(army_city(i)) THEN
-                CALL menu_add_row(city_name$(army_city(i)), army_city(i))
+            IF NOT menu_has_value(army_city(candidate)) THEN
+                CALL menu_add_row(city_name$(army_city(candidate)), army_city(candidate))
             END IF
         END IF
-    NEXT i
+    NEXT candidate
     IF menu_item_count = 0 THEN
         CALL start_bottom_message
         PRINT "No cities eligible to fortify";

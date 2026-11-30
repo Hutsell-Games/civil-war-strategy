@@ -98,42 +98,42 @@ END FUNCTION
 ' strength ratio times the side's troops, which turn_update_victory_points raises by .7 when the
 ' computer holds few cities.
 FUNCTION side_troops (side)
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM troops AS INTEGER
     troops = 0
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_exists(i) THEN
-            troops = troops + army_size(i)
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_exists(army) THEN
+            troops = troops + army_size(army)
         END IF
-    NEXT i
+    NEXT army
     side_troops = troops
 END FUNCTION
 
 ' A side's troops in hundreds in the field: the armies that hold a city or ride the side's train
 ' (army_in_field). The victory rules count these.
 FUNCTION side_field_troops (side)
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM troops AS INTEGER
     troops = 0
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_in_field(i) THEN
-            troops = troops + army_size(i)
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_in_field(army) THEN
+            troops = troops + army_size(army)
         END IF
-    NEXT i
+    NEXT army
     side_field_troops = troops
 END FUNCTION
 
 ' A side's strength in thousands of troops: a tenth of each army's size in hundreds, rounded at
 ' each step as the sum is an INTEGER. The computer plays by it.
 FUNCTION side_strength (side)
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM strength AS INTEGER
     strength = 0
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_in_field(i) THEN
-            strength = strength + .1 * army_size(i)
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_in_field(army) THEN
+            strength = strength + .1 * army_size(army)
         END IF
-    NEXT i
+    NEXT army
     side_strength = strength
 END FUNCTION
 
@@ -158,17 +158,17 @@ END SUB
 ' lost then. The original put him in the army's slot with that slot's own rating, over any
 ' leader freed there before (G36).
 SUB leader_return (name$, rating, side, preferred, slot)
-    DIM i AS INTEGER
+    DIM leader AS INTEGER
     slot = 0
     IF leader_name$(preferred) = "" THEN
         slot = preferred
     ELSE
-        FOR i = side_first_army(side) TO side_last_army(side)
-            IF leader_name$(i) = "" THEN
-                slot = i
+        FOR leader = side_first_army(side) TO side_last_army(side)
+            IF leader_name$(leader) = "" THEN
+                slot = leader
                 EXIT FOR
             END IF
-        NEXT i
+        NEXT leader
     END IF
     IF slot = 0 THEN
         EXIT SUB
@@ -202,27 +202,27 @@ SUB army_pick_commander (side, army_slot)
     DIM last_army AS INTEGER
     DIM generated_name$
     DIM first_army AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     army_slot = 0
     first_army = side_first_army(side)
     last_army = side_last_army(side)
-    FOR i = first_army TO last_army
-        IF NOT army_in_field(i) AND leader_name$(i) <> "" THEN
-            army_slot = i
+    FOR army = first_army TO last_army
+        IF NOT army_in_field(army) AND leader_name$(army) <> "" THEN
+            army_slot = army
             EXIT SUB
         END IF
-    NEXT i
+    NEXT army
 
     '                 generic leaders if set list is exhausted
-    FOR i = first_army TO last_army
-        IF NOT army_in_field(i) THEN
-            CALL army_generate_name(i, generated_name$)
-            army_slot = i
-            leader_name$(i) = generated_name$
-            leader_rating(i) = 1 + made_up_leader_spread * RND
+    FOR army = first_army TO last_army
+        IF NOT army_in_field(army) THEN
+            CALL army_generate_name(army, generated_name$)
+            army_slot = army
+            leader_name$(army) = generated_name$
+            leader_rating(army) = 1 + made_up_leader_spread * RND
             EXIT SUB
         END IF
-    NEXT i
+    NEXT army
 END SUB
 
 ' Builds a fallback name from the side and the army's number in its side as a Roman numeral.
@@ -299,14 +299,15 @@ SUB army_recruit_cities (side, cities(), count)
     CONST CHANCE_CATCH_UP = .3
     ' The chance of a city where the side has an army.
     CONST CHANCE_WITH_ARMY = .4
-    DIM i AS INTEGER
+    DIM entry AS INTEGER
+    DIM city AS INTEGER
     DIM offer_count AS INTEGER
     DIM chance!
     count = 0
     IF side = current_side AND turn_recruit_count > 0 THEN
-        FOR i = 1 TO turn_recruit_count
-            cities(i) = turn_recruit_city(i)
-        NEXT i
+        FOR entry = 1 TO turn_recruit_count
+            cities(entry) = turn_recruit_city(entry)
+        NEXT entry
         count = turn_recruit_count
         CALL city_list_sort(cities(), count)
         EXIT SUB
@@ -319,32 +320,32 @@ SUB army_recruit_cities (side, cities(), count)
         offer_count = offer_count + 1
     END IF
 
-    FOR i = 1 TO MAX_CITIES
+    FOR city = 1 TO MAX_CITIES
         IF side_city_count(side) > 0 THEN
             chance! = CHANCE_SPREAD * offer_count / side_city_count(side)
         ELSE
             chance! = CHANCE_CATCH_UP
         END IF
-        IF count = 0 AND i > MAX_CITIES \ 2 THEN
+        IF count = 0 AND city > MAX_CITIES \ 2 THEN
             chance! = CHANCE_CATCH_UP
         END IF
-        IF count < 2 AND i > 3 * MAX_CITIES \ 4 THEN
+        IF count < 2 AND city > 3 * MAX_CITIES \ 4 THEN
             chance! = CHANCE_CATCH_UP
         END IF
-        IF city_army(i) > 0 AND city_owner(i) = side THEN
+        IF city_army(city) > 0 AND city_owner(city) = side THEN
             chance! = CHANCE_WITH_ARMY
         END IF
-        IF RND < chance! AND city_owner(i) = side THEN
-            IF opt_realism = REALISM_ON AND city_first_owner(i) = other_side(side) THEN
+        IF RND < chance! AND city_owner(city) = side THEN
+            IF opt_realism = REALISM_ON AND city_first_owner(city) = other_side(side) THEN
                 _CONTINUE
             END IF
             count = count + 1
-            cities(count) = i
+            cities(count) = city
             IF count > offer_count - 1 THEN
                 EXIT FOR
             END IF
         END IF
-    NEXT i
+    NEXT city
     IF count = 0 THEN
         IF side = current_side AND turn_recruit_count = 0 THEN
             CALL turn_close_recruiting
@@ -352,9 +353,9 @@ SUB army_recruit_cities (side, cities(), count)
         EXIT SUB
     END IF
     IF side = current_side AND turn_recruit_count = 0 THEN
-        FOR i = 1 TO count
-            turn_recruit_city(i) = cities(i)
-        NEXT i
+        FOR entry = 1 TO count
+            turn_recruit_city(entry) = cities(entry)
+        NEXT entry
         turn_recruit_count = count
     END IF
     CALL city_list_sort(cities(), count)
@@ -471,29 +472,29 @@ END FUNCTION
 
 ' Whether the side has an army that the Supply menu lists.
 FUNCTION side_needs_supply (side)
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     side_needs_supply = FALSE
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_may_get_supply(i) THEN
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_may_get_supply(army) THEN
             side_needs_supply = TRUE
             EXIT FUNCTION
         END IF
-    NEXT i
+    NEXT army
 END FUNCTION
 
 ' Whether Supply would give supplies: the side has an army that the Supply menu lists and
 ' that its cash buys a day of supplies for. The Commands menu shows Supply as "-" otherwise.
 FUNCTION side_can_supply (side)
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     side_can_supply = FALSE
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_may_get_supply(i) THEN
-            IF army_supply_days(i) >= 1 THEN
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_may_get_supply(army) THEN
+            IF army_supply_days(army) >= 1 THEN
                 side_can_supply = TRUE
                 EXIT FUNCTION
             END IF
         END IF
-    NEXT i
+    NEXT army
 END FUNCTION
 
 ' Whether drill can still improve the army: its experience is below drill_experience_below and
@@ -505,16 +506,16 @@ END FUNCTION
 ' Whether Army Drill would drill an army: the side has an army with no order that drill can still
 ' improve. The Commands menu shows Army Drill as "-" otherwise.
 FUNCTION side_can_drill (side)
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     side_can_drill = FALSE
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_exists(i) AND army_order(i) = ORDER_NONE THEN
-            IF army_can_drill(i) THEN
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_exists(army) AND army_order(army) = ORDER_NONE THEN
+            IF army_can_drill(army) THEN
                 side_can_drill = TRUE
                 EXIT FUNCTION
             END IF
         END IF
-    NEXT i
+    NEXT army
 END FUNCTION
 
 ' A month of drill: one more level of experience, and the army is busy for the month.
@@ -557,26 +558,26 @@ END SUB
 SUB army_list_combine_cities (side, cities(), count)
     DIM last_army AS INTEGER
     DIM first_army AS INTEGER
-    DIM i AS INTEGER
-    DIM j AS INTEGER
+    DIM city AS INTEGER
+    DIM army AS INTEGER
     DIM free_armies AS INTEGER
     first_army = side_first_army(side)
     last_army = side_last_army(side)
     count = 0
-    FOR i = 1 TO MAX_CITIES
-        IF city_owner(i) = side AND city_army(i) > 0 THEN
+    FOR city = 1 TO MAX_CITIES
+        IF city_owner(city) = side AND city_army(city) > 0 THEN
             free_armies = 0
-            FOR j = first_army TO last_army
-                IF army_city(j) = i AND army_order(j) = ORDER_NONE AND army_size(j) > 0 THEN
+            FOR army = first_army TO last_army
+                IF army_city(army) = city AND army_order(army) = ORDER_NONE AND army_size(army) > 0 THEN
                     free_armies = free_armies + 1
                 END IF
-            NEXT j
+            NEXT army
             IF free_armies >= 2 THEN
                 count = count + 1
-                cities(count) = i
+                cities(count) = city
             END IF
         END IF
-    NEXT i
+    NEXT city
 
     IF count = 0 THEN
         EXIT SUB

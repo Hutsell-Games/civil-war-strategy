@@ -45,7 +45,7 @@ SUB event_pick (before, good_side, weight, event, variant)
     DIM chosen AS INTEGER
     DIM side AS INTEGER
     DIM holds AS INTEGER
-    DIM k AS INTEGER
+    DIM text_no AS INTEGER
     DIM rolled!
     FOR row = 1 TO event_count
         side = good_side
@@ -62,11 +62,11 @@ SUB event_pick (before, good_side, weight, event, variant)
                 variant = 0
                 IF event_text_count(row) > 1 THEN
                     rolled! = script_rnd!
-                    FOR k = 1 TO event_text_count(row) - 1
-                        IF rolled! > k / event_text_count(row) THEN
-                            variant = k
+                    FOR text_no = 1 TO event_text_count(row) - 1
+                        IF rolled! > text_no / event_text_count(row) THEN
+                            variant = text_no
                         END IF
-                    NEXT k
+                    NEXT text_no
                 END IF
                 IF event_instead(row) <> 0 THEN
                     IF event_conditions_hold(event_instead_first(row), event_instead_count(row), row, side) THEN
@@ -104,22 +104,22 @@ END FUNCTION
 ' and the sum is rounded to single precision once, as the line it replaced was:
 ' .005 * (turn_year - 1860) * weight * weight (TestEventChanceAsBefore).
 FUNCTION event_chance! (weight)
-    DIM k AS INTEGER
+    DIM factor AS INTEGER
     DIM product#
     DIM chance!
     product# = 1
-    FOR k = 1 TO chance_count
-        SELECT CASE chance_kind(k)
+    FOR factor = 1 TO chance_count
+        SELECT CASE chance_kind(factor)
             CASE CHANCE_NUMBER
-                product# = product# * chance_value#(k)
+                product# = product# * chance_value#(factor)
             CASE CHANCE_WEIGHT
                 product# = product# * weight
             CASE CHANCE_YEAR
-                product# = product# * (turn_year - chance_value#(k))
+                product# = product# * (turn_year - chance_value#(factor))
             CASE CHANCE_DIFFICULTY
-                product# = product# * (opt_difficulty - chance_value#(k))
+                product# = product# * (opt_difficulty - chance_value#(factor))
         END SELECT
-    NEXT k
+    NEXT factor
     chance! = product# + chance_plus#
     IF chance_has_most AND chance! > chance_most# THEN
         chance! = chance_most#
@@ -131,12 +131,12 @@ END FUNCTION
 ' condition is looked at, also after one has failed, so a "roll" always draws its number.
 ' good_side is the side the event favors; "cities" counts its cities.
 FUNCTION event_conditions_hold (first, count, row, good_side)
-    DIM k AS INTEGER
+    DIM condition AS INTEGER
     DIM amount!
     DIM met AS INTEGER
     event_conditions_hold = TRUE
-    FOR k = first TO first + count - 1
-        SELECT CASE condition_subject(k)
+    FOR condition = first TO first + count - 1
+        SELECT CASE condition_subject(condition)
             CASE SUBJECT_ROLL
                 amount! = script_rnd!
             CASE SUBJECT_YEAR
@@ -149,35 +149,35 @@ FUNCTION event_conditions_hold (first, count, row, good_side)
                 amount! = opt_realism
         END SELECT
         met = FALSE
-        SELECT CASE condition_relation(k)
+        SELECT CASE condition_relation(condition)
             CASE RELATION_IS
-                IF amount! = condition_value!(k) THEN
+                IF amount! = condition_value!(condition) THEN
                     met = TRUE
                 END IF
             CASE RELATION_ABOVE
-                IF amount! > condition_value!(k) THEN
+                IF amount! > condition_value!(condition) THEN
                     met = TRUE
                 END IF
             CASE RELATION_BELOW
-                IF amount! < condition_value!(k) THEN
+                IF amount! < condition_value!(condition) THEN
                     met = TRUE
                 END IF
             CASE RELATION_AT_LEAST
-                IF amount! >= condition_value!(k) THEN
+                IF amount! >= condition_value!(condition) THEN
                     met = TRUE
                 END IF
             CASE RELATION_AT_MOST
-                IF amount! <= condition_value!(k) THEN
+                IF amount! <= condition_value!(condition) THEN
                     met = TRUE
                 END IF
         END SELECT
-        IF condition_subject(k) = SUBJECT_ONCE THEN
+        IF condition_subject(condition) = SUBJECT_ONCE THEN
             met = NOT event_done(row)
         END IF
         IF NOT met THEN
             event_conditions_hold = FALSE
         END IF
-    NEXT k
+    NEXT condition
 END FUNCTION
 
 ' Whether an event's effect can be carried out. Ships need a fleet that is not full; ships
@@ -186,7 +186,7 @@ END FUNCTION
 FUNCTION event_possible (row, good_side)
     DIM port AS INTEGER
     DIM found AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     event_possible = TRUE
     SELECT CASE event_effect(row)
         CASE EFFECT_REINFORCE
@@ -195,11 +195,11 @@ FUNCTION event_possible (row, good_side)
                 IF city_army(side_capital(good_side)) > 0 THEN
                     event_possible = TRUE
                 END IF
-                FOR i = side_first_army(good_side) TO side_last_army(good_side)
-                    IF NOT army_in_field(i) THEN
+                FOR army = side_first_army(good_side) TO side_last_army(good_side)
+                    IF NOT army_in_field(army) THEN
                         event_possible = TRUE
                     END IF
-                NEXT i
+                NEXT army
             END IF
         CASE EFFECT_SHIPS
             IF NOT fleet_exists(good_side) OR fleet_size(good_side) >= MAX_FLEET_SHIPS THEN
@@ -217,7 +217,7 @@ END FUNCTION
 ' fleet in port the side's first sea port that the enemy's fleet is not in. found is FALSE when
 ' there is none.
 SUB event_delivery_port (side, port, found)
-    DIM i AS INTEGER
+    DIM city AS INTEGER
     port = 0
     found = FALSE
     IF fleet_size(side) > 0 AND NOT fleet_is_at_sea(side) THEN
@@ -225,20 +225,20 @@ SUB event_delivery_port (side, port, found)
         found = TRUE
         EXIT SUB
     END IF
-    FOR i = 1 TO MAX_CITIES
-        IF navy_is_shipyard(side, i) THEN
-            port = i
+    FOR city = 1 TO MAX_CITIES
+        IF navy_is_shipyard(side, city) THEN
+            port = city
             found = TRUE
             EXIT FOR
         END IF
-    NEXT i
+    NEXT city
 END SUB
 
 ' Carries out an event's effect for the side it is good for. weight is 1 to 5, from the
 ' Balance setting. It sets event_city for a riot and event_army for a reinforcement.
 SUB event_apply (row, good_side, weight)
     DIM bad_side AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM first AS INTEGER
     DIM new_ships AS INTEGER
     DIM port AS INTEGER
@@ -290,21 +290,21 @@ SUB event_apply (row, good_side, weight)
             END IF
         CASE EFFECT_ARMIES_GROW
             first = side_first_army(good_side)
-            FOR i = first TO first + 4
-                IF army_size(i) > 0 AND script_rnd! > .5 THEN
-                    army_size(i) = army_size(i) * amount! + second! * weight
+            FOR army = first TO first + 4
+                IF army_size(army) > 0 AND script_rnd! > .5 THEN
+                    army_size(army) = army_size(army) * amount! + second! * weight
                 END IF
-            NEXT i
+            NEXT army
         CASE EFFECT_ENEMY_ARMIES_TIMES
-            FOR i = side_first_army(bad_side) TO side_last_army(bad_side)
-                army_size(i) = amount! * army_size(i)
-            NEXT i
+            FOR army = side_first_army(bad_side) TO side_last_army(bad_side)
+                army_size(army) = amount! * army_size(army)
+            NEXT army
         CASE EFFECT_EXPERIENCE
-            FOR i = side_first_army(good_side) TO side_last_army(good_side)
-                IF army_experience(i) + amount! <= MAX_EXPERIENCE THEN
-                    army_experience(i) = army_experience(i) + amount!
+            FOR army = side_first_army(good_side) TO side_last_army(good_side)
+                IF army_experience(army) + amount! <= MAX_EXPERIENCE THEN
+                    army_experience(army) = army_experience(army) + amount!
                 END IF
-            NEXT i
+            NEXT army
         CASE EFFECT_CITY_NEUTRAL
             CALL event_riot_city(bad_side, event_city)
     END SELECT

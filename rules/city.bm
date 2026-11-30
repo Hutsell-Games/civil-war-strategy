@@ -4,16 +4,16 @@
 
 ' Sorts a list of cities by name, as the menu's bubble sort sorts its rows (menu_bubble_sort).
 SUB city_list_sort (cities(), count)
-    DIM i AS INTEGER
+    DIM entry AS INTEGER
     DIM swaps%
     DO
         swaps% = FALSE
-        FOR i = 1 TO count - 1
-            IF city_name$(cities(i)) > city_name$(cities(i + 1)) THEN
-                SWAP cities(i), cities(i + 1)
-                swaps% = i
+        FOR entry = 1 TO count - 1
+            IF city_name$(cities(entry)) > city_name$(cities(entry + 1)) THEN
+                SWAP cities(entry), cities(entry + 1)
+                swaps% = entry
             END IF
-        NEXT i
+        NEXT entry
     LOOP WHILE swaps%
 END SUB
 
@@ -21,45 +21,45 @@ END SUB
 ' list then ends at its first 0, so every loop over a city's roads may stop there. load_cities
 ' (io/files.bm) calls it for each city, as a hand-made CITIES.GRD may leave a 0 between roads.
 SUB city_close_road_gaps (city)
-    DIM j AS INTEGER
+    DIM road AS INTEGER
     DIM kept AS INTEGER
     kept = 0
-    FOR j = 1 TO MAX_ROADS
-        IF city_road(city, j) <> 0 THEN
+    FOR road = 1 TO MAX_ROADS
+        IF city_road(city, road) <> 0 THEN
             kept = kept + 1
-            city_road(city, kept) = city_road(city, j)
+            city_road(city, kept) = city_road(city, road)
         END IF
-    NEXT j
-    FOR j = kept + 1 TO MAX_ROADS
-        city_road(city, j) = 0
-    NEXT j
+    NEXT road
+    FOR road = kept + 1 TO MAX_ROADS
+        city_road(city, road) = 0
+    NEXT road
 END SUB
 
 ' The number of roads that leave city: its list up to the first 0 (city_close_road_gaps). A
-' loop over the city's roads goes FOR j = 1 TO city_road_count(city) and meets no 0.
+' loop over the city's roads goes FOR road = 1 TO city_road_count(city) and meets no 0.
 FUNCTION city_road_count (city)
-    DIM j AS INTEGER
+    DIM road AS INTEGER
     city_road_count = MAX_ROADS
-    FOR j = 1 TO MAX_ROADS
-        IF city_road(city, j) = 0 THEN
-            city_road_count = j - 1
+    FOR road = 1 TO MAX_ROADS
+        IF city_road(city, road) = 0 THEN
+            city_road_count = road - 1
             EXIT FUNCTION
         END IF
-    NEXT j
+    NEXT road
 END FUNCTION
 
 ' The number of cities next to city that side holds: 0 when the city is cut off.
 FUNCTION city_friendly_neighbors (side, city)
-    DIM j AS INTEGER
+    DIM road AS INTEGER
     DIM neighbor AS INTEGER
     DIM friendly_neighbors AS INTEGER
     friendly_neighbors = 0
-    FOR j = 1 TO city_road_count(city)
-        neighbor = city_road(city, j)
+    FOR road = 1 TO city_road_count(city)
+        neighbor = city_road(city, road)
         IF city_owner(neighbor) = side THEN
             friendly_neighbors = friendly_neighbors + 1
         END IF
-    NEXT j
+    NEXT road
     city_friendly_neighbors = friendly_neighbors
 END FUNCTION
 
@@ -116,22 +116,22 @@ END FUNCTION
 ' The search looks at every other city, the one just before included; the original's 39 tries
 ' missed that one (U19). city when no name starts with the letter or the search finds nothing.
 FUNCTION side_city_by_letter (letter$, side, city)
-    DIM k AS INTEGER
+    DIM candidate AS INTEGER
     DIM found AS INTEGER
     side_city_by_letter = city
-    FOR k = 1 TO MAX_CITIES
-        IF LEFT$(city_name$(k), 1) = letter$ THEN
-            IF city_owner(k) = side THEN
-                side_city_by_letter = k
+    FOR candidate = 1 TO MAX_CITIES
+        IF LEFT$(city_name$(candidate), 1) = letter$ THEN
+            IF city_owner(candidate) = side THEN
+                side_city_by_letter = candidate
             ELSE
-                found = side_city_step(k, side, 1, MAX_CITIES - 1)
+                found = side_city_step(candidate, side, 1, MAX_CITIES - 1)
                 IF found > 0 THEN
                     side_city_by_letter = found
                 END IF
             END IF
             EXIT FUNCTION
         END IF
-    NEXT k
+    NEXT candidate
 END FUNCTION
 
 ' Whether the side has the money for a fort.
@@ -167,49 +167,49 @@ END SUB
 ' in from_city() and to_city(), with added() TRUE when the road back was added and FALSE when the
 ' city had no free slot. count is the length of the list. check_map_links (ui/reports.bm) shows it.
 SUB city_fix_return_routes (count, added(), from_city(), to_city())
-    DIM i AS INTEGER
-    DIM j AS INTEGER
-    DIM k AS INTEGER
+    DIM city AS INTEGER
+    DIM road AS INTEGER
+    DIM back_road AS INTEGER
     DIM neighbor AS INTEGER
     DIM linked AS INTEGER
     count = 0
-    FOR i = 1 TO MAX_CITIES
-        FOR j = 1 TO city_road_count(i)
-            neighbor = city_road(i, j)
+    FOR city = 1 TO MAX_CITIES
+        FOR road = 1 TO city_road_count(city)
+            neighbor = city_road(city, road)
             linked = FALSE
-            FOR k = 1 TO MAX_ROADS
-                IF city_road(neighbor, k) = i THEN
+            FOR back_road = 1 TO MAX_ROADS
+                IF city_road(neighbor, back_road) = city THEN
                     linked = TRUE
                     EXIT FOR
                 END IF
-                IF city_road(neighbor, k) = 0 THEN
-                    city_road(neighbor, k) = i
+                IF city_road(neighbor, back_road) = 0 THEN
+                    city_road(neighbor, back_road) = city
                     count = count + 1
                     added(count) = TRUE
                     from_city(count) = neighbor
-                    to_city(count) = i
+                    to_city(count) = city
                     linked = TRUE
                     EXIT FOR
                 END IF
-            NEXT k
+            NEXT back_road
             IF NOT linked THEN
                 count = count + 1
                 added(count) = FALSE
                 from_city(count) = neighbor
-                to_city(count) = i
+                to_city(count) = city
             END IF
-        NEXT j
-    NEXT i
+        NEXT road
+    NEXT city
 END SUB
 
 ' Records the first army found in the city, or 0 when no army is there.
 SUB city_update_occupier (city)
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     city_army(city) = 0
-    FOR i = 1 TO MAX_ARMIES
-        IF army_city(i) = city THEN
-            city_army(city) = i
+    FOR army = 1 TO MAX_ARMIES
+        IF army_city(army) = city THEN
+            city_army(city) = army
             EXIT SUB
         END IF
-    NEXT i
+    NEXT army
 END SUB

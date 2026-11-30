@@ -111,7 +111,7 @@ END SUB
 ' The title screen. First it loads the mountain picture and the map's letters, which are DATA
 ' in the main module. The title tune plays before the first game only (replay is FALSE).
 SUB show_title (replay)
-    DIM k AS INTEGER
+    DIM letter AS INTEGER
     IF _FILEEXISTS(GFXDIR + "MTN.PNG") THEN
         IF pic_mountain < -1 THEN
             _FREEIMAGE pic_mountain
@@ -124,9 +124,9 @@ SUB show_title (replay)
         CALL wait_seconds(PAUSE_LONG)
     END IF
     RESTORE
-    FOR k = 1 TO 26
-        READ map_font$(k)
-    NEXT k
+    FOR letter = 1 TO 26
+        READ map_font$(letter)
+    NEXT letter
     CALL draw_title
     IF NOT replay AND opt_sound = SOUND_MUSIC THEN
         CALL play_title_music
@@ -164,15 +164,15 @@ END SUB
 ' left by Esc or by a key that names no row. With one scenario there is no menu, and picked is
 ' that scenario.
 SUB menu_scenario (picked)
-    DIM k AS INTEGER
+    DIM scenario AS INTEGER
     picked = scenario_now
     IF scenario_count < 2 THEN
         EXIT SUB
     END IF
     menu_text$(0) = "Scenario"
-    FOR k = 1 TO scenario_count
-        menu_text$(k) = scenario_title$(k)
-    NEXT k
+    FOR scenario = 1 TO scenario_count
+        menu_text$(scenario) = scenario_title$(scenario)
+    NEXT scenario
     menu_col = 58
     menu_row = 20
     menu_color = COLOR_MAGENTA

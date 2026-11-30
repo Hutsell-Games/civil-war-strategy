@@ -220,21 +220,21 @@ END SUB
 
 ' The fight's title, and the hits each side's last ship can take.
 SUB navy_combat_begin (hits())
-    DIM k AS INTEGER
+    DIM side AS INTEGER
     CLS
     LOCATE 1, 30
     COLOR COLOR_LIGHT_CYAN
     PRINT "NAVAL COMBAT"
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        hits(k) = navy_ship_hits(k)
-    NEXT k
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        hits(side) = navy_ship_hits(side)
+    NEXT side
 END SUB
 
 ' Draws the two fleets, a row of ships each.
 SUB navy_combat_draw
     DIM x AS INTEGER
     DIM y AS INTEGER
-    DIM i AS INTEGER
+    DIM ship AS INTEGER
     LOCATE 9, 1
     PRINT SPACE$(79)
     LOCATE 15, 1
@@ -247,11 +247,11 @@ SUB navy_combat_draw
     LINE (10, 80)-(530, 110), 1, BF
     LINE (10, 80)-(530, 110), 11, B
     COLOR COLOR_BLUE
-    FOR i = 1 TO fleet_size(SIDE_UNION)
+    FOR ship = 1 TO fleet_size(SIDE_UNION)
         x = x + 50
         PSET (x, y), COLOR_BLUE
-        CALL draw_fleet_ship(SIDE_UNION, i)
-    NEXT i
+        CALL draw_fleet_ship(SIDE_UNION, ship)
+    NEXT ship
     COLOR COLOR_LIGHT_CYAN
     LOCATE 11, 22
     PRINT "CONFEDERATES "; fleet_size(SIDE_REBEL); "ship(s)"
@@ -260,11 +260,11 @@ SUB navy_combat_draw
     x = 10
     y = 200
     COLOR COLOR_BLUE
-    FOR i = 1 TO fleet_size(SIDE_REBEL)
+    FOR ship = 1 TO fleet_size(SIDE_REBEL)
         x = x + 50
         PSET (x, y), COLOR_BLUE
-        CALL draw_fleet_ship(SIDE_REBEL, i)
-    NEXT i
+        CALL draw_fleet_ship(SIDE_REBEL, ship)
+    NEXT ship
     COLOR COLOR_LIGHT_CYAN
 END SUB
 

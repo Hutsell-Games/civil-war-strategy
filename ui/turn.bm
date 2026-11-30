@@ -2,8 +2,8 @@
 
 ' Advances the month, applies army supply rules with on-screen warnings and updates the force ratio.
 SUB turn_date_and_supply
-    DIM i AS INTEGER
-    DIM k AS INTEGER
+    DIM army AS INTEGER
+    DIM side AS INTEGER
     DIM blockaded AS INTEGER
     DIM starved AS INTEGER
 
@@ -11,27 +11,27 @@ SUB turn_date_and_supply
 
     CALL turn_advance_month
 
-    FOR i = 1 TO MAX_ARMIES
-        IF NOT army_exists(i) THEN
+    FOR army = 1 TO MAX_ARMIES
+        IF NOT army_exists(army) THEN
             _CONTINUE
         END IF
-        CALL turn_army_supply(i, blockaded, starved)
+        CALL turn_army_supply(army, blockaded, starved)
         COLOR COLOR_LIGHT_MAGENTA
         IF blockaded THEN
             CALL clear_bottom_line
-            PRINT army_name$(i); " is blockaded";
+            PRINT army_name$(army); " is blockaded";
             CALL wait_seconds(opt_pause!)
         END IF
         IF starved THEN
             CALL clear_bottom_line
-            PRINT army_name$(i); " is out of supplies";
-            CALL draw_army_flag(i)
+            PRINT army_name$(army); " is out of supplies";
+            CALL draw_army_flag(army)
             CALL wait_seconds(opt_pause!)
         END IF
-    NEXT i
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        CALL draw_stack_markers(k)
-    NEXT k
+    NEXT army
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        CALL draw_stack_markers(side)
+    NEXT side
     CALL turn_strength_ratio
 END SUB
 
@@ -40,8 +40,8 @@ END SUB
 ' both players' orders. current_side is already back to the Union, so the Balance setting weighs the events
 ' as it does when one player plays the Union.
 SUB turn_resolve
-    DIM i AS INTEGER
-    DIM j AS INTEGER
+    DIM side AS INTEGER
+    DIM entry AS INTEGER
     DIM moving_army AS INTEGER
     IF opt_players = PLAYERS_ONE THEN
         CALL ai_turn
@@ -61,10 +61,10 @@ SUB turn_resolve
     CALL draw_update_box
 
     '                       Assign Time of Action
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        IF train_army(i) > 0 THEN
-            CALL railroad_arrive(i)
-            IF i = current_side THEN
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF train_army(side) > 0 THEN
+            CALL railroad_arrive(side)
+            IF side = current_side THEN
                 CALL wait_seconds(PAUSE_LONG)
             END IF
             CALL railroad_finish
@@ -72,18 +72,18 @@ SUB turn_resolve
             LINE (5, 17)-(100, 63), 0, B
             CALL draw_train_box
         END IF
-    NEXT i
+    NEXT side
 
     CALL turn_set_move_order
 
     '                       Begin Main Loop
-    FOR j = 1 TO MAX_ARMIES
-        IF move_order_key(j) = MOVE_KEY_NONE THEN
+    FOR entry = 1 TO MAX_ARMIES
+        IF move_order_key(entry) = MOVE_KEY_NONE THEN
             EXIT FOR
         END IF
-        moving_army = move_order_key(j) MOD 100
+        moving_army = move_order_key(entry) MOD 100
         CALL turn_move_army(moving_army)
-    NEXT j
+    NEXT entry
 
     CALL navy_commerce_raid
 

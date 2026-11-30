@@ -5,14 +5,14 @@
 SUB ai_resupply (side)
     DIM first_army AS INTEGER
     DIM last_army AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     first_army = side_first_army(side)
     last_army = side_last_army(side)
-    FOR i = first_army TO last_army
-        IF army_exists(i) AND army_supply(i) < 1 THEN
-            CALL army_resupply(i)
+    FOR army = first_army TO last_army
+        IF army_exists(army) AND army_supply(army) < 1 THEN
+            CALL army_resupply(army)
         END IF
-    NEXT i
+    NEXT army
 END SUB
 
 ' The computer fortifies its capital, or a city of its own that the enemy near it outnumbers.
@@ -62,7 +62,7 @@ END FUNCTION
 FUNCTION ai_fortify_pick (side)
     DIM first_army AS INTEGER
     DIM last_army AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM candidate_city AS INTEGER
     DIM enemy_strength AS INTEGER
     first_army = side_first_army(side)
@@ -71,20 +71,20 @@ FUNCTION ai_fortify_pick (side)
     IF 1 + RND < opt_ai_aggression + ai_strength_ratio! THEN
         EXIT FUNCTION
     END IF
-    FOR i = first_army TO last_army
-        candidate_city = army_city(i)
-        IF candidate_city = 0 OR army_has_acted(city_army(candidate_city)) OR army_has_acted(i) THEN
+    FOR army = first_army TO last_army
+        candidate_city = army_city(army)
+        IF candidate_city = 0 OR army_has_acted(city_army(candidate_city)) OR army_has_acted(army) THEN
             _CONTINUE
         END IF
         IF city_fort(candidate_city) >= MAX_FORT THEN
             _CONTINUE
         END IF
         enemy_strength = city_nearby_enemy_strength(candidate_city)
-        IF enemy_strength > army_size(i) THEN
-            ai_fortify_pick = army_city(i)
+        IF enemy_strength > army_size(army) THEN
+            ai_fortify_pick = army_city(army)
             EXIT FUNCTION
         END IF
-    NEXT i
+    NEXT army
 END FUNCTION
 
 ' The computer builds the Union's first ship, then recruits unless it has armies enough. It
@@ -117,18 +117,18 @@ END SUB
 ' none when it has more than twice as many, so that the computer recruits. The troops on a train
 ' count (side_strength); the army on it does not count as one of its armies.
 FUNCTION ai_count_armies (side)
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM army_count AS INTEGER
     DIM enemy_strength AS INTEGER
     DIM own_strength AS INTEGER
     enemy_strength = side_strength(other_side(side))
     own_strength = side_strength(side)
     army_count = 0
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_exists(i) THEN
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_exists(army) THEN
             army_count = army_count + 1
         END IF
-    NEXT i
+    NEXT army
     IF enemy_strength > own_strength THEN
         army_count = army_count - 2
     END IF
@@ -174,27 +174,27 @@ END SUB
 FUNCTION ai_recruit_pick (side, cities(), count)
     DIM army AS INTEGER
     DIM best_score AS INTEGER
-    DIM i AS INTEGER
+    DIM entry AS INTEGER
     DIM city AS INTEGER
     DIM score AS INTEGER
     DIM choice AS INTEGER
     choice = 0
     army = 0
-    FOR i = 1 TO count
-        city = cities(i)
+    FOR entry = 1 TO count
+        city = cities(entry)
         army = city_army(city)
         IF army > 0 AND army_size(army) < ai_reinforce_below THEN
-            choice = i
+            choice = entry
         END IF
-    NEXT i
+    NEXT entry
 
     IF choice = 0 THEN
         choice = 1 + INT(RND * count)
     END IF
     IF opt_realism = REALISM_ON THEN
         best_score = 0
-        FOR i = 1 TO count
-            city = cities(i)
+        FOR entry = 1 TO count
+            city = cities(entry)
             IF city_army(city) = 0 THEN
                 score = recruit_troops(side, city, FALSE)
             ELSE
@@ -202,9 +202,9 @@ FUNCTION ai_recruit_pick (side, cities(), count)
             END IF
             IF score > best_score AND RND > .5 THEN
                 best_score = score
-                choice = i
+                choice = entry
             END IF
-        NEXT i
+        NEXT entry
     END IF
     IF side_cash(side) < cost_recruit THEN
         choice = count

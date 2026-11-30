@@ -146,12 +146,12 @@ END SUB
 ' of border_color is a border. Each block the fill reaches is filled whole. A border block beside
 ' one is filled in its pixels on the fill's side of the line.
 SUB paint_fill (x, y, fill_color, border_color)
-    DIM m AS _MEM
+    DIM image AS _MEM
     DIM done(639, 479) AS _BYTE
     DIM queue_x(307199) AS INTEGER
     DIM queue_y(307199) AS INTEGER
     DIM queue_count AS LONG
-    DIM i AS LONG
+    DIM queue_index AS LONG
     DIM offset AS _OFFSET
     DIM bx AS INTEGER
     DIM by AS INTEGER
@@ -160,22 +160,22 @@ SUB paint_fill (x, y, fill_color, border_color)
     DIM direction AS INTEGER
     DIM facing AS INTEGER
     DIM filled AS INTEGER
-    DIM k AS INTEGER
+    DIM corner AS INTEGER
     IF x < 0 OR x > 639 OR y < 0 OR y > 479 THEN
         EXIT SUB
     END IF
-    m = _MEMIMAGE(_DEST)
-    IF paint_block_is_border(m, x, y, border_color) THEN
+    image = _MEMIMAGE(_DEST)
+    IF paint_block_is_border(image, x, y, border_color) THEN
         ' The point's block has a line in it: fill the block's pixels that its pixel reaches, and
         ' start from the blocks beside those pixels.
-        filled = paint_block_part(m, x, y, 1, fill_color, border_color)
-        FOR k = 0 TO 3
-            IF filled AND 2 ^ k THEN
-                nx = x + (k AND 1) * 2 - 1
+        filled = paint_block_part(image, x, y, 1, fill_color, border_color)
+        FOR corner = 0 TO 3
+            IF filled AND 2 ^ corner THEN
+                nx = x + (corner AND 1) * 2 - 1
                 ny = y
                 FOR direction = 1 TO 2
                     IF nx >= 0 AND nx <= 639 AND ny >= 0 AND ny <= 479 THEN
-                        IF done(nx, ny) = 0 AND NOT paint_block_is_border(m, nx, ny, border_color) THEN
+                        IF done(nx, ny) = 0 AND NOT paint_block_is_border(image, nx, ny, border_color) THEN
                             done(nx, ny) = 1
                             queue_x(queue_count) = nx
                             queue_y(queue_count) = ny
@@ -183,30 +183,30 @@ SUB paint_fill (x, y, fill_color, border_color)
                         END IF
                     END IF
                     nx = x
-                    ny = y + (k \ 2) * 2 - 1
+                    ny = y + (corner \ 2) * 2 - 1
                 NEXT direction
             END IF
-        NEXT k
+        NEXT corner
     ELSE
         done(x, y) = 1
         queue_x(0) = x
         queue_y(0) = y
         queue_count = 1
     END IF
-    i = 0
-    DO WHILE i < queue_count
-        bx = queue_x(i)
-        by = queue_y(i)
-        offset = m.OFFSET + (2 * by) * 1280& + 2 * bx
-        _MEMPUT m, offset, fill_color AS _UNSIGNED _BYTE
-        _MEMPUT m, offset + 1, fill_color AS _UNSIGNED _BYTE
-        _MEMPUT m, offset + 1280, fill_color AS _UNSIGNED _BYTE
-        _MEMPUT m, offset + 1281, fill_color AS _UNSIGNED _BYTE
+    queue_index = 0
+    DO WHILE queue_index < queue_count
+        bx = queue_x(queue_index)
+        by = queue_y(queue_index)
+        offset = image.OFFSET + (2 * by) * 1280& + 2 * bx
+        _MEMPUT image, offset, fill_color AS _UNSIGNED _BYTE
+        _MEMPUT image, offset + 1, fill_color AS _UNSIGNED _BYTE
+        _MEMPUT image, offset + 1280, fill_color AS _UNSIGNED _BYTE
+        _MEMPUT image, offset + 1281, fill_color AS _UNSIGNED _BYTE
         FOR direction = 1 TO 4
             nx = bx
             ny = by
-            ' The pixels of the next block that face this one: bit k is pixel k of the block,
-            ' x + (k AND 1), y + k \ 2.
+            ' The pixels of the next block that face this one: bit `corner` is that corner's pixel,
+            ' x + (corner AND 1), y + corner \ 2.
             SELECT CASE direction
                 CASE 1
                     nx = bx + 1
@@ -223,8 +223,8 @@ SUB paint_fill (x, y, fill_color, border_color)
             END SELECT
             IF nx >= 0 AND nx <= 639 AND ny >= 0 AND ny <= 479 THEN
                 IF done(nx, ny) = 0 THEN
-                    IF paint_block_is_border(m, nx, ny, border_color) THEN
-                        filled = paint_block_part(m, nx, ny, facing, fill_color, border_color)
+                    IF paint_block_is_border(image, nx, ny, border_color) THEN
+                        filled = paint_block_part(image, nx, ny, facing, fill_color, border_color)
                     ELSE
                         done(nx, ny) = 1
                         queue_x(queue_count) = nx
@@ -234,53 +234,53 @@ SUB paint_fill (x, y, fill_color, border_color)
                 END IF
             END IF
         NEXT direction
-        i = i + 1
+        queue_index = queue_index + 1
     LOOP
-    _MEMFREE m
+    _MEMFREE image
     PSET (x, y), POINT(x, y)
 END SUB
 
 ' Whether the block of 2 by 2 pixels of the DOS game's pixel bx, by has a pixel of border_color.
-FUNCTION paint_block_is_border (m AS _MEM, bx, by, border_color)
+FUNCTION paint_block_is_border (image AS _MEM, bx, by, border_color)
     DIM offset AS _OFFSET
-    offset = m.OFFSET + (2 * by) * 1280& + 2 * bx
-    paint_block_is_border = _MEMGET(m, offset, _UNSIGNED _BYTE) = border_color OR _MEMGET(m, offset + 1, _UNSIGNED _BYTE) = border_color OR _MEMGET(m, offset + 1280, _UNSIGNED _BYTE) = border_color OR _MEMGET(m, offset + 1281, _UNSIGNED _BYTE) = border_color
+    offset = image.OFFSET + (2 * by) * 1280& + 2 * bx
+    paint_block_is_border = _MEMGET(image, offset, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1280, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1281, _UNSIGNED _BYTE) = border_color
 END FUNCTION
 
 ' Fills the pixels of the block bx, by that are not border_color and that reach one of the
-' pixels in start (bit k is pixel k: x + (k AND 1), y + k \ 2) inside the block. Returns the
-' pixels it filled, as bits.
-FUNCTION paint_block_part (m AS _MEM, bx, by, start, fill_color, border_color)
+' pixels in start inside the block. Bit `corner` is that corner's pixel: x + (corner AND 1),
+' y + corner \ 2. Returns the pixels it filled, as bits.
+FUNCTION paint_block_part (image AS _MEM, bx, by, start, fill_color, border_color)
     DIM offset AS _OFFSET
     DIM open_pixels AS INTEGER
     DIM filled AS INTEGER
     DIM grown AS INTEGER
-    DIM k AS INTEGER
-    offset = m.OFFSET + (2 * by) * 1280& + 2 * bx
-    FOR k = 0 TO 3
-        IF _MEMGET(m, offset + (k \ 2) * 1280 + (k AND 1), _UNSIGNED _BYTE) <> border_color THEN
-            open_pixels = open_pixels OR 2 ^ k
+    DIM corner AS INTEGER
+    offset = image.OFFSET + (2 * by) * 1280& + 2 * bx
+    FOR corner = 0 TO 3
+        IF _MEMGET(image, offset + (corner \ 2) * 1280 + (corner AND 1), _UNSIGNED _BYTE) <> border_color THEN
+            open_pixels = open_pixels OR 2 ^ corner
         END IF
-    NEXT k
+    NEXT corner
     filled = start AND open_pixels
     DO
-        ' A pixel's neighbors in the block: k XOR 1 beside it, k XOR 2 above or below it.
+        ' A pixel's neighbors in the block: corner XOR 1 beside it, corner XOR 2 above or below it.
         grown = filled
-        FOR k = 0 TO 3
-            IF filled AND 2 ^ k THEN
-                grown = grown OR (2 ^ (k XOR 1) OR 2 ^ (k XOR 2)) AND open_pixels
+        FOR corner = 0 TO 3
+            IF filled AND 2 ^ corner THEN
+                grown = grown OR (2 ^ (corner XOR 1) OR 2 ^ (corner XOR 2)) AND open_pixels
             END IF
-        NEXT k
+        NEXT corner
         IF grown = filled THEN
             EXIT DO
         END IF
         filled = grown
     LOOP
-    FOR k = 0 TO 3
-        IF filled AND 2 ^ k THEN
-            _MEMPUT m, offset + (k \ 2) * 1280 + (k AND 1), fill_color AS _UNSIGNED _BYTE
+    FOR corner = 0 TO 3
+        IF filled AND 2 ^ corner THEN
+            _MEMPUT image, offset + (corner \ 2) * 1280 + (corner AND 1), fill_color AS _UNSIGNED _BYTE
         END IF
-    NEXT k
+    NEXT corner
     paint_block_part = filled
 END FUNCTION
 
@@ -321,7 +321,7 @@ END SUB
 
 ' Shows the trains carrying armies and their destination names in a box at the map's upper left.
 SUB draw_train_box
-    DIM i AS INTEGER
+    DIM side AS INTEGER
     DIM side_color AS INTEGER
     IF train_army(SIDE_UNION) + train_army(SIDE_REBEL) = 0 THEN
         EXIT SUB
@@ -330,22 +330,22 @@ SUB draw_train_box
     LINE (5, 17)-(100, 47), 0, B
     LINE (5, 47)-(100, 63), 0, B
 
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        IF train_army(i) = 0 THEN
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF train_army(side) = 0 THEN
             _CONTINUE
         END IF
         PSET (15, 25), 3
-        side_color = side_bright_color(i)
-        IF i = SIDE_REBEL THEN
+        side_color = side_bright_color(side)
+        IF side = SIDE_REBEL THEN
             PSET (60, 25), 3
         END IF
         DRAW "C0S8" + TRAIN_OUTLINE$ + "U8L2U5BF4"
         CALL paint_at_pen(side_color, 0)
-        IF train_destination_shown(i) THEN
-            LOCATE 4, 6 * (i - 1) + 2
-            PRINT LEFT$(city_name$(army_order(train_army(i))), 5)
+        IF train_destination_shown(side) THEN
+            LOCATE 4, 6 * (side - 1) + 2
+            PRINT LEFT$(city_name$(army_order(train_army(side))), 5)
         END IF
-    NEXT i
+    NEXT side
 END SUB
 
 ' Pauses for the requested time or until a key is pressed, using the script wait hook during scripted play.
@@ -389,7 +389,7 @@ END SUB
 
 ' Shows the current side and date above the map, with its flag, funds, victory points and settings in the right panel.
 SUB draw_top_bar
-    DIM i AS INTEGER
+    DIM side AS INTEGER
     DIM total_points AS INTEGER
     DIM percent AS INTEGER
     DIM side_color AS INTEGER
@@ -414,11 +414,11 @@ SUB draw_top_bar
     PRINT "Funds:"; side_cash(current_side);
 
     ' Victory points below 0 are set to 0 here, when the bar is drawn, as in the original game.
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        IF side_victory_points(i) < 0 THEN
-            side_victory_points(i) = 0
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF side_victory_points(side) < 0 THEN
+            side_victory_points(side) = 0
         END IF
-    NEXT i
+    NEXT side
     total_points = side_victory_points(SIDE_UNION) + side_victory_points(SIDE_REBEL)
     percent = 0
     side_color = side_color_of(current_side)

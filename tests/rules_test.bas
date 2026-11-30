@@ -136,7 +136,7 @@ SUB TestCityFixReturnRoutesListsEach
     city_road(1, 1) = 2: city_road(1, 2) = 3
     city_road(2, 1) = 1: city_road(3, 1) = 6: city_road(6, 1) = 3
     city_road(4, 1) = 5
-    FOR k = 1 TO 6: city_road(5, k) = 10 + k: city_road(10 + k, 1) = 5: NEXT k
+    FOR road = 1 TO 6: city_road(5, road) = 10 + road: city_road(10 + road, 1) = 5: NEXT road
     CALL city_fix_return_routes(count, added(), from_city(), to_city())
     AssertEqualInt 2, count, "two roads without a way back"
     AssertEqualInt TRUE, added(1), "the first is added"
@@ -172,7 +172,7 @@ SUB TestCityRoadCount
     AssertEqualInt 0, city_road_count(7), "no road"
     city_road(7, 1) = 12: city_road(7, 2) = 3
     AssertEqualInt 2, city_road_count(7), "two roads"
-    FOR k = 1 TO MAX_ROADS: city_road(8, k) = 10 + k: NEXT k
+    FOR road = 1 TO MAX_ROADS: city_road(8, road) = 10 + road: NEXT road
     AssertEqualInt MAX_ROADS, city_road_count(8), "a full list"
     city_road(9, 1) = 4: city_road(9, 3) = 5
     AssertEqualInt 1, city_road_count(9), "a gap ends the list"
@@ -615,7 +615,7 @@ SUB TestCommanderMakesUpANameAfterTheList
 END SUB
 
 SUB TestCommanderNoneLeft
-    FOR i = 1 TO 20: army_city(i) = 5: NEXT i
+    FOR army = 1 TO 20: army_city(army) = 5: NEXT army
     CALL army_pick_commander(1, empty)
     AssertEqualInt 0, empty, "every Union army has a city"
 END SUB
@@ -627,7 +627,7 @@ SUB TestCommanderSkipsTheArmyOnTheTrain
     leader_name$(3) = "Hooker"
     CALL army_pick_commander(1, empty)
     AssertEqualInt 3, empty, "Meade's army rides the train; Hooker is next"
-    FOR i = 1 TO 20: army_city(i) = 5: NEXT i
+    FOR army = 1 TO 20: army_city(army) = 5: NEXT army
     army_city(2) = 0
     CALL army_pick_commander(1, empty)
     AssertEqualInt 0, empty, "no slot is free when the only army without a city is on the train"
@@ -968,7 +968,7 @@ SUB TestArmyFreeLeaderTakesAFreeSlot
     AssertEqualInt 2, leader_rating(2), "with his own rating"
     AssertEqualStr "Banks", leader_name$(3), "Banks stays"
     AssertEqualInt 3, leader_rating(3), "with his"
-    FOR i = 1 TO 20: leader_name$(i) = "Leader": NEXT i
+    FOR leader = 1 TO 20: leader_name$(leader) = "Leader": NEXT leader
     CALL army_free_leader(3, slot)
     AssertEqualInt 0, slot, "every Union slot holds a free leader: he is not kept"
     AssertEqualStr "Leader", leader_name$(3), "and no one is written over"
@@ -1659,11 +1659,11 @@ END SUB
 ' A menu holds MENU_MAX_ROWS rows; a city or a row past them is left out.
 SUB TestMenuRowLimit
     DIM cities(MAX_CITIES) AS INTEGER
-    DIM i AS INTEGER
-    FOR i = 1 TO MAX_CITIES
-        cities(i) = i
-        city_name$(i) = "City" + STR$(i)
-    NEXT i
+    DIM city AS INTEGER
+    FOR city = 1 TO MAX_CITIES
+        cities(city) = city
+        city_name$(city) = "City" + STR$(city)
+    NEXT city
     CALL menu_set_cities(cities(), MAX_CITIES)
     AssertEqualInt MENU_MAX_ROWS, menu_item_count, "40 cities: the first 21 rows"
     AssertEqualInt MENU_MAX_ROWS, menu_value(MENU_MAX_ROWS), "the last row's city"
@@ -2163,7 +2163,7 @@ END SUB
 SUB TestEventMercenariesNeedAnArmySlot
     CALL events_for_test
     CALL mercenaries_for_test
-    FOR i = 21 TO 40: army_size(i) = 10: army_city(i) = 1: NEXT i
+    FOR army = 21 TO 40: army_size(army) = 10: army_city(army) = 1: NEXT army
     side_city_count(2) = 30
     script_dice$ = "0,0,0,.5,0,0"
     CALL event_roll(event, variant, who)
@@ -2173,8 +2173,8 @@ END SUB
 
 ' The Rebels with no army, the capital 25 empty, and Longstreet the first free leader.
 SUB mercenaries_for_test
-    DIM i AS INTEGER
-    FOR i = 21 TO 40: army_city(i) = 0: army_size(i) = 0: leader_name$(i) = "": NEXT i
+    DIM army AS INTEGER
+    FOR army = 21 TO 40: army_city(army) = 0: army_size(army) = 0: leader_name$(army) = "": NEXT army
     leader_name$(22) = "Longstreet": leader_rating(22) = 7
     side_capital(2) = 25: city_army(25) = 0
 END SUB
@@ -2350,16 +2350,16 @@ END SUB
 
 SUB TestVictoryRuleMetByCities
     victory_rule(VICTORY_CITIES) = 24: side_city_count(1) = 24
-    CALL victory_rule_met(1, 100, 60, j)
-    AssertEqualInt 3, j, "24 cities: the cities rule"
-    CALL victory_rule_met(2, 100, 60, j)
-    AssertEqualInt 0, j, "the Rebels have met none"
+    CALL victory_rule_met(1, 100, 60, rule)
+    AssertEqualInt 3, rule, "24 cities: the cities rule"
+    CALL victory_rule_met(2, 100, 60, rule)
+    AssertEqualInt 0, rule, "the Rebels have met none"
 END SUB
 
 SUB TestVictoryEnemyWipedOut
     side_victory_points(1) = 50
-    CALL victory_rule_met(1, 100, 0, j)
-    AssertEqualInt 7, j, "the Rebels have no troops in the field"
+    CALL victory_rule_met(1, 100, 0, rule)
+    AssertEqualInt 7, rule, "the Rebels have no troops in the field"
     AssertEqualInt 350, side_victory_points(1), "300 more points"
 END SUB
 
@@ -2376,14 +2376,14 @@ END SUB
 SUB TestVictoryTimeUpInALaterYear
     victory_rule(VICTORY_YEAR) = 1865: victory_rule(VICTORY_MONTH) = 12
     turn_year = 1865: turn_month = 11
-    CALL victory_rule_met(SIDE_UNION, 100, 60, j)
-    AssertEqualInt 0, j, "November 1865, the limit December 1865: not yet"
+    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    AssertEqualInt 0, rule, "November 1865, the limit December 1865: not yet"
     turn_year = 1866: turn_month = 1
-    CALL victory_rule_met(SIDE_UNION, 100, 60, j)
-    AssertEqualInt VICTORY_YEAR, j, "January 1866 is past a December limit (G70)"
+    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    AssertEqualInt VICTORY_YEAR, rule, "January 1866 is past a December limit (G70)"
     victory_rule(VICTORY_YEAR) = -1865
-    CALL victory_rule_met(SIDE_UNION, 100, 60, j)
-    AssertEqualInt 0, j, "the time limit turned off"
+    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    AssertEqualInt 0, rule, "the time limit turned off"
 END SUB
 
 SUB TestVictoryNearRules
@@ -2402,22 +2402,22 @@ END SUB
 SUB TestVictoryRatioAndShareAtTheLimit
     victory_rule(VICTORY_FORCE_RATIO) = 3
     side_income(1) = 50: side_income(2) = 50
-    CALL victory_rule_met(1, 300, 100, j)
-    AssertEqualInt 0, j, "3 to 1 is not more than 3"
-    CALL victory_rule_met(1, 301, 100, j)
-    AssertEqualInt VICTORY_FORCE_RATIO, j, "3.01 to 1 is"
-    CALL victory_rule_met(2, 100, 301, j)
-    AssertEqualInt VICTORY_FORCE_RATIO, j, "the Rebels' ratio is theirs over the Union's"
+    CALL victory_rule_met(1, 300, 100, rule)
+    AssertEqualInt 0, rule, "3 to 1 is not more than 3"
+    CALL victory_rule_met(1, 301, 100, rule)
+    AssertEqualInt VICTORY_FORCE_RATIO, rule, "3.01 to 1 is"
+    CALL victory_rule_met(2, 100, 301, rule)
+    AssertEqualInt VICTORY_FORCE_RATIO, rule, "the Rebels' ratio is theirs over the Union's"
     AssertEqualInt FALSE, victory_near_force(1, 270, 100), "2.7 to 1 is not more than .9 of 3"
     AssertEqualInt TRUE, victory_near_force(1, 271, 100), "2.71 to 1 is"
     victory_rule(VICTORY_FORCE_RATIO) = 0
     victory_rule(VICTORY_INCOME) = 60
     side_income(1) = 60: side_income(2) = 40
-    CALL victory_rule_met(1, 100, 100, j)
-    AssertEqualInt VICTORY_INCOME, j, "60 of 100 meets 60 percent"
+    CALL victory_rule_met(1, 100, 100, rule)
+    AssertEqualInt VICTORY_INCOME, rule, "60 of 100 meets 60 percent"
     side_income(1) = 59: side_income(2) = 41
-    CALL victory_rule_met(1, 100, 100, j)
-    AssertEqualInt 0, j, "59 of 100 does not"
+    CALL victory_rule_met(1, 100, 100, rule)
+    AssertEqualInt 0, rule, "59 of 100 does not"
     side_income(1) = 54: side_income(2) = 46
     AssertEqualInt TRUE, victory_near_income(1), "54 of 100 is nine tenths of 60 percent"
     side_income(1) = 53: side_income(2) = 47
@@ -2454,7 +2454,7 @@ END SUB
 
 SUB TestHallOfFamePlaceAndInsert
     DIM hall_name$(2, 5): DIM hall_score(2, 5)
-    FOR i = 1 TO 5: hall_name$(1, i) = "N" + LTRIM$(STR$(i)): hall_score(1, i) = 600 - 100 * i: NEXT i
+    FOR place = 1 TO 5: hall_name$(1, place) = "N" + LTRIM$(STR$(place)): hall_score(1, place) = 600 - 100 * place: NEXT place
     side_victory_points(1) = 350
     AssertEqualInt 3, hall_of_fame_place(1, hall_score()), "350 reaches the third, 300"
     CALL hall_of_fame_insert(1, 3, "Grant", hall_name$(), hall_score())
@@ -2781,12 +2781,12 @@ SUB TestVaryStartIroncladsBySide
     FOR s = 1 TO 100
         RANDOMIZE s
         CALL vary_start_conditions
-        FOR k = SIDE_UNION TO SIDE_REBEL
-            ships(k) = ships(k) + LEN(fleet_ships$(k))
-            FOR i = 1 TO LEN(fleet_ships$(k))
-                IF MID$(fleet_ships$(k), i, 1) = SHIP_IRONCLAD$ THEN ironclads(k) = ironclads(k) + 1
-            NEXT i
-        NEXT k
+        FOR side = SIDE_UNION TO SIDE_REBEL
+            ships(side) = ships(side) + LEN(fleet_ships$(side))
+            FOR position = 1 TO LEN(fleet_ships$(side))
+                IF MID$(fleet_ships$(side), position, 1) = SHIP_IRONCLAD$ THEN ironclads(side) = ironclads(side) + 1
+            NEXT position
+        NEXT side
     NEXT s
     AssertTrue ironclads(1) > .45 * ships(1), "the Union's:" + STR$(ironclads(1)) + " of" + STR$(ships(1))
     AssertTrue ironclads(2) < .2 * ships(2), "the Rebels':" + STR$(ironclads(2)) + " of" + STR$(ships(2))
@@ -2997,10 +2997,10 @@ END SUB
 ' troops and no order.
 SUB TestArmyListCombineCities
     DIM cities(MAX_CITIES) AS INTEGER: DIM count AS INTEGER
-    DIM i AS INTEGER
-    FOR i = 1 TO 9
-        army_size(i) = 100
-    NEXT i
+    DIM army AS INTEGER
+    FOR army = 1 TO 9
+        army_size(army) = 100
+    NEXT army
     city_name$(7) = "Paducah": city_owner(7) = SIDE_UNION: city_army(7) = 1
     army_city(1) = 7: army_city(2) = 7
     city_name$(3) = "Cairo": city_owner(3) = SIDE_UNION: city_army(3) = 4
@@ -3459,7 +3459,7 @@ END SUB
 ' CONFIG_TOTALS_FIELD on, where config_write_totals puts them.
 SUB TestConfigLayoutMatchesConfigWrite
     DIM field$(CONFIG_FIELDS)
-    DIM k AS INTEGER
+    DIM item AS INTEGER
     DIM f AS INTEGER
     CHDIR TestTempDir$
     all_battles_won&(SIDE_UNION) = 11: all_battles_won&(SIDE_REBEL) = 22
@@ -3467,9 +3467,9 @@ SUB TestConfigLayoutMatchesConfigWrite
     CALL config_write(SIDE_UNION)
     f = FREEFILE
     OPEN SETTINGS_FILE FOR INPUT AS #f
-    FOR k = 1 TO CONFIG_FIELDS
-        INPUT #f, field$(k)
-    NEXT k
+    FOR item = 1 TO CONFIG_FIELDS
+        INPUT #f, field$(item)
+    NEXT item
     AssertTrue EOF(f), "no field after the last"
     CLOSE #f
     AssertEqualStr "11", field$(CONFIG_TOTALS_FIELD), "the Union's battles won"
@@ -3856,7 +3856,7 @@ SUB TestSaveGameKeepsVictoryRulesAndEvents
     victory_rule(5) = 0: victory_rule(6) = 4
     CALL SaveTestGame(3)
     event_done(1) = FALSE: event_done(2) = TRUE: event_done(3) = FALSE
-    FOR i = 1 TO 6: victory_rule(i) = 99: NEXT i
+    FOR rule = 1 TO 6: victory_rule(rule) = 99: NEXT rule
     CALL LoadTestGame(3)
     AssertEqualInt TRUE, event_done(1), "the Emancipation Proclamation has happened"
     AssertEqualInt FALSE, event_done(2), "riots done since, not in the saved game"

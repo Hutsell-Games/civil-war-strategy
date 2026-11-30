@@ -8,7 +8,7 @@
 SUB army_combine_gather (side, city, best, joined)
     DIM last_army AS INTEGER
     DIM first_army AS INTEGER
-    DIM j AS INTEGER
+    DIM army AS INTEGER
     DIM status AS INTEGER
     first_army = side_first_army(side)
     last_army = side_last_army(side)
@@ -20,23 +20,23 @@ SUB army_combine_gather (side, city, best, joined)
 
     best = 0
     joined = 0
-    FOR j = first_army TO last_army
-        CALL army_combine_add(j, city, best, status)
+    FOR army = first_army TO last_army
+        CALL army_combine_add(army, city, best, status)
         IF status = COMBINE_TOO_LARGE THEN
             CALL clear_bottom_line
-            PRINT "Cannot combine "; army_name$(j); "... TOO LARGE";
+            PRINT "Cannot combine "; army_name$(army); "... TOO LARGE";
             CALL wait_seconds(opt_pause!)
         END IF
         IF status = COMBINE_JOINED THEN
             joined = joined + 1
             CALL clear_bottom_line
-            PRINT army_name$(j); " is combining his ";
-            CALL print_army_size(j)
+            PRINT army_name$(army); " is combining his ";
+            CALL print_army_size(army)
             PRINT " forces";
             CALL wait_seconds(opt_pause!)
-            CALL army_combine_absorb(j, best)
+            CALL army_combine_absorb(army, best)
         END IF
-    NEXT j
+    NEXT army
 
     CALL clear_bottom_line
 END SUB
@@ -109,7 +109,7 @@ END SUB
 ' the army there is full (army_is_full); nothing is then paid.
 SUB army_recruit (side, city, raised)
     DIM army_slot AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM from_city AS INTEGER
     DIM isolated AS INTEGER
     raised = TRUE
@@ -125,22 +125,22 @@ SUB army_recruit (side, city, raised)
         CALL army_new(side, army_slot, city)
         EXIT SUB
     END IF
-    i = city_army(city)
-    IF army_is_full(i) THEN
+    army = city_army(city)
+    IF army_is_full(army) THEN
         raised = FALSE
         CALL start_bottom_message
-        PRINT "Army "; i; army_name$(i); " in "; city_name$(army_city(i)); " is at full strength";
+        PRINT "Army "; army; army_name$(army); " in "; city_name$(army_city(army)); " is at full strength";
         CALL wait_seconds(opt_pause! - .5)
         EXIT SUB
     END IF
-    CALL army_add_recruits(side, i, isolated)
-    from_city = army_city(i)
+    CALL army_add_recruits(side, army, isolated)
+    from_city = army_city(army)
     CALL flag_picture_save(from_city)
-    CALL draw_map_marker(army_city(i), 0, MARK_RECRUIT)
+    CALL draw_map_marker(army_city(army), 0, MARK_RECRUIT)
     CALL sound_effect(2222, 1)
     CALL start_bottom_message
-    PRINT "Army "; i; army_name$(i); " in "; city_name$(army_city(i)); " strength increased to ";
-    CALL print_army_size(i)
+    PRINT "Army "; army; army_name$(army); " in "; city_name$(army_city(army)); " strength increased to ";
+    CALL print_army_size(army)
     IF isolated THEN
         PRINT " ISOLATED !";
     END IF

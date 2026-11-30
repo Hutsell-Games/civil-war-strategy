@@ -38,8 +38,10 @@ Questions 2 and 3 below remain open before steps 1 and 3. The structure reviews 
   Preserve existing IDs when moving entries between documents.
 - **Names and declarations.** Shared variables and parameters use snake_case, with the subject
   first (`army_size`, `city_owner`). Constants use uppercase group prefixes (`SIDE_UNION`).
-  `OPTION _EXPLICIT` stays on. Rename locals when their procedure is reworked; loop counters
-  `i`, `j`, `k` may stay.
+  `OPTION _EXPLICIT` stays on. Rename locals when their procedure is reworked. A one-letter
+  local that is only a count, a pixel offset or a radius may stay. One that holds an army, a
+  city, a road, a side or another thing is named for it (user, 2026-11-29;
+  `tools\refactor\rename_loops.py`).
 - **Folder responsibilities.** Rules and computer decisions draw nothing, print nothing and
   read no key. Commands carry out orders for the player or computer and may show results,
   but open no menu and read no key. Menus and other screens live in `ui\`.

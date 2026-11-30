@@ -8,23 +8,23 @@
 SUB ai_army_orders (side, text_color)
     DIM first_army AS INTEGER
     DIM last_army AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM ordered AS INTEGER
     first_army = side_first_army(side)
     last_army = side_last_army(side)
-    FOR i = first_army TO last_army
-        CALL ai_army_order(side, i, ordered)
+    FOR army = first_army TO last_army
+        CALL ai_army_order(side, army, ordered)
         IF ordered THEN
-            CALL draw_ai_plan(i, text_color)
+            CALL draw_ai_plan(army, text_color)
         END IF
-    NEXT i
+    NEXT army
 END SUB
 
 ' The computer's move order for an army, or none (ordered is FALSE).
 SUB ai_army_order (side, army, ordered)
     DIM city AS INTEGER
     DIM enemy_strength AS INTEGER
-    DIM j AS INTEGER
+    DIM road AS INTEGER
     DIM neighbor AS INTEGER
     DIM neighbor_strength AS INTEGER
     DIM best_road AS INTEGER
@@ -47,13 +47,13 @@ SUB ai_army_order (side, army, ordered)
     ' Any army in the capital stays while an enemy is next to it, when taking the capital wins
     ' the game.
     IF city = side_capital(side) AND victory_rule(VICTORY_CAPITAL) > 0 THEN
-        FOR j = 1 TO city_road_count(city)
-            neighbor = city_road(city, j)
+        FOR road = 1 TO city_road_count(city)
+            neighbor = city_road(city, road)
             neighbor_strength = city_nearby_enemy_strength(neighbor)
             IF neighbor_strength > 0 THEN
                 EXIT SUB
             END IF
-        NEXT j
+        NEXT road
     END IF
     CALL ai_evaluate_move(army, best_road)
     IF best_road = 0 THEN
@@ -82,15 +82,15 @@ END SUB
 SUB ai_drill (side)
     DIM first_army AS INTEGER
     DIM last_army AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     first_army = side_first_army(side)
     last_army = side_last_army(side)
-    FOR i = first_army TO last_army
-        IF army_order(i) = ORDER_NONE AND army_can_drill(i) THEN
-            CALL army_drill(i)
-            CALL draw_ai_drill(i)
+    FOR army = first_army TO last_army
+        IF army_order(army) = ORDER_NONE AND army_can_drill(army) THEN
+            CALL army_drill(army)
+            CALL draw_ai_drill(army)
         END IF
-    NEXT i
+    NEXT army
 END SUB
 
 ' The computer's choice of a road for an army: best_road is the road whose city scores best, or 0
@@ -103,7 +103,7 @@ SUB ai_evaluate_move (army, best_road)
     DIM from_city AS INTEGER
     DIM enemy_strength AS INTEGER
     DIM own_strength AS INTEGER
-    DIM j AS INTEGER
+    DIM road AS INTEGER
     DIM to_city AS INTEGER
     DIM score AS INTEGER
     DIM occupant AS INTEGER
@@ -117,13 +117,13 @@ SUB ai_evaluate_move (army, best_road)
     enemy_strength = city_nearby_enemy_strength(from_city)
     stay_weight = ai_stay_weight(enemy_strength)
     own_strength = ai_move_strength(army)
-    FOR j = 1 TO MAX_ROADS
-        road_score(j) = -1
-    NEXT j
+    FOR road = 1 TO MAX_ROADS
+        road_score(road) = -1
+    NEXT road
 
     road_count = city_road_count(from_city)
-    FOR j = 1 TO road_count
-        to_city = city_road(from_city, j)
+    FOR road = 1 TO road_count
+        to_city = city_road(from_city, road)
         occupant = city_army(to_city)
         ' An empty city that another of the computer's armies already marches to is left to it.
         IF occupant = 0 THEN
@@ -163,19 +163,19 @@ SUB ai_evaluate_move (army, best_road)
         END IF
         score = score + ai_beyond_score(army, occupant, to_city, enemy_side)
 
-        road_score(j) = score
-    NEXT j
+        road_score(road) = score
+    NEXT road
     best_score = 0
     best_road = 0
-    FOR j = 1 TO road_count
-        IF road_score(j) < 0 THEN
+    FOR road = 1 TO road_count
+        IF road_score(road) < 0 THEN
             _CONTINUE
         END IF
-        IF road_score(j) > best_score THEN
-            best_score = road_score(j)
-            best_road = j
+        IF road_score(road) > best_score THEN
+            best_score = road_score(road)
+            best_road = road
         END IF
-    NEXT j
+    NEXT road
     IF enemy_strength > army_size(army) AND road_score(best_road) < 50 THEN
         best_road = 0
     END IF
@@ -209,15 +209,15 @@ END FUNCTION
 ' cities next to it, plus ai_aggression_strength for each level of the computer's aggression.
 FUNCTION ai_move_strength (army)
     DIM strength AS INTEGER
-    DIM j AS INTEGER
+    DIM road AS INTEGER
     DIM to_city AS INTEGER
     strength = army_size(army)
-    FOR j = 1 TO city_road_count(army_city(army))
-        to_city = city_road(army_city(army), j)
+    FOR road = 1 TO city_road_count(army_city(army))
+        to_city = city_road(army_city(army), road)
         IF city_army(to_city) > 0 THEN
             strength = strength - army_size(city_army(to_city))
         END IF
-    NEXT j
+    NEXT road
     strength = .01 * strength
     IF opt_ai_aggression > AGGRESSION_LOWEST THEN
         strength = strength + ai_aggression_strength * opt_ai_aggression
@@ -227,16 +227,16 @@ END FUNCTION
 
 ' True when an army of the side already has an order to march to the city.
 FUNCTION ai_city_targeted (side, city)
-    DIM k AS INTEGER
+    DIM army AS INTEGER
     ai_city_targeted = FALSE
-    FOR k = side_first_army(side) TO side_last_army(side)
-        IF army_exists(k) THEN
-            IF army_order(k) = city THEN
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_exists(army) THEN
+            IF army_order(army) = city THEN
                 ai_city_targeted = TRUE
                 EXIT FUNCTION
             END IF
         END IF
-    NEXT k
+    NEXT army
 END FUNCTION
 
 ' The score of a road to a city where the enemy has an army (occupant): score_before, changed
@@ -301,13 +301,13 @@ END FUNCTION
 ' compared a city's owner with the capital's number, so its 50 went to no city while the enemy
 ' held its capital (docs/rule-changes.md, G27).
 FUNCTION ai_beyond_score (army, occupant, to_city, enemy_side)
-    DIM k AS INTEGER
+    DIM road AS INTEGER
     DIM far_city AS INTEGER
     DIM odds!
     DIM bonus AS INTEGER
     bonus = 0
-    FOR k = 1 TO city_road_count(to_city)
-        far_city = city_road(to_city, k)
+    FOR road = 1 TO city_road_count(to_city)
+        far_city = city_road(to_city, road)
         IF city_owner(far_city) = SIDE_NONE OR city_owner(far_city) = enemy_side THEN
             bonus = bonus + ai_beyond_value * city_value(far_city) + ai_beyond_fort * city_fort(far_city)
         END IF
@@ -327,7 +327,7 @@ FUNCTION ai_beyond_score (army, occupant, to_city, enemy_side)
         IF far_city = side_capital(enemy_side) THEN
             bonus = bonus + ai_capital_road_bonus
         END IF
-    NEXT k
+    NEXT road
     ai_beyond_score = bonus
 END FUNCTION
 
@@ -340,29 +340,29 @@ END FUNCTION
 ' The player's strength near a city: in full in the cities next to it, a tenth two roads away. The sum is an
 ' INTEGER, rounded at each step, as it was when it was a SUB's parameter.
 FUNCTION city_nearby_enemy_strength (city)
-    DIM j AS INTEGER
+    DIM road AS INTEGER
     DIM neighbor AS INTEGER
-    DIM k AS INTEGER
+    DIM far_road AS INTEGER
     DIM far_city AS INTEGER
     DIM strength AS INTEGER
     DIM enemy_side AS INTEGER
     enemy_side = current_side
     strength = 0
-    FOR j = 1 TO city_road_count(city)
-        neighbor = city_road(city, j)
+    FOR road = 1 TO city_road_count(city)
+        neighbor = city_road(city, road)
         IF city_owner(neighbor) = enemy_side AND city_army(neighbor) > 0 THEN
             strength = strength + army_size(city_army(neighbor))
         END IF
-        FOR k = 1 TO city_road_count(neighbor)
-            far_city = city_road(neighbor, k)
+        FOR far_road = 1 TO city_road_count(neighbor)
+            far_city = city_road(neighbor, far_road)
             IF far_city = city THEN
                 _CONTINUE
             END IF
             IF city_owner(far_city) = enemy_side AND city_army(far_city) > 0 THEN
                 strength = strength + .1 * army_size(city_army(far_city))
             END IF
-        NEXT k
-    NEXT j
+        NEXT far_road
+    NEXT road
     city_nearby_enemy_strength = strength
 END FUNCTION
 

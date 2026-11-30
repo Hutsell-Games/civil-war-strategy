@@ -45,28 +45,30 @@ END FUNCTION
 ' the date, the victory rules, the settings and every leader went back to the files', while
 ' the cities and the armies raised since stayed (G40, G43).
 SUB vary_start_conditions
-    DIM k AS INTEGER
-    DIM i AS INTEGER
-    DIM j AS INTEGER
+    DIM rule AS INTEGER
+    DIM army AS INTEGER
+    DIM leader AS INTEGER
+    DIM side AS INTEGER
+    DIM ship_no AS INTEGER
     DIM ship$
     DIM rules(6) AS INTEGER
     DIM event_balance AS INTEGER
-    FOR k = 1 TO 6
-        rules(k) = victory_rule(k)
-    NEXT k
+    FOR rule = 1 TO 6
+        rules(rule) = victory_rule(rule)
+    NEXT rule
     event_balance = opt_event_balance
     CALL game_reset
     CALL load_scenario
     side_cash(SIDE_UNION) = side_cash(SIDE_UNION) - vary_cash_shift + vary_cash_spread * RND
     side_cash(SIDE_REBEL) = side_cash(SIDE_REBEL) + vary_cash_shift + vary_cash_spread * RND
     opt_ai_aggression = AGGRESSION_HIGHEST * RND
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        FOR k = side_first_army(i) TO side_first_army(i) + 5
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        FOR army = side_first_army(side) TO side_first_army(side) + 5
             IF RND > .6 THEN
-                CALL army_clear(k)
+                CALL army_clear(army)
             END IF
-        NEXT k
-    NEXT i
+        NEXT army
+    NEXT side
     ' A fleet of no ships is no fleet. The original left the Rebels' in its port (G41).
     fleet_size(SIDE_UNION) = 10 * RND
     IF fleet_size(SIDE_UNION) = 0 THEN
@@ -80,39 +82,39 @@ SUB vary_start_conditions
     END IF
     ' A ship is an ironclad with a chance of .55 for the Union and .1 for the Rebels. The
     ' original multiplied .45 by the player's side, so both fleets had the same chance (G42).
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        fleet_ships$(i) = ""
-        FOR j = 1 TO fleet_size(i)
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        fleet_ships$(side) = ""
+        FOR ship_no = 1 TO fleet_size(side)
             ship$ = SHIP_WOODEN$
-            IF RND > .45 * i THEN
+            IF RND > .45 * side THEN
                 ship$ = SHIP_IRONCLAD$
             END IF
-            fleet_ships$(i) = fleet_ships$(i) + ship$
-        NEXT j
-    NEXT i
+            fleet_ships$(side) = fleet_ships$(side) + ship$
+        NEXT ship_no
+    NEXT side
     IF RND > .7 THEN
         side_capital(SIDE_REBEL) = VARY_REBEL_CAPITAL
     END IF
 
-    FOR k = 1 TO MAX_LEADERS
+    FOR leader = 1 TO MAX_LEADERS
         IF RND > .8 THEN
-            leader_rating(k) = leader_rating(k) - 3 + 6 * RND
-            IF leader_rating(k) > MAX_LEADER_RATING THEN
-                leader_rating(k) = MAX_LEADER_RATING
+            leader_rating(leader) = leader_rating(leader) - 3 + 6 * RND
+            IF leader_rating(leader) > MAX_LEADER_RATING THEN
+                leader_rating(leader) = MAX_LEADER_RATING
             END IF
         END IF
-        IF leader_rating(k) < 1 THEN
-            leader_rating(k) = 1
+        IF leader_rating(leader) < 1 THEN
+            leader_rating(leader) = 1
         END IF
-    NEXT k
+    NEXT leader
     CALL game_apply_settings
     opt_event_balance = event_balance
     CALL set_union_advantage
     ' The cities as at the start, and the army that holds each.
     CALL load_cities
-    FOR k = 1 TO 6
-        victory_rule(k) = rules(k)
-    NEXT k
+    FOR rule = 1 TO 6
+        victory_rule(rule) = rules(rule)
+    NEXT rule
 END SUB
 
 ' The settings of the Utility menu. Its menus are in ui/options.bm.
@@ -299,7 +301,9 @@ END SUB
 ' battle totals for a new game. Also the month's command flags, the commerce raid and the
 ' computer's strength ratio, which the game before may have left set. Vary Start may be used again.
 SUB game_reset
-    DIM k AS INTEGER
+    DIM army AS INTEGER
+    DIM event AS INTEGER
+    DIM side AS INTEGER
     game_over = FALSE
     vary_start_open = TRUE
     CALL turn_reset_commands
@@ -307,27 +311,27 @@ SUB game_reset
     raid_loss = 0
     fleet_pursuit = FALSE
     ai_strength_ratio! = 0
-    FOR k = 1 TO MAX_ARMIES
-        army_size(k) = 0
-        army_city(k) = 0
-        army_order(k) = ORDER_NONE
-        army_leader_rating(k) = 0
-        army_name$(k) = ""
-    NEXT k
+    FOR army = 1 TO MAX_ARMIES
+        army_size(army) = 0
+        army_city(army) = 0
+        army_order(army) = ORDER_NONE
+        army_leader_rating(army) = 0
+        army_name$(army) = ""
+    NEXT army
     union_income_bonus = 0
-    FOR k = 1 TO MAX_EVENTS
-        event_done(k) = FALSE
-    NEXT k
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        fleet_size(k) = 0
-        fleet_city(k) = 0
-        train_army(k) = 0
-        side_victory_points(k) = 0
-        side_city_count(k) = 0
-        train_city(k) = 0
-        side_battles_won(k) = 0
-        side_casualties&(k) = 0
-    NEXT k
+    FOR event = 1 TO MAX_EVENTS
+        event_done(event) = FALSE
+    NEXT event
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        fleet_size(side) = 0
+        fleet_city(side) = 0
+        train_army(side) = 0
+        side_victory_points(side) = 0
+        side_city_count(side) = 0
+        train_city(side) = 0
+        side_battles_won(side) = 0
+        side_casualties&(side) = 0
+    NEXT side
     saves_exist = TRUE
     victory_rule(VICTORY_MONTH) = 1
 END SUB
@@ -338,25 +342,25 @@ END SUB
 ' gives the computer's side cash. Each side's cash becomes its income, and it gets up to 50
 ' more.
 SUB game_apply_settings
-    DIM i AS INTEGER
+    DIM side AS INTEGER
     DIM ships$
     IF opt_realism = REALISM_ON AND turn_year < IRONCLAD_YEAR THEN
-        FOR i = SIDE_UNION TO SIDE_REBEL
-            ships$ = STRING$(LEN(fleet_ships$(i)), SHIP_WOODEN$)
-            fleet_ships$(i) = ships$
-        NEXT i
+        FOR side = SIDE_UNION TO SIDE_REBEL
+            ships$ = STRING$(LEN(fleet_ships$(side)), SHIP_WOODEN$)
+            fleet_ships$(side) = ships$
+        NEXT side
     END IF
     IF opt_players = PLAYERS_TWO THEN
         current_side = SIDE_UNION
     END IF
     CALL option_events_favor_computer
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        IF balance_help(i) > 0 THEN
-            side_cash(i) = side_cash(i) + start_cash_per_balance * (DIFFICULTY_EVEN + balance_help(i))
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF balance_help(side) > 0 THEN
+            side_cash(side) = side_cash(side) + start_cash_per_balance * (DIFFICULTY_EVEN + balance_help(side))
         END IF
-    NEXT i
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        side_income(i) = side_cash(i)
-        side_cash(i) = side_cash(i) + start_cash_spread * RND
-    NEXT i
+    NEXT side
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        side_income(side) = side_cash(side)
+        side_cash(side) = side_cash(side) + start_cash_spread * RND
+    NEXT side
 END SUB

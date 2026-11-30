@@ -144,33 +144,33 @@ END SUB
 
 ' A technical victory when the time ran out: both sides keep seven tenths of their points.
 SUB victory_technical_points
-    DIM k AS INTEGER
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        side_victory_points(k) = time_limit_points_share# * side_victory_points(k)
-    NEXT k
+    DIM side AS INTEGER
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        side_victory_points(side) = time_limit_points_share# * side_victory_points(side)
+    NEXT side
 END SUB
 
 ' The place in the side's Hall of Fame that its score earns: the first whose score it reaches, or
 ' 0 when it reaches none.
 FUNCTION hall_of_fame_place (side, hall_score())
-    DIM i AS INTEGER
+    DIM place AS INTEGER
     hall_of_fame_place = 0
-    FOR i = 1 TO 5
-        IF side_victory_points(side) >= hall_score(side, i) THEN
-            hall_of_fame_place = i
+    FOR place = 1 TO 5
+        IF side_victory_points(side) >= hall_score(side, place) THEN
+            hall_of_fame_place = place
             EXIT FUNCTION
         END IF
-    NEXT i
+    NEXT place
 END FUNCTION
 
-' Puts commander name$ in the side's Hall of Fame at place i, with the side's score. The entries
+' Puts commander name$ in the side's Hall of Fame at place, with the side's score. The entries
 ' below move down one, and the last drops out.
 SUB hall_of_fame_insert (side, place, name$, hall_name$(), hall_score())
-    DIM j AS INTEGER
-    FOR j = 5 TO place + 1 STEP -1
-        hall_score(side, j) = hall_score(side, j - 1)
-        hall_name$(side, j) = hall_name$(side, j - 1)
-    NEXT j
+    DIM lower_place AS INTEGER
+    FOR lower_place = 5 TO place + 1 STEP -1
+        hall_score(side, lower_place) = hall_score(side, lower_place - 1)
+        hall_name$(side, lower_place) = hall_name$(side, lower_place - 1)
+    NEXT lower_place
     hall_name$(side, place) = name$
     hall_score(side, place) = side_victory_points(side)
 END SUB
@@ -179,12 +179,12 @@ END SUB
 ' does not escape, and at most 12 characters, which fit the name's column of the table. A
 ' longer name pushed the score into the next column or past the box.
 FUNCTION hall_of_fame_name$ (typed$)
-    DIM i AS INTEGER
+    DIM position AS INTEGER
     DIM kept$
-    FOR i = 1 TO LEN(typed$)
-        IF MID$(typed$, i, 1) <> CHR$(34) THEN
-            kept$ = kept$ + MID$(typed$, i, 1)
+    FOR position = 1 TO LEN(typed$)
+        IF MID$(typed$, position, 1) <> CHR$(34) THEN
+            kept$ = kept$ + MID$(typed$, position, 1)
         END IF
-    NEXT i
+    NEXT position
     hall_of_fame_name$ = LEFT$(kept$, 12)
 END FUNCTION

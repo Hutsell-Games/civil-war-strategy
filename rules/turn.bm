@@ -152,25 +152,25 @@ END SUB
 FUNCTION turn_retreat_city (city, attacker_side)
     DIM best_road AS INTEGER
     DIM best AS INTEGER
-    DIM i AS INTEGER
+    DIM road AS INTEGER
     DIM neighbor AS INTEGER
     turn_retreat_city = 0
     best = 0
     best_road = 0
-    FOR i = 1 TO city_road_count(city)
-        neighbor = city_road(city, i)
+    FOR road = 1 TO city_road_count(city)
+        neighbor = city_road(city, road)
         IF (city_owner(neighbor) = other_side(attacker_side)) AND city_value(neighbor) > best THEN
             IF best = 0 THEN
-                best_road = i
+                best_road = road
                 best = city_value(neighbor)
             ELSE
                 IF city_army(neighbor) = 0 THEN
-                    best_road = i
+                    best_road = road
                     best = city_value(neighbor)
                 END IF
             END IF
         END IF
-    NEXT i
+    NEXT road
     IF best_road = 0 THEN
         EXIT FUNCTION
     END IF
@@ -222,44 +222,46 @@ END SUB
 ' The month's income: each side gets its cities' values and its capital's income, and loses
 ' what the other side's raiders took. Counts each side's cities and clears the orders.
 SUB turn_collect_income
-    DIM i AS INTEGER
+    DIM side AS INTEGER
+    DIM city AS INTEGER
+    DIM army AS INTEGER
     DIM owner AS INTEGER
     side_city_count(SIDE_UNION) = 0
     side_city_count(SIDE_REBEL) = 0
 
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        side_income(i) = 0
-        IF side_cash(i) > MAX_CASH THEN
-            side_cash(i) = MAX_CASH
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        side_income(side) = 0
+        IF side_cash(side) > MAX_CASH THEN
+            side_cash(side) = MAX_CASH
         END IF
-        IF side_cash(i) < 0 THEN
-            side_cash(i) = 0
+        IF side_cash(side) < 0 THEN
+            side_cash(side) = 0
         END IF
-    NEXT i
+    NEXT side
     IF side_is_computers(SIDE_UNION) THEN
         side_income(SIDE_UNION) = side_income(SIDE_UNION) + union_income_bonus
     END IF
 
-    FOR i = 1 TO MAX_CITIES
-        IF city_owner(i) > 0 THEN
-            owner = city_owner(i)
+    FOR city = 1 TO MAX_CITIES
+        IF city_owner(city) > 0 THEN
+            owner = city_owner(city)
             side_city_count(owner) = side_city_count(owner) + 1
-            side_income(owner) = side_income(owner) + city_value(i)
+            side_income(owner) = side_income(owner) + city_value(city)
         END IF
-    NEXT i
-    FOR i = 1 TO MAX_ARMIES
-        army_order(i) = ORDER_NONE
-    NEXT i
+    NEXT city
+    FOR army = 1 TO MAX_ARMIES
+        army_order(army) = ORDER_NONE
+    NEXT army
 
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        IF side_capital(i) > 0 THEN
-            side_income(i) = side_income(i) + capital_income
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF side_capital(side) > 0 THEN
+            side_income(side) = side_income(side) + capital_income
         END IF
-        side_cash(i) = side_cash(i) + side_income(i)
-        IF raiding_side > 0 AND i <> raiding_side THEN
-            side_cash(i) = side_cash(i) - raid_loss
+        side_cash(side) = side_cash(side) + side_income(side)
+        IF raiding_side > 0 AND side <> raiding_side THEN
+            side_cash(side) = side_cash(side) - raid_loss
         END IF
-    NEXT i
+    NEXT side
     total_income = side_income(SIDE_UNION) + side_income(SIDE_REBEL)
 END SUB
 
@@ -267,55 +269,55 @@ END SUB
 ' out of supplies moves last; a large one moves later; a good leader may move sooner.
 ' A key is the place times 100 plus the army's number, so MAX_ARMIES must stay below 100.
 SUB turn_set_move_order
-    DIM i AS INTEGER
-    FOR i = 1 TO MAX_ARMIES
-        move_order_key(i) = MOVE_KEY_NONE
-        IF army_has_acted(i) THEN
-            army_order(i) = ORDER_NONE
+    DIM army AS INTEGER
+    FOR army = 1 TO MAX_ARMIES
+        move_order_key(army) = MOVE_KEY_NONE
+        IF army_has_acted(army) THEN
+            army_order(army) = ORDER_NONE
         END IF
-        IF army_exists(i) AND army_has_move(i) THEN
-            move_order_key(i) = INT(4 + 4 * RND) * 100 + i
+        IF army_exists(army) AND army_has_move(army) THEN
+            move_order_key(army) = INT(4 + 4 * RND) * 100 + army
         END IF
-        IF army_supply(i) < 1 AND army_has_move(i) THEN
-            move_order_key(i) = 900 + i
+        IF army_supply(army) < 1 AND army_has_move(army) THEN
+            move_order_key(army) = 900 + army
         END IF
-        SELECT CASE army_size(i) 'bigger armies move slower
+        SELECT CASE army_size(army) 'bigger armies move slower
             CASE IS > 1000
-                IF move_order_key(i) < 700 THEN
-                    move_order_key(i) = move_order_key(i) + 300
+                IF move_order_key(army) < 700 THEN
+                    move_order_key(army) = move_order_key(army) + 300
                 END IF
             CASE IS > 800
-                IF move_order_key(i) < 800 THEN
-                    move_order_key(i) = move_order_key(i) + 200
+                IF move_order_key(army) < 800 THEN
+                    move_order_key(army) = move_order_key(army) + 200
                 END IF
             CASE IS > 400
-                IF move_order_key(i) < 900 THEN
-                    move_order_key(i) = move_order_key(i) + 100
+                IF move_order_key(army) < 900 THEN
+                    move_order_key(army) = move_order_key(army) + 100
                 END IF
         END SELECT
-        IF move_order_key(i) <> MOVE_KEY_NONE AND army_leader_rating(i) > 10 * RND THEN
-            move_order_key(i) = move_order_key(i) - 100 * (army_leader_rating(i) \ 2)
-            IF move_order_key(i) < 100 THEN
-                move_order_key(i) = 100 + i
+        IF move_order_key(army) <> MOVE_KEY_NONE AND army_leader_rating(army) > 10 * RND THEN
+            move_order_key(army) = move_order_key(army) - 100 * (army_leader_rating(army) \ 2)
+            IF move_order_key(army) < 100 THEN
+                move_order_key(army) = 100 + army
             END IF
         END IF
-    NEXT i
+    NEXT army
 
     CALL sort_move_order(MAX_ARMIES)
 END SUB
 
 ' Sorts the first limit move keys from lowest to highest so armies act in their assigned order.
 SUB sort_move_order (limit)
-    DIM i AS INTEGER
+    DIM entry AS INTEGER
     DIM swaps%
     DO
         swaps% = FALSE
-        FOR i = 1 TO limit - 1
-            IF move_order_key(i) > move_order_key(i + 1) THEN
-                SWAP move_order_key(i), move_order_key(i + 1)
-                swaps% = i
+        FOR entry = 1 TO limit - 1
+            IF move_order_key(entry) > move_order_key(entry + 1) THEN
+                SWAP move_order_key(entry), move_order_key(entry + 1)
+                swaps% = entry
             END IF
-        NEXT i
+        NEXT entry
     LOOP WHILE swaps%
 END SUB
 

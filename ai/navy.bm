@@ -53,13 +53,13 @@ END SUB
 ' The computer's choice of a port to sail to, from its list of count ports.
 FUNCTION ai_pick_port (side, ports(), count)
     DIM best AS INTEGER
-    DIM i AS INTEGER
+    DIM entry AS INTEGER
     DIM port AS INTEGER
     DIM enemy_side AS INTEGER
     enemy_side = other_side(side)
     best = 0
-    FOR i = 1 TO count
-        port = ports(i)
+    FOR entry = 1 TO count
+        port = ports(entry)
         IF city_owner(port) = SIDE_NONE THEN
             _CONTINUE
         END IF
@@ -71,13 +71,13 @@ FUNCTION ai_pick_port (side, ports(), count)
             END IF
         END IF
         IF city_owner(port) <> side THEN
-            best = i
+            best = entry
             IF RND > .8 THEN
                 ai_pick_port = ports(best)
                 EXIT FUNCTION
             END IF
         END IF
-    NEXT i
+    NEXT entry
     IF best = 0 THEN
         ai_pick_port = ports(1 + INT(RND * count))
     ELSE

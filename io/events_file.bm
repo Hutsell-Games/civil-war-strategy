@@ -173,13 +173,13 @@ END FUNCTION
 
 ' Whether a run of conditions, count of them from first, has one on "cities".
 FUNCTION event_tests_cities (first, count)
-    DIM k AS INTEGER
+    DIM condition AS INTEGER
     event_tests_cities = FALSE
-    FOR k = first TO first + count - 1
-        IF condition_subject(k) = SUBJECT_CITIES THEN
+    FOR condition = first TO first + count - 1
+        IF condition_subject(condition) = SUBJECT_CITIES THEN
             event_tests_cities = TRUE
         END IF
-    NEXT k
+    NEXT condition
 END FUNCTION
 
 ' Whether the event other, named by an "instead" or a "then" line of the event row, would be
@@ -206,7 +206,7 @@ END FUNCTION
 
 ' Empties a row of the events table before its lines are read.
 SUB event_clear_row (row)
-    DIM k AS INTEGER
+    DIM text_no AS INTEGER
     event_favors(row) = SIDE_NONE
     event_for(row) = SIDE_NONE
     event_listed(row) = TRUE
@@ -218,9 +218,9 @@ SUB event_clear_row (row)
     event_redraw(row) = REDRAW_NONE
     event_text_count(row) = 0
     event_outcome$(row) = ""
-    FOR k = 0 TO MAX_EVENT_TEXTS
-        event_text$(row, k) = ""
-    NEXT k
+    FOR text_no = 0 TO MAX_EVENT_TEXTS
+        event_text$(row, text_no) = ""
+    NEXT text_no
     event_instead(row) = 0
     event_then(row) = 0
     event_if_first(row) = 0

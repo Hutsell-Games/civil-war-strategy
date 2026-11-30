@@ -101,17 +101,17 @@ SUB draw_map_marker (from_city, to_city, mark)
 END SUB
 
 SUB draw_cities
-    DIM j AS INTEGER
-    DIM i AS INTEGER
-    FOR i = 1 TO MAX_CITIES
-        CALL draw_city(i)
+    DIM road AS INTEGER
+    DIM city AS INTEGER
+    FOR city = 1 TO MAX_CITIES
+        CALL draw_city(city)
         IF opt_graphics = GRAPHICS_OFF THEN
             _CONTINUE
         END IF
-        FOR j = 1 TO city_road_count(i)
-            CALL draw_map_marker(i, city_road(i, j), MARK_ROAD)
-        NEXT j
-    NEXT i
+        FOR road = 1 TO city_road_count(city)
+            CALL draw_map_marker(city, city_road(city, road), MARK_ROAD)
+        NEXT road
+    NEXT city
 END SUB
 
 ' A city's mark: its dot and its fort, or the capital's star.
@@ -167,7 +167,7 @@ END SUB
 ' _PRINTSTRING takes the screen's own pixels, whatever WINDOW says: name_left and name_top are
 ' twice the map's coordinates.
 SUB draw_city_names
-    DIM k AS INTEGER
+    DIM city AS INTEGER
     DIM pass AS INTEGER
     DIM dx AS INTEGER
     DIM dy AS INTEGER
@@ -178,46 +178,46 @@ SUB draw_city_names
     DIM name_left(MAX_CITIES) AS INTEGER
     DIM name_top(MAX_CITIES) AS INTEGER
     style = map_name_style
-    FOR k = 1 TO MAX_CITIES
-        CALL city_name_place(k, name_left(), name_top())
-    NEXT k
+    FOR city = 1 TO MAX_CITIES
+        CALL city_name_place(city, name_left(), name_top())
+    NEXT city
     old_color = _DEFAULTCOLOR
     _FONT map_name_font
     _PRINTMODE _KEEPBACKGROUND
     FOR pass = 1 TO 2
-        FOR k = 1 TO MAX_CITIES
+        FOR city = 1 TO MAX_CITIES
             SELECT CASE style
                 CASE 2
                     outline_color = 0
                     letter_color = 15
-                    IF city_port_type(k) >= PORT_RIVER THEN letter_color = 11
+                    IF city_port_type(city) >= PORT_RIVER THEN letter_color = 11
                 CASE 3
-                    outline_color = map_color_under(name_left(k) \ 2, name_top(k) \ 2 + 1, (name_left(k) + 8 * LEN(city_name$(k))) \ 2, name_top(k) \ 2 + 7)
+                    outline_color = map_color_under(name_left(city) \ 2, name_top(city) \ 2 + 1, (name_left(city) + 8 * LEN(city_name$(city))) \ 2, name_top(city) \ 2 + 7)
                     letter_color = 0
-                    IF city_port_type(k) >= PORT_RIVER THEN letter_color = 15
+                    IF city_port_type(city) >= PORT_RIVER THEN letter_color = 15
                 CASE ELSE
                     outline_color = 15
                     letter_color = 0
-                    IF city_port_type(k) >= PORT_RIVER THEN letter_color = 1
+                    IF city_port_type(city) >= PORT_RIVER THEN letter_color = 1
             END SELECT
             IF pass = 1 THEN
                 IF style = 3 THEN
-                    LINE ((name_left(k) - 2) / 2, (name_top(k) + 1) / 2)-((name_left(k) + 8 * LEN(city_name$(k)) + 1) / 2, (name_top(k) + 14) / 2), outline_color, BF
+                    LINE ((name_left(city) - 2) / 2, (name_top(city) + 1) / 2)-((name_left(city) + 8 * LEN(city_name$(city)) + 1) / 2, (name_top(city) + 14) / 2), outline_color, BF
                 ELSE
                     COLOR outline_color
                     FOR dy = -1 TO 1
                         FOR dx = -1 TO 1
                             IF dx <> 0 OR dy <> 0 THEN
-                                _PRINTSTRING (name_left(k) + dx, name_top(k) + dy), city_name$(k)
+                                _PRINTSTRING (name_left(city) + dx, name_top(city) + dy), city_name$(city)
                             END IF
                         NEXT dx
                     NEXT dy
                 END IF
             ELSE
                 COLOR letter_color
-                _PRINTSTRING (name_left(k), name_top(k)), city_name$(k)
+                _PRINTSTRING (name_left(city), name_top(city)), city_name$(city)
             END IF
-        NEXT k
+        NEXT city
     NEXT pass
     _PRINTMODE _FILLBACKGROUND
     _FONT screen_font
@@ -306,7 +306,7 @@ END FUNCTION
 ' name's halo. It reads map_base, the map before its cities (draw_map_area). The land's when there
 ' is no map_base.
 FUNCTION map_color_under (x1, y1, x2, y2)
-    DIM m AS _MEM
+    DIM image AS _MEM
     DIM x AS INTEGER
     DIM y AS INTEGER
     DIM land AS LONG
@@ -316,10 +316,10 @@ FUNCTION map_color_under (x1, y1, x2, y2)
     IF map_base >= -1 THEN
         EXIT FUNCTION
     END IF
-    m = _MEMIMAGE(map_base)
+    image = _MEMIMAGE(map_base)
     FOR y = _MAX(y1, 0) TO _MIN(y2, 479)
         FOR x = _MAX(x1, 0) TO _MIN(x2, 639)
-            pixel = _MEMGET(m, m.OFFSET + (2 * y) * 1280& + 2 * x, _UNSIGNED _BYTE)
+            pixel = _MEMGET(image, image.OFFSET + (2 * y) * 1280& + 2 * x, _UNSIGNED _BYTE)
             IF pixel = 1 THEN
                 sea = sea + 1
             ELSEIF pixel = 2 THEN
@@ -327,7 +327,7 @@ FUNCTION map_color_under (x1, y1, x2, y2)
             END IF
         NEXT x
     NEXT y
-    _MEMFREE m
+    _MEMFREE image
     IF sea > land THEN
         map_color_under = 1
     END IF
@@ -343,14 +343,14 @@ SUB draw_map_letter (strokes$, letter_color)
     DIM x!
     DIM y!
     DIM pen_color AS INTEGER
-    DIM k AS INTEGER
+    DIM corner AS INTEGER
     x! = POINT(2)
     y! = POINT(3)
     pen_color = POINT(x!, y!)
-    FOR k = 0 TO 3
-        PSET (x! + (k AND 1) * .5, y! + (k \ 2) * .5), pen_color
+    FOR corner = 0 TO 3
+        PSET (x! + (corner AND 1) * .5, y! + (corner \ 2) * .5), pen_color
         DRAW "C" + LTRIM$(STR$(letter_color)) + strokes$
-    NEXT k
+    NEXT corner
 END SUB
 
 ' Each side's fleet, at the city it lies off or at sea.
@@ -388,17 +388,17 @@ END SUB
 ' Marks cities where the side has an army in addition to the one recorded in city_army().
 SUB draw_stack_markers (side)
     DIM y AS INTEGER
-    DIM i AS INTEGER
+    DIM army AS INTEGER
     DIM city AS INTEGER
     DIM x AS INTEGER
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_exists(i) AND army_size(i) > 0 AND city_army(army_city(i)) <> i THEN
-            city = army_city(i)
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_exists(army) AND army_size(army) > 0 AND city_army(army_city(army)) <> army THEN
+            city = army_city(army)
             x = city_x(city) - 12
             y = city_y(city) - 12
             CIRCLE (x, y), 3, 14
         END IF
-    NEXT i
+    NEXT army
 END SUB
 
 ' Puts back a box of the bare map, as draw_map_area kept it before the cities and the marks
@@ -413,17 +413,17 @@ END SUB
 ' side is 0.
 SUB draw_commerce_box (side)
     DIM word$
-    DIM j AS INTEGER
+    DIM position AS INTEGER
     DIM letter AS INTEGER
     IF side > 0 THEN
         LINE (447, 291)-(525, 317), 4, BF
         LINE (447, 291)-(525, 317), 10, B
         word$ = "COMMERCE"
-        FOR j = 1 TO LEN(word$)
-            letter = ASC(MID$(UCASE$(word$), j, 1)) - 64
-            PSET (440 + 10 * j, 312), 0
+        FOR position = 1 TO LEN(word$)
+            letter = ASC(MID$(UCASE$(word$), position, 1)) - 64
+            PSET (440 + 10 * position, 312), 0
             CALL draw_map_letter(map_font$(letter), 0)
-        NEXT j
+        NEXT position
     ELSE
         LINE (447, 291)-(525, 335), 1, BF
     END IF
@@ -431,12 +431,12 @@ END SUB
 
 ' The flag of every army that holds a city.
 SUB draw_army_flags
-    DIM i AS INTEGER
-    FOR i = 1 TO MAX_ARMIES
-        IF army_exists(i) THEN
-            CALL draw_army_flag(i)
+    DIM army AS INTEGER
+    FOR army = 1 TO MAX_ARMIES
+        IF army_exists(army) THEN
+            CALL draw_army_flag(army)
         END IF
-    NEXT i
+    NEXT army
 END SUB
 
 ' The flag of the army that holds the city, if one does.
@@ -448,12 +448,12 @@ END SUB
 
 ' The dotted lines of the moves that the side's armies have been ordered to make.
 SUB draw_move_lines (side)
-    DIM i AS INTEGER
-    FOR i = side_first_army(side) TO side_last_army(side)
-        IF army_exists(i) AND army_has_move(i) THEN
-            CALL draw_map_marker(army_city(i), army_order(i), MARK_MOVE_LINE)
+    DIM army AS INTEGER
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_exists(army) AND army_has_move(army) THEN
+            CALL draw_map_marker(army_city(army), army_order(army), MARK_MOVE_LINE)
         END IF
-    NEXT i
+    NEXT army
 END SUB
 
 ' The month and year on the map, at row 24, column 51.
@@ -802,7 +802,7 @@ END SUB
 ' Draws what changes on the map over the bare map: the cities, their names, the trains, the flags,
 ' the marks, the fleets, the train's box and the month.
 SUB draw_map_marks
-    DIM k AS INTEGER
+    DIM side AS INTEGER
     CALL draw_cities
     PSET (493, 280), 1
     IF fleet_city(SIDE_UNION) = 30 OR fleet_city(SIDE_REBEL) = 30 THEN
@@ -817,16 +817,16 @@ SUB draw_map_marks
 
     ' A train with an army aboard, beside the city it left. The flag of an army still in the city
     ' goes over it, as when the train was sent (railroad_start).
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        IF train_army(k) > 0 THEN
-            CALL draw_train(k, DRAW_SHOW)
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF train_army(side) > 0 THEN
+            CALL draw_train(side, DRAW_SHOW)
         END IF
-    NEXT k
+    NEXT side
     CALL draw_army_flags
 
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        CALL draw_stack_markers(k)
-    NEXT k
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        CALL draw_stack_markers(side)
+    NEXT side
 
     IF opt_players <> PLAYERS_TWO THEN
         CALL draw_move_lines(SIDE_UNION)

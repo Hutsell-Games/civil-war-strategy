@@ -47,26 +47,26 @@ END FUNCTION
 ' The sea ports where the side can start a fleet, in the map's order: its own, without the
 ' port the other side's fleet lies off.
 SUB navy_list_shipyards (side, cities(), count)
-    DIM i AS INTEGER
+    DIM city AS INTEGER
     count = 0
-    FOR i = 1 TO MAX_CITIES
-        IF navy_is_shipyard(side, i) THEN
+    FOR city = 1 TO MAX_CITIES
+        IF navy_is_shipyard(side, city) THEN
             count = count + 1
-            cities(count) = i
+            cities(count) = city
         END IF
-    NEXT i
+    NEXT city
 END SUB
 
 ' The sea ports the side's fleet can sail to, in the map's order: all but the one it lies off.
 SUB navy_list_ports (side, cities(), count)
-    DIM i AS INTEGER
+    DIM city AS INTEGER
     count = 0
-    FOR i = 1 TO MAX_CITIES
-        IF city_port_type(i) > PORT_RIVER AND fleet_city(side) <> i THEN
+    FOR city = 1 TO MAX_CITIES
+        IF city_port_type(city) > PORT_RIVER AND fleet_city(side) <> city THEN
             count = count + 1
-            cities(count) = i
+            cities(count) = city
         END IF
-    NEXT i
+    NEXT city
 END SUB
 
 ' Whether the side can build a ship: it has the money for a wooden one and room in its fleet,
@@ -254,13 +254,13 @@ END SUB
 
 ' After a fleet has moved or fought: which side's fleet is at sea, raiding commerce.
 SUB navy_note_raiding_side
-    DIM k AS INTEGER
+    DIM side AS INTEGER
     raiding_side = SIDE_NONE
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        IF fleet_is_at_sea(k) THEN
-            raiding_side = k
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF fleet_is_at_sea(side) THEN
+            raiding_side = side
         END IF
-    NEXT k
+    NEXT side
 END SUB
 
 ' One round of the raid on commerce. raider is the side that raids, or 0 when none does. When
@@ -345,30 +345,30 @@ END SUB
 ' Without one the fleet cannot retreat (menu_navy_combat). The original retreated it to no
 ' port: the fleet kept its ships, was never drawn and counted as no fleet (G44).
 FUNCTION navy_has_retreat_port (side)
-    DIM i AS INTEGER
+    DIM city AS INTEGER
     navy_has_retreat_port = FALSE
-    FOR i = 1 TO MAX_CITIES
-        IF navy_is_retreat_port(side, i) THEN
+    FOR city = 1 TO MAX_CITIES
+        IF navy_is_retreat_port(side, city) THEN
             navy_has_retreat_port = TRUE
             EXIT FUNCTION
         END IF
-    NEXT i
+    NEXT city
 END FUNCTION
 
 ' Naval combat: the side's fleet retreats to one of its other sea ports. Each in turn becomes
 ' the target, and the search stops there with a chance of 7 in 10. port is 0 when there is none,
 ' and the fleet then stays where it is; navy_has_retreat_port is asked first.
 SUB navy_retreat (side, port)
-    DIM i AS INTEGER
+    DIM city AS INTEGER
     port = 0
-    FOR i = 1 TO MAX_CITIES
-        IF navy_is_retreat_port(side, i) THEN
-            port = i
+    FOR city = 1 TO MAX_CITIES
+        IF navy_is_retreat_port(side, city) THEN
+            port = city
             IF RND > .3 THEN
                 EXIT FOR
             END IF
         END IF
-    NEXT i
+    NEXT city
     IF port > 0 THEN
         fleet_city(side) = port
     END IF
