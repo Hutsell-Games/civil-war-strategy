@@ -171,7 +171,6 @@ FUNCTION ai_recruit_pick (side, cities(), count)
     DIM score AS INTEGER
     DIM choice AS INTEGER
     choice = 0
-    army = 0
     FOR entry = 1 TO count
         city = cities(entry)
         army = city_army(city)

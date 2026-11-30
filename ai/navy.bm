@@ -29,7 +29,6 @@ SUB ai_fleet_orders (side)
 
     '                     move ships & prohibit further action this turn
     IF NOT fleet_is_at_sea(side) THEN
-        'move ships & prohibit further action this turn
         IF city_owner(fleet_city(side)) = side OR city_owner(fleet_city(side)) = SIDE_NONE THEN
             CALL ai_navy_carry_out(side, NAVY_SAIL)
             EXIT SUB
@@ -41,12 +40,11 @@ SUB ai_fleet_orders (side)
         EXIT SUB
     END IF
 
-    IF city_owner(fleet_city(side)) <> side THEN
-        IF city_army(fleet_city(side)) = 0 OR RND > .3 THEN
-            CALL ai_navy_carry_out(side, NAVY_ATTACK) 'attack
-        ELSE
-            CALL ai_navy_carry_out(side, NAVY_SAIL) 'move
-        END IF
+    ' The fleet lies off an enemy city here.
+    IF city_army(fleet_city(side)) = 0 OR RND > .3 THEN
+        CALL ai_navy_carry_out(side, NAVY_ATTACK) 'attack
+    ELSE
+        CALL ai_navy_carry_out(side, NAVY_SAIL) 'move
     END IF
 END SUB
 

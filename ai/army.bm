@@ -101,18 +101,16 @@ SUB ai_evaluate_move (army, best_road)
     DIM occupant AS INTEGER
     DIM own_side AS INTEGER
     DIM enemy_side AS INTEGER
-    ' Each road's score; -1 for a road not scored. Entry 0, for no road, stays 0.
-    DIM road_score(MAX_ROADS) AS INTEGER
     enemy_side = current_side
     own_side = other_side(enemy_side)
     from_city = army_city(army)
     enemy_strength = city_nearby_enemy_strength(from_city)
     stay_weight = ai_stay_weight(enemy_strength)
     own_strength = ai_move_strength(army)
-    FOR road = 1 TO MAX_ROADS
-        road_score(road) = -1
-    NEXT road
 
+    ' The best road is the first with the highest score above 0. best_score stays 0 with no road.
+    best_score = 0
+    best_road = 0
     road_count = city_road_count(from_city)
     FOR road = 1 TO road_count
         to_city = city_road(from_city, road)
@@ -155,20 +153,12 @@ SUB ai_evaluate_move (army, best_road)
         END IF
         score = score + ai_beyond_score(army, occupant, to_city, enemy_side)
 
-        road_score(road) = score
-    NEXT road
-    best_score = 0
-    best_road = 0
-    FOR road = 1 TO road_count
-        IF road_score(road) < 0 THEN
-            _CONTINUE
-        END IF
-        IF road_score(road) > best_score THEN
-            best_score = road_score(road)
+        IF score > best_score THEN
+            best_score = score
             best_road = road
         END IF
     NEXT road
-    IF enemy_strength > army_size(army) AND road_score(best_road) < 50 THEN
+    IF enemy_strength > army_size(army) AND best_score < 50 THEN
         best_road = 0
     END IF
 END SUB

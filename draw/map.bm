@@ -95,8 +95,6 @@ SUB draw_map_marker (from_city, to_city, mark)
 
         CASE MARK_ROAD
             CALL line_styled(x + 12, y + 11, x1, y1, 0, &H1111&)
-
-        CASE ELSE
     END SELECT
 END SUB
 
@@ -420,7 +418,7 @@ SUB draw_commerce_box (side)
         LINE (447, 291)-(525, 317), 10, B
         word$ = "COMMERCE"
         FOR position = 1 TO LEN(word$)
-            letter = ASC(MID$(UCASE$(word$), position, 1)) - 64
+            letter = ASC(MID$(word$, position, 1)) - 64
             PSET (440 + 10 * position, 312), 0
             CALL draw_map_letter(map_font$(letter), 0)
         NEXT position

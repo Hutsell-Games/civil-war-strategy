@@ -37,8 +37,6 @@ SUB animate_army (army, picture_taken)
     from_city = army_city(army)
     to_city = army_order(army)
     army_city(army) = 0
-    step_x = .5 * (city_x(to_city) + city_x(from_city))
-    step_y = .5 * (city_y(to_city) + city_y(from_city))
 
     CALL city_update_occupier(from_city)
     CALL draw_city_flag(from_city)
@@ -139,7 +137,6 @@ SUB draw_flag_icon (x, y, side)
             LINE (x - 7, y + 4)-(x + 6, y - 5), 9
             LINE (x - 7, y - 5)-(x + 7, y + 5), 9
             LINE (x - 7, y + 5)-(x + 7, y - 5), 9
-        CASE ELSE
     END SELECT
 END SUB
 
@@ -195,6 +192,5 @@ SUB draw_large_flag (side, x_offset, top_y)
                 LOCATE 10, 70
                 PRINT "R E B E L"
             END IF
-        CASE ELSE
     END SELECT
 END SUB

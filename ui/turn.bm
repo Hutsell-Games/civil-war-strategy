@@ -115,8 +115,9 @@ SUB turn_move_army (moving_army)
     IF NOT army_has_move(moving_army) THEN
         EXIT SUB
     END IF
+    to_city = army_order(moving_army)
     CALL start_bottom_message
-    PRINT army_name$(moving_army); " is moving to "; city_name$(army_order(moving_army));
+    PRINT army_name$(moving_army); " is moving to "; city_name$(to_city);
 
     CALL turn_army_marches(moving_army, starved)
     IF starved THEN
@@ -126,16 +127,15 @@ SUB turn_move_army (moving_army)
     END IF
 
     CALL draw_army_flag(moving_army)
-    CALL draw_map_marker(army_city(moving_army), army_order(moving_army), MARK_ERASE_LINE)
+    CALL draw_map_marker(army_city(moving_army), to_city, MARK_ERASE_LINE)
 
     CALL animate_army(moving_army, ANIMATE_TAKE_PICTURE)
-    to_city = army_order(moving_army)
     IF city_army(to_city) > 0 THEN
         IF army_side(city_army(to_city)) = side THEN
             CALL start_bottom_message
             PRINT army_name$(moving_army); " and "; army_name$(city_army(to_city)); " meet in "; city_name$(to_city);
             CALL wait_seconds(opt_pause!)
-            CALL draw_map_marker(army_order(moving_army), 0, MARK_FLASH_FRAME)
+            CALL draw_map_marker(to_city, 0, MARK_FLASH_FRAME)
             CALL clear_bottom_line
         ELSE
             CALL turn_attack(moving_army, to_city, fought, took)
@@ -307,7 +307,6 @@ END SUB
 ' two-player game each player is asked for their own armies.
 SUB turn_enter_city (moving_army, to_city, fought)
     DIM side AS INTEGER
-    DIM city AS INTEGER
     DIM raze AS INTEGER
     side = army_side(moving_army)
     CALL draw_map_marker(army_city(moving_army), to_city, MARK_ERASE_ARMY)
@@ -315,24 +314,23 @@ SUB turn_enter_city (moving_army, to_city, fought)
     CALL draw_army_flag(moving_army)
 
     '                            City Capture
-    IF city_owner(army_city(moving_army)) <> side THEN
-        city = army_city(moving_army)
+    IF city_owner(to_city) <> side THEN
         raze = FALSE
-        IF city_fort(city) > 0 AND NOT fought THEN
+        IF city_fort(to_city) > 0 AND NOT fought THEN
             IF side_is_computers(side) THEN
-                raze = ai_razes_fort(city)
+                raze = ai_razes_fort(to_city)
             ELSE
                 CALL menu_raze_fort(raze)
             END IF
         END IF
         IF raze THEN
-            CALL turn_raze_fort(city)
-            CALL city_redraw_fort(city)
+            CALL turn_raze_fort(to_city)
+            CALL city_redraw_fort(to_city)
             CALL clear_bottom_line
-            PRINT army_name$(moving_army); " has destroyed the forts at "; city_name$(city);
+            PRINT army_name$(moving_army); " has destroyed the forts at "; city_name$(to_city);
             CALL wait_seconds(3)
         END IF
-        CALL city_capture(moving_army, city, side, fought)
+        CALL city_capture(moving_army, to_city, side, fought)
     END IF
     CALL turn_army_forages(moving_army)
 END SUB

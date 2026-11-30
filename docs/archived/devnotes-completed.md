@@ -5338,3 +5338,35 @@ computer (`tools\tuning\knobs.txt`). The game plays as before, so it is not a ru
 no recorded screen changes. `TestAiRailroadCityNeedsItsRoutes` (`tests\rules_test.bas`) checks
 that the computer's train goes to a city with one piece of track at 1 and not at 2. The player's
 side goes through menus, so no unit test reaches it. **Uncommitted** (2026-11-29).
+
+## Simplification review of 2026-11-30: completed items
+
+From `docs\simplify-review.md`, which keeps the open items. Group A, "Code that does nothing",
+was done on 2026-11-30. The game plays as before: 286 unit tests pass and all 44 scripts match
+their recorded screens. **Uncommitted** (2026-11-30).
+
+### A. Code that does nothing
+
+1. **`ai_evaluate_move` (`ai\army.bm`) lost `road_score()`.** A skipped road kept -1, but the
+   pick only took a score above `best_score`, which starts at 0. The last test read
+   `road_score(best_road)`, the same number as `best_score`. Now `best_score` and `best_road`
+   are kept in the scoring loop, and the array and two loops are gone. Each road's `RND` is
+   where it was.
+2. **`animate_army` (`draw\icons.bm`)** no longer sets `step_x` and `step_y` to a midpoint that
+   its loop overwrote before any use.
+3. **Menu settings that were assigned twice before the menu showed** (`ui\army.bm`):
+   `menu_col` and `menu_row` in `menu_army_select`, and `menu_highlight` in `menu_army_combine`
+   and `menu_army_relieve`. Also two assignments of a 0 that was already 0, after Esc in
+   `menu_army_select` and `menu_army_retreat`.
+4. **`ai_fleet_orders` (`ai\navy.bm`) ended with `IF city_owner(fleet_city(side)) <> side`**,
+   which could not fail: a fleet in its own port or off a neutral city had left by `EXIT SUB`.
+   The test is gone, with a comment that was written twice. The at-sea `ELSE` above it stays.
+   Item 19 of the smells review called it unreachable, but it is reached: `ai_navy_carry_out`
+   may turn Build into Raid (`ai_navy_first_action`), which puts the fleet to sea.
+5. **Locals that repeated a value.** `turn_enter_city` (`ui\turn.bm`) uses `to_city`, not a
+   `city` that was always the same. `turn_move_army` sets `to_city` at its top and uses it
+   throughout. `navy_bombard` (`commands\navy.bm`) sets `city` first and uses it throughout.
+6. **Small leftovers.** A last-line `EXIT SUB` in `navy_bombard`; `UCASE$` of the literal
+   `"COMMERCE"` in `draw_commerce_box`; an empty `CASE ELSE` in `draw_map_marker`,
+   `draw_flag_icon`, `draw_large_flag` and `menu_army_cancel`; `army = 0` in `ai_recruit_pick`;
+   and `clear_right_panel: EXIT SUB` in `menu_save_game`, now two lines with `CALL`.

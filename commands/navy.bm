@@ -35,12 +35,12 @@ SUB navy_bombard (side)
     DIM casualties AS INTEGER
     DIM damaged AS INTEGER
     DIM result AS INTEGER
+    city = fleet_city(side)
     CALL clear_bottom_line
     COLOR COLOR_LIGHT_RED
-    PRINT side_name$(side); " fleet bombards "; city_name$(fleet_city(side));
-    CALL draw_map_marker(fleet_city(side), 0, MARK_EXPLOSION)
+    PRINT side_name$(side); " fleet bombards "; city_name$(city);
+    CALL draw_map_marker(city, 0, MARK_EXPLOSION)
 
-    city = fleet_city(side)
     army = city_army(city)
     IF army <> 0 THEN
         CALL navy_bombard_army(side, army, casualties)
@@ -86,9 +86,8 @@ SUB navy_bombard (side)
             EXIT SUB
     END SELECT
     CALL clear_bottom_line
-    PRINT city_name$(fleet_city(side)); " is now  NEUTRAL";
+    PRINT city_name$(city); " is now  NEUTRAL";
     CALL draw_cities
-    EXIT SUB
 END SUB
 
 ' Sail and Raid: the fleet has no ship, or no port to sail from.

@@ -12,7 +12,6 @@ SUB menu_army_combine (side, found)
     DIM count AS INTEGER
     found = FALSE
     menu_color = COLOR_CYAN
-    menu_highlight = COLOR_CYAN
     menu_col = PANEL_COL
     menu_row = 2
     CALL army_list_combine_cities(side, cities(), count)
@@ -134,13 +133,10 @@ SUB menu_army_select (army, city, purpose)
     END IF
     menu_text$(0) = "From"
     CALL menu_bubble_sort(menu_item_count)
-    menu_col = PANEL_COL
-    menu_row = 5
     menu_highlight = COLOR_WHITE
     CALL menu_select(MENU_CITY_BOX, 1)
     CALL clear_right_panel
     IF menu_choice < 0 THEN
-        city = 0
         EXIT SUB
     END IF
     city = menu_value(menu_choice)
@@ -300,7 +296,6 @@ SUB menu_army_cancel (side)
             CALL army_set_order(army, ORDER_NONE)
             CALL sound_effect(2999, .5)
             CALL draw_stack_markers(side)
-        CASE ELSE
     END SELECT
     CALL clear_right_panel
 END SUB
@@ -316,7 +311,6 @@ SUB menu_army_relieve (side)
     DIM new_name$
     DIM slot AS INTEGER
     menu_color = COLOR_CYAN
-    menu_highlight = COLOR_CYAN
     menu_col = PANEL_COL
     menu_row = 2
     first_army = side_first_army(side)
@@ -405,7 +399,6 @@ SUB menu_army_retreat (defender, retreat_city)
     CALL menu_select(MENU_CITY_POINTER, 1)
     CALL clear_right_panel
     IF menu_choice < 0 OR menu_choice > menu_item_count THEN
-        retreat_city = 0
         EXIT SUB
     END IF
     retreat_city = menu_value(menu_choice)
