@@ -24,11 +24,11 @@ Questions 2 and 3 below remain open before steps 1 and 3. The structure reviews 
 ## Current decisions and working rules
 
 - **QB64Rust only.** The game no longer needs to build or run with QB64pe (user,
-  2026-11-30). It may use QB64Rust's language extensions, behind the per-file switch, once
-  they are built. Until the first one is used, `play.py compare` and `record` still work
-  with QB64pe; after that, both need a QB64Rust-only form.
-- **Refactors keep recorded screens identical.** Run `play.py check`, `play.py compare` and
-  the unit tests. Preserve the order of random draws and screen statements. A deliberate
+  2026-11-30). It uses QB64Rust's `ENUM`, turned on for every file in `qb64rust.toml`, since
+  2026-11-30. So `play.py` has no `compare` any more, and `record` runs the QB64Rust build
+  four times. The game needs a QB64Rust with `ENUM`.
+- **Refactors keep recorded screens identical.** Run `play.py check` and the unit tests.
+  Preserve the order of random draws and screen statements. A deliberate
   behavior or screen change is a separate commit; record only the scripts whose checkpoints
   differ and list them in the commit message.
 - **One reviewable step per commit.** Run the checks and hand over a commit message; the user
@@ -42,6 +42,9 @@ Questions 2 and 3 below remain open before steps 1 and 3. The structure reviews 
   Preserve existing IDs when moving entries between documents.
 - **Names and declarations.** Shared variables and parameters use snake_case, with the subject
   first (`army_size`, `city_owner`). Constants use uppercase group prefixes (`SIDE_UNION`).
+  An enum and its members are written in PascalCase, and the enum is named for the array or
+  variable that holds it: `event_effect()` holds an `EventEffect`, as `EventEffect.Cash`. Its
+  first member, value 0, is `None` when an entry can be empty.
   `OPTION _EXPLICIT` stays on. Rename locals when their procedure is reworked. A one-letter
   local that is only a count, a pixel offset or a radius may stay. One that holds an army, a
   city, a road, a side or another thing is named for it (user, 2026-11-29;

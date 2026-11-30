@@ -142,7 +142,7 @@ FUNCTION event_row_problem$ (row, instead_name$, then_name$)
     IF NOT event_before(row) AND event_favors(row) = SIDE_NONE THEN
         why$ = "has no favors line"
     END IF
-    IF event_effect(row) <> EFFECT_NONE AND event_favors(row) = SIDE_NONE AND event_for(row) = SIDE_NONE THEN
+    IF event_effect(row) <> EventEffect.None AND event_favors(row) = SIDE_NONE AND event_for(row) = SIDE_NONE THEN
         why$ = "has an effect but no side: it needs a favors or a for line"
     END IF
     IF event_favors(row) = SIDE_NONE THEN
@@ -176,7 +176,7 @@ FUNCTION event_tests_cities (first, count)
     DIM condition AS INTEGER
     event_tests_cities = FALSE
     FOR condition = first TO first + count - 1
-        IF condition_subject(condition) = SUBJECT_CITIES THEN
+        IF condition_subject(condition) = ConditionSubject.Cities THEN
             event_tests_cities = TRUE
         END IF
     NEXT condition
@@ -185,7 +185,7 @@ END FUNCTION
 ' Whether the event other, named by an "instead" or a "then" line of the event row, would be
 ' carried out for no side: row favors none, and other has an effect and no "for" line.
 FUNCTION event_lacks_side (row, other)
-    event_lacks_side = (event_favors(row) = SIDE_NONE AND event_effect(other) <> EFFECT_NONE AND event_for(other) = SIDE_NONE)
+    event_lacks_side = (event_favors(row) = SIDE_NONE AND event_effect(other) <> EventEffect.None AND event_for(other) = SIDE_NONE)
 END FUNCTION
 
 ' The checks of [events] once the whole file is read: "" when it has its banner and chance
@@ -209,10 +209,10 @@ SUB event_clear_row (row)
     event_listed(row) = TRUE
     event_done(row) = FALSE
     event_before(row) = FALSE
-    event_effect(row) = EFFECT_NONE
+    event_effect(row) = EventEffect.None
     event_amount!(row, 0) = 0
     event_amount!(row, 1) = 0
-    event_redraw(row) = REDRAW_NONE
+    event_redraw(row) = EventRedraw.None
     event_text_count(row) = 0
     event_outcome$(row) = ""
     FOR text_no = 0 TO MAX_EVENT_TEXTS
@@ -290,9 +290,9 @@ SUB event_read_line (row, key$, value$, instead_name$, then_name$, why$)
         CASE "redraw"
             SELECT CASE LCASE$(value$)
                 CASE "fleets"
-                    event_redraw(row) = REDRAW_FLEETS
+                    event_redraw(row) = EventRedraw.Fleets
                 CASE "map"
-                    event_redraw(row) = REDRAW_MAP
+                    event_redraw(row) = EventRedraw.Map
                 CASE ELSE
                     why$ = "redraw needs fleets or map"
             END SELECT
@@ -329,8 +329,8 @@ SUB event_read_conditions (list$, why$)
             why$ = "too many conditions"
         ELSEIF item$ = "once" THEN
             condition_count = condition_count + 1
-            condition_subject(condition_count) = SUBJECT_ONCE
-            condition_relation(condition_count) = 0
+            condition_subject(condition_count) = ConditionSubject.Once
+            condition_relation(condition_count) = ConditionRelation.None
             condition_value!(condition_count) = 0
         ELSEIF first_space = last_space THEN
             why$ = "cannot read the condition: " + item$
@@ -341,29 +341,29 @@ SUB event_read_conditions (list$, why$)
             condition_value!(condition_count) = VAL(MID$(item$, last_space + 1))
             SELECT CASE LEFT$(item$, first_space - 1)
                 CASE "roll"
-                    condition_subject(condition_count) = SUBJECT_ROLL
+                    condition_subject(condition_count) = ConditionSubject.Roll
                 CASE "year"
-                    condition_subject(condition_count) = SUBJECT_YEAR
+                    condition_subject(condition_count) = ConditionSubject.Year
                 CASE "month"
-                    condition_subject(condition_count) = SUBJECT_MONTH
+                    condition_subject(condition_count) = ConditionSubject.Month
                 CASE "cities"
-                    condition_subject(condition_count) = SUBJECT_CITIES
+                    condition_subject(condition_count) = ConditionSubject.Cities
                 CASE "realism"
-                    condition_subject(condition_count) = SUBJECT_REALISM
+                    condition_subject(condition_count) = ConditionSubject.Realism
                 CASE ELSE
                     why$ = "cannot read the condition: " + item$
             END SELECT
             SELECT CASE text_trim$(MID$(item$, first_space + 1, last_space - first_space - 1))
                 CASE "is"
-                    condition_relation(condition_count) = RELATION_IS
+                    condition_relation(condition_count) = ConditionRelation.Is
                 CASE "above"
-                    condition_relation(condition_count) = RELATION_ABOVE
+                    condition_relation(condition_count) = ConditionRelation.Above
                 CASE "below"
-                    condition_relation(condition_count) = RELATION_BELOW
+                    condition_relation(condition_count) = ConditionRelation.Below
                 CASE "at least"
-                    condition_relation(condition_count) = RELATION_AT_LEAST
+                    condition_relation(condition_count) = ConditionRelation.AtLeast
                 CASE "at most"
-                    condition_relation(condition_count) = RELATION_AT_MOST
+                    condition_relation(condition_count) = ConditionRelation.AtMost
                 CASE ELSE
                     why$ = "cannot read the condition: " + item$
             END SELECT
@@ -400,28 +400,28 @@ SUB event_read_effect (row, value$, why$)
     most = 1
     SELECT CASE rest$
         CASE "points"
-            event_effect(row) = EFFECT_POINTS
+            event_effect(row) = EventEffect.Points
             most = 2
         CASE "enemy points times"
-            event_effect(row) = EFFECT_ENEMY_POINTS_TIMES
+            event_effect(row) = EventEffect.EnemyPointsTimes
         CASE "cash"
-            event_effect(row) = EFFECT_CASH
+            event_effect(row) = EventEffect.Cash
         CASE "ships"
-            event_effect(row) = EFFECT_SHIPS
+            event_effect(row) = EventEffect.Ships
         CASE "ships to port"
-            event_effect(row) = EFFECT_SHIPS_TO_PORT
+            event_effect(row) = EventEffect.ShipsToPort
         CASE "reinforce"
-            event_effect(row) = EFFECT_REINFORCE
+            event_effect(row) = EventEffect.Reinforce
         CASE "armies grow"
-            event_effect(row) = EFFECT_ARMIES_GROW
+            event_effect(row) = EventEffect.ArmiesGrow
             least = 2
             most = 2
         CASE "enemy armies times"
-            event_effect(row) = EFFECT_ENEMY_ARMIES_TIMES
+            event_effect(row) = EventEffect.EnemyArmiesTimes
         CASE "experience"
-            event_effect(row) = EFFECT_EXPERIENCE
+            event_effect(row) = EventEffect.Experience
         CASE "city neutral"
-            event_effect(row) = EFFECT_CITY_NEUTRAL
+            event_effect(row) = EventEffect.CityNeutral
             least = 0
             most = 0
         CASE ELSE
@@ -474,14 +474,14 @@ SUB event_read_chance (value$, why$)
             END IF
         END IF
         IF text_is_number(name$) THEN
-            chance_kind(chance_count) = CHANCE_NUMBER
+            chance_kind(chance_count) = ChanceKind.Number
             chance_value#(chance_count) = VAL(name$)
         ELSEIF name$ = "weight" THEN
-            chance_kind(chance_count) = CHANCE_WEIGHT
+            chance_kind(chance_count) = ChanceKind.Weight
         ELSEIF (name$ = "year" OR name$ = "difficulty") AND text_is_number(number$) <> 0 THEN
-            chance_kind(chance_count) = CHANCE_YEAR
+            chance_kind(chance_count) = ChanceKind.Year
             IF name$ = "difficulty" THEN
-                chance_kind(chance_count) = CHANCE_DIFFICULTY
+                chance_kind(chance_count) = ChanceKind.Difficulty
             END IF
             chance_value#(chance_count) = VAL(number$)
         ELSE

@@ -2,16 +2,16 @@
 """Plays the game from keys files and compares its screens (tests/README.md).
 
     python tests/play.py check   [script ...]   the QB64Rust build against the recorded screens
-    python tests/play.py compare [script ...]   the QB64pe and QB64Rust builds against each other
-    python tests/play.py record  [script ...]   both builds, twice each; writes <script>.screen
+    python tests/play.py record  [script ...]   the QB64Rust build, four runs; writes <script>.screen
     python tests/play.py coverage [--unit-tests] [script ...]
                                                 a coverage build; the lines the scripts and the unit tests reach
     python tests/play.py explore <keys file>    one run, a PNG of every state, stops at the next wait
     python tests/play.py seeds <script> <first> <last> [--timeout s]
                                                 the seeds of the range that play the script to its end
 
-check, explore and seeds take --compiler: rust (the default), pe, or wasm, QB64Rust's build for
+check, explore and seeds take --compiler: rust (the default) or wasm, QB64Rust's build for
 the browser, played as a page in headless Chrome (tests/README.md, "The wasm build, in a browser").
+QB64pe cannot build the game, which uses QB64Rust's ENUM (qb64rust.toml).
 
 A script is tests/scripts/<name>.keys, a keys file of QB64Rust's screen-state check
 (QB64Rust/tools/screen/README.md). Its recorded screens are tests/scripts/<name>.screen. A script
@@ -103,11 +103,10 @@ CFG_FIELDS = {
     "bold": "3",        # the computer's aggression, 0 to 5
 }
 
-COMPILERS = ("pe", "rust")
 # QB64Rust's build for the browser (--target wasm): a page, run in headless Chrome by QB64Rust's
-# tools/wasm/browser.mjs. It is judged by the same recorded screens; record and compare leave it out.
+# tools/wasm/browser.mjs. It is judged by the same recorded screens; record leaves it out.
 WASM = "wasm"
-BUILDS = (*COMPILERS, WASM)
+BUILDS = ("rust", WASM)
 DEFAULT_TIMEOUT = 300
 # The programs a script can play: the source each is built from. The build keeps the name of
 # the DOS program, cws.exe.
@@ -130,16 +129,15 @@ class Tools:
 
 
 def find_tools(args: argparse.Namespace) -> Tools:
-    """Finds the compilers and QB64Rust's screen tools. QB64Rust's repo is beside this one unless
-    --qb64rust-repo or CWS_QB64RUST_REPO says otherwise; QB64pe is beside QB64Rust's repo, and so
-    is the Emscripten SDK of the wasm build (emsdk), unless QB64RUST_EMSDK_ROOT names it."""
+    """Finds the compiler and QB64Rust's screen tools. QB64Rust's repo is beside this one unless
+    --qb64rust-repo or CWS_QB64RUST_REPO says otherwise; the Emscripten SDK of the wasm build
+    (emsdk) is beside QB64Rust's repo unless QB64RUST_EMSDK_ROOT names it."""
     repo = Path(args.qb64rust_repo or os.environ.get("CWS_QB64RUST_REPO") or GAME.parent / "QB64Rust")
     exe = ".exe" if os.name == "nt" else ""
     rust = os.environ.get("QB64RUST") or repo / "target" / "release" / f"qb64rust{exe}"
-    pe = os.environ.get("QB64PE") or repo.parent / "QB64pe" / f"qb64pe{exe}"
     tools = Tools(
         qb64rust_repo=repo,
-        exes={"rust": Path(rust), "pe": Path(pe), WASM: Path(rust)},
+        exes={"rust": Path(rust), WASM: Path(rust)},
         screen_state=repo / "tools" / "screen" / "screen_state.cpp",
         press_any_key=repo / "tools" / "legacy_tests" / "press_any_key.py",
         state_to_png=repo / "tools" / "screen" / "state_to_png.py",
@@ -789,43 +787,12 @@ def cmd_check(args: argparse.Namespace, tools: Tools) -> int:
     return 1 if failed else 0
 
 
-def cmd_compare(args: argparse.Namespace, tools: Tools) -> int:
-    scripts = find_scripts(args.scripts)
-    exes = build_all(tools, COMPILERS, scripts)
-    work = [lambda s=s, c=c: run_script(tools, exes[c, s.program], s, c) for s in scripts for c in COMPILERS]
-    runs = parallel(args.jobs, work)
-    failed = 0
-    for pe, rust in zip(runs[0::2], runs[1::2]):
-        name = pe.script.name
-        problems = [f"{r.compiler}: {p}" for r in (pe, rust) if (p := run_problem(r))]
-        a, b = entries(pe.state), entries(rust.state)
-        index = first_difference(a, b)
-        if index is None and not problems:
-            note = ""
-            if pe.script.recorded.is_file():
-                rec = first_difference(a, entries(pe.script.recorded.read_bytes()))
-                note = "; same as recorded" if rec is None else "; NOT the recorded screens"
-                failed += rec is not None
-            print(f"{'ok  ' if 'NOT' not in note else 'FAIL'}  {name}: both builds show the same {len(a)} checkpoints{note}")
-            continue
-        failed += 1
-        if index is None:
-            print(f"FAIL  {name}: {'; '.join(problems)}")
-            continue
-        marks = checkpoints(pe.script.keys.read_text())
-        print(f"FAIL  {name}: the builds differ at {describe(index, marks, pe.script.keys)}"
-              + (f"; {'; '.join(problems)}" if problems else ""))
-        print(f"    qb64pe:   {short(a[index] if index < len(a) else None)}")
-        print(f"    qb64rust: {short(b[index] if index < len(b) else None)}")
-    print(f"{len(scripts) - failed} passed, {failed} failed")
-    return 1 if failed else 0
-
-
 def cmd_record(args: argparse.Namespace, tools: Tools) -> int:
     scripts = find_scripts(args.scripts)
-    exes = build_all(tools, COMPILERS, scripts)
-    work = [lambda s=s, c=c, t=t: run_script(tools, exes[c, s.program], s, c, tag=t)
-            for s in scripts for c in COMPILERS for t in ("1", "2")]
+    exes = build_all(tools, ("rust",), scripts)
+    # Four runs of the one build, to find a script whose screens change from run to run.
+    work = [lambda s=s, t=t: run_script(tools, exes["rust", s.program], s, "rust", tag=t)
+            for s in scripts for t in ("1", "2", "3", "4")]
     runs = parallel(args.jobs, work)
     failed = 0
     for i, script in enumerate(scripts):
@@ -1097,9 +1064,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("check", help="the QB64Rust build against the recorded screens")
     p.add_argument("--compiler", choices=BUILDS, default="rust")
     p.add_argument("scripts", nargs="*")
-    p = sub.add_parser("compare", help="the two builds against each other")
-    p.add_argument("scripts", nargs="*")
-    p = sub.add_parser("record", help="both builds, twice each; writes the recorded screens")
+    p = sub.add_parser("record", help="the QB64Rust build, four runs; writes the recorded screens")
     p.add_argument("scripts", nargs="*")
     p = sub.add_parser("coverage", help="the lines of the game the scripts and the unit tests reach")
     p.add_argument("--unit-tests", action="store_true",
@@ -1129,7 +1094,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout = Tee(sys.stdout, log)
         try:
             tools = find_tools(args)
-            command = {"check": cmd_check, "compare": cmd_compare, "record": cmd_record, "coverage": cmd_coverage,
+            command = {"check": cmd_check, "record": cmd_record, "coverage": cmd_coverage,
                        "explore": cmd_explore, "seeds": cmd_seeds}
             return command[args.command](args, tools)
         except SetupError as e:

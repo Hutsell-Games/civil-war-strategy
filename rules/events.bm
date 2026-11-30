@@ -110,14 +110,16 @@ FUNCTION event_chance! (weight)
     product# = 1
     FOR factor = 1 TO chance_count
         SELECT CASE chance_kind(factor)
-            CASE CHANCE_NUMBER
+            CASE ChanceKind.Number
                 product# = product# * chance_value#(factor)
-            CASE CHANCE_WEIGHT
+            CASE ChanceKind.Weight
                 product# = product# * weight
-            CASE CHANCE_YEAR
+            CASE ChanceKind.Year
                 product# = product# * (turn_year - chance_value#(factor))
-            CASE CHANCE_DIFFICULTY
+            CASE ChanceKind.Difficulty
                 product# = product# * (opt_difficulty - chance_value#(factor))
+            CASE ChanceKind.None
+                ' A factor that could not be read: load_events reported it.
         END SELECT
     NEXT factor
     chance! = product# + chance_plus#
@@ -137,31 +139,35 @@ FUNCTION event_conditions_hold (first, count, row, good_side)
     event_conditions_hold = TRUE
     FOR condition = first TO first + count - 1
         SELECT CASE condition_subject(condition)
-            CASE SUBJECT_ROLL
+            CASE ConditionSubject.Roll
                 amount! = script_rnd!
-            CASE SUBJECT_YEAR
+            CASE ConditionSubject.Year
                 amount! = turn_year
-            CASE SUBJECT_MONTH
+            CASE ConditionSubject.Month
                 amount! = turn_month
-            CASE SUBJECT_CITIES
+            CASE ConditionSubject.Cities
                 amount! = side_city_count(good_side)
-            CASE SUBJECT_REALISM
+            CASE ConditionSubject.Realism
                 amount! = opt_realism
+            CASE ConditionSubject.Once, ConditionSubject.None
+                ' Once is decided below, and compares no amount.
         END SELECT
         met = FALSE
         SELECT CASE condition_relation(condition)
-            CASE RELATION_IS
+            CASE ConditionRelation.Is
                 met = (amount! = condition_value!(condition))
-            CASE RELATION_ABOVE
+            CASE ConditionRelation.Above
                 met = (amount! > condition_value!(condition))
-            CASE RELATION_BELOW
+            CASE ConditionRelation.Below
                 met = (amount! < condition_value!(condition))
-            CASE RELATION_AT_LEAST
+            CASE ConditionRelation.AtLeast
                 met = (amount! >= condition_value!(condition))
-            CASE RELATION_AT_MOST
+            CASE ConditionRelation.AtMost
                 met = (amount! <= condition_value!(condition))
+            CASE ConditionRelation.None
+                ' A once condition, decided below.
         END SELECT
-        IF condition_subject(condition) = SUBJECT_ONCE THEN
+        IF condition_subject(condition) = ConditionSubject.Once THEN
             met = NOT event_done(row)
         END IF
         IF NOT met THEN
@@ -179,7 +185,7 @@ FUNCTION event_possible (row, good_side)
     DIM army AS INTEGER
     event_possible = TRUE
     SELECT CASE event_effect(row)
-        CASE EFFECT_REINFORCE
+        CASE EventEffect.Reinforce
             event_possible = FALSE
             IF side_capital(good_side) > 0 THEN
                 IF city_army(side_capital(good_side)) > 0 THEN
@@ -191,15 +197,17 @@ FUNCTION event_possible (row, good_side)
                     END IF
                 NEXT army
             END IF
-        CASE EFFECT_SHIPS
+        CASE EventEffect.Ships
             IF NOT fleet_exists(good_side) OR fleet_size(good_side) >= MAX_FLEET_SHIPS THEN
                 event_possible = FALSE
             END IF
-        CASE EFFECT_SHIPS_TO_PORT
+        CASE EventEffect.ShipsToPort
             CALL event_delivery_port(good_side, port, found)
             IF NOT found OR fleet_size(good_side) >= MAX_FLEET_SHIPS THEN
                 event_possible = FALSE
             END IF
+        CASE ELSE
+            ' Every other effect can always be carried out.
     END SELECT
 END FUNCTION
 
@@ -240,15 +248,15 @@ SUB event_apply (row, good_side, weight)
     amount! = event_amount!(row, 0)
     second! = event_amount!(row, 1)
     SELECT CASE event_effect(row)
-        CASE EFFECT_POINTS
+        CASE EventEffect.Points
             side_victory_points(good_side) = side_victory_points(good_side) + amount!
             side_victory_points(bad_side) = side_victory_points(bad_side) + second!
-        CASE EFFECT_ENEMY_POINTS_TIMES
+        CASE EventEffect.EnemyPointsTimes
             side_victory_points(bad_side) = amount! * side_victory_points(bad_side)
-        CASE EFFECT_CASH
+        CASE EventEffect.Cash
             side_cash(good_side) = side_cash(good_side) + amount! * weight
-        CASE EFFECT_SHIPS, EFFECT_SHIPS_TO_PORT
-            IF event_effect(row) = EFFECT_SHIPS_TO_PORT THEN
+        CASE EventEffect.Ships, EventEffect.ShipsToPort
+            IF event_effect(row) = EventEffect.ShipsToPort THEN
                 CALL event_delivery_port(good_side, port, found)
             END IF
             fleet_size(good_side) = fleet_size(good_side) + amount! * weight
@@ -259,11 +267,11 @@ SUB event_apply (row, good_side, weight)
             fleet_ships$(good_side) = fleet_ships$(good_side) + STRING$(new_ships, SHIP_WOODEN$)
             ' A fleet that was raiding is in port now, and raids no more. The original left
             ' raiding_side set, so the raid went on from port until a fleet moved (G52).
-            IF event_effect(row) = EFFECT_SHIPS_TO_PORT THEN
+            IF event_effect(row) = EventEffect.ShipsToPort THEN
                 fleet_city(good_side) = port
                 CALL navy_note_raiding_side
             END IF
-        CASE EFFECT_REINFORCE
+        CASE EventEffect.Reinforce
             ' The troops join the army in the side's capital, or else form a new army there under
             ' the next commander. With neither, or with no capital, they are lost (event_army
             ' is 0); event_possible skips the event then. The original added them to army 0,
@@ -278,25 +286,27 @@ SUB event_apply (row, good_side, weight)
                 army_experience(event_army) = MAX_EXPERIENCE
                 army_supply(event_army) = MAX_SUPPLY
             END IF
-        CASE EFFECT_ARMIES_GROW
+        CASE EventEffect.ArmiesGrow
             first = side_first_army(good_side)
             FOR army = first TO first + 4
                 IF army_size(army) > 0 AND script_rnd! > .5 THEN
                     army_size(army) = army_size(army) * amount! + second! * weight
                 END IF
             NEXT army
-        CASE EFFECT_ENEMY_ARMIES_TIMES
+        CASE EventEffect.EnemyArmiesTimes
             FOR army = side_first_army(bad_side) TO side_last_army(bad_side)
                 army_size(army) = amount! * army_size(army)
             NEXT army
-        CASE EFFECT_EXPERIENCE
+        CASE EventEffect.Experience
             FOR army = side_first_army(good_side) TO side_last_army(good_side)
                 IF army_experience(army) + amount! <= MAX_EXPERIENCE THEN
                     army_experience(army) = army_experience(army) + amount!
                 END IF
             NEXT army
-        CASE EFFECT_CITY_NEUTRAL
+        CASE EventEffect.CityNeutral
             CALL event_riot_city(bad_side, event_city)
+        CASE EventEffect.None
+            ' An event without an effect line only shows its texts.
     END SELECT
 END SUB
 

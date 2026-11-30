@@ -30,7 +30,7 @@ SUB special_events
     CALL clear_bottom_line
     COLOR COLOR_YELLOW
     PRINT event_banner$;
-    IF event_effect(event) = EFFECT_CITY_NEUTRAL THEN
+    IF event_effect(event) = EventEffect.CityNeutral THEN
         CALL event_show_city(event, variant)
         CALL event_show_then(event, raid_before)
         EXIT SUB
@@ -75,11 +75,11 @@ END SUB
 ' then the map or the fleets drawn again when the event or its "then" event asks for it.
 ' raid_before is raiding_side before the event.
 SUB event_show_then (event, raid_before)
-    DIM redraw AS INTEGER
+    DIM redraw AS EventRedraw
     redraw = event_redraw(event)
     IF event_then(event) <> 0 THEN
         CALL scribe_message(event_message$(event_text$(event_then(event), 0)), SHOW_BOX)
-        ' REDRAW_MAP is the largest: the map holds the fleets.
+        ' EventRedraw.Map is the largest: the map holds the fleets.
         IF event_redraw(event_then(event)) > redraw THEN
             redraw = event_redraw(event_then(event))
         END IF
@@ -87,13 +87,15 @@ SUB event_show_then (event, raid_before)
     ' An event that brought a raiding fleet into port (G52) draws the whole map again, so that
     ' the COMMERCE banner and the fleet at sea go. Drawing the fleets alone would leave them.
     IF raiding_side <> raid_before THEN
-        redraw = REDRAW_MAP
+        redraw = EventRedraw.Map
     END IF
     SELECT CASE redraw
-        CASE REDRAW_FLEETS
+        CASE EventRedraw.Fleets
             CALL draw_fleets
-        CASE REDRAW_MAP
+        CASE EventRedraw.Map
             CALL draw_map
+        CASE EventRedraw.None
+            ' Nothing is drawn again.
     END SELECT
 END SUB
 

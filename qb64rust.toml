@@ -13,3 +13,9 @@ one-statement-per-line = true
 # copy is missing or older than the repo's.
 [build]
 copy = ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios", "docs/CWSDOC.TXT"]
+
+# QB64Rust's language extensions that the game uses, in every source file and in tests/rules_test.bas
+# (QB64Rust's docs\MANUAL.md, "The settings file"). ENUM is a checked type: cws.bi declares the
+# enums. QB64pe cannot build a program that uses them.
+[extensions]
+enum = true

@@ -15,14 +15,13 @@ adapted from the Civil War Battleset port (`Hutsell-Games/civil-war-battleset`, 
 
 ## Running them
 
-From the repo's folder, with QB64Rust's repo beside it (`..\QB64Rust`, built in release) and QB64pe beside
-that (`..\QB64pe\qb64pe.exe`):
+From the repo's folder, with QB64Rust's repo beside it (`..\QB64Rust`, built in release). QB64pe cannot
+build the game, since it uses QB64Rust's `ENUM` (`qb64rust.toml`):
 
 ```
 python tests\play.py check                       # every script with the QB64Rust build, against the recorded screens
 python tests\play.py check union-manassas        # one script
-python tests\play.py compare                     # the QB64pe and QB64Rust builds against each other
-python tests\play.py record [script ...]         # both builds, twice each; writes scripts\<name>.screen
+python tests\play.py record [script ...]         # the QB64Rust build, four runs; writes scripts\<name>.screen
 python tests\play.py coverage                    # the lines and the SUBs the scripts and unit tests reach
 python tests\play.py explore <keys file>         # one run, a PNG of every screen; for writing a script
 python tests\play.py seeds rebel 1 12            # the seeds from 1 to 12 that play a script to its end (below)
@@ -70,7 +69,7 @@ the script again (`record <name>`) and say so in the commit message.
 
 ### Running on Linux
 
-Use Linux builds of the compilers, with `QB64RUST`, `QB64PE` and `CWS_QB64RUST_REPO` pointing to
+Use a Linux build of the compiler, with `QB64RUST` and `CWS_QB64RUST_REPO` pointing to
 their locations when they differ from the defaults. Keep the shipped data filenames' case.
 For a headless run, use a virtual X display and run one game at a time:
 
@@ -107,7 +106,7 @@ python tests\autoplay.py compare native.json wasm.json        # "games that ende
 - The page starts with the files of the run's folder. What the game writes stays in the page, except the
   script's `#! files` and autoplay's `autoplay.txt`, which the launcher writes back. The page's file
   system tells letter case apart, as Linux does.
-- `record` and `compare` leave the wasm build out: the recorded screens come from the two native builds.
+- `record` leaves the wasm build out: the recorded screens come from the native build.
 - A page whose program crashes does not end. The run waits for the script's timeout, and so does the
   second run that `check` makes for the PNG.
 - All 44 scripts take about 11 minutes with four jobs, without the waits below.

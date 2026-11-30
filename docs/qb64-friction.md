@@ -32,7 +32,9 @@ Reviewed on 2026-11-28 from QB64Rust's side. Its records are in QB64Rust's
   where a `VICTORY_*` one belongs. Constants with a scope alone would not. QB64Rust
   built it on 2026-11-30 (OpenSpec change `extensions-switch-enum`, not yet in a
   release): a file turns it on with `$EXTENSIONS:ENUM`, and QB64pe then rejects
-  that file. `BYVAL`
+  that file. The game turned it on for every file on 2026-11-30 (`qb64rust.toml`). The
+  five kinds of the events table's entries are enums now, in `cws.bi`; its
+  `SELECT CASE` blocks must name every member or have a `CASE ELSE`. `BYVAL`
   for BASIC procedures comes second; it would replace calls such as
   `menu_army_recruit((current_side))`. After them come defaults on `TYPE` fields
   and fields by name, which would replace most of `make_knobs.py`'s output. The

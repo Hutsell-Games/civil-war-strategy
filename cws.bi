@@ -133,40 +133,57 @@ CONST MAX_EVENTS = 40
 CONST MAX_EVENT_TEXTS = 4
 CONST MAX_EVENT_CONDITIONS = 120
 CONST MAX_CHANCE_FACTORS = 6
+' The kinds of the events table's entries, as enums (ENUM, qb64rust.toml). An enum is named for
+' the array that holds it, and None is the value of an entry not yet read.
 ' chance_kind(): a factor of the month's chance of an event (event_chance!, rules/events.bm).
-CONST CHANCE_NUMBER = 1
-CONST CHANCE_WEIGHT = 2
-CONST CHANCE_YEAR = 3
-CONST CHANCE_DIFFICULTY = 4
+ENUM ChanceKind
+    None
+    Number
+    Weight
+    Year
+    Difficulty
+END ENUM
 ' event_effect(): what an event does (event_apply, rules/events.bm).
-CONST EFFECT_NONE = 0
-CONST EFFECT_POINTS = 1
-CONST EFFECT_ENEMY_POINTS_TIMES = 2
-CONST EFFECT_CASH = 3
-CONST EFFECT_SHIPS = 4
-CONST EFFECT_SHIPS_TO_PORT = 5
-CONST EFFECT_REINFORCE = 6
-CONST EFFECT_ARMIES_GROW = 7
-CONST EFFECT_ENEMY_ARMIES_TIMES = 8
-CONST EFFECT_EXPERIENCE = 9
-CONST EFFECT_CITY_NEUTRAL = 10
+ENUM EventEffect
+    None
+    Points
+    EnemyPointsTimes
+    Cash
+    Ships
+    ShipsToPort
+    Reinforce
+    ArmiesGrow
+    EnemyArmiesTimes
+    Experience
+    CityNeutral
+END ENUM
 ' condition_subject(): what a condition of an event tests.
-CONST SUBJECT_ROLL = 1
-CONST SUBJECT_YEAR = 2
-CONST SUBJECT_MONTH = 3
-CONST SUBJECT_CITIES = 4
-CONST SUBJECT_ONCE = 5
-CONST SUBJECT_REALISM = 6
-' condition_relation(): how the subject is compared with condition_value!().
-CONST RELATION_IS = 1
-CONST RELATION_ABOVE = 2
-CONST RELATION_BELOW = 3
-CONST RELATION_AT_LEAST = 4
-CONST RELATION_AT_MOST = 5
-' event_redraw(): what is drawn again after an event's message.
-CONST REDRAW_NONE = 0
-CONST REDRAW_FLEETS = 1
-CONST REDRAW_MAP = 2
+ENUM ConditionSubject
+    None
+    Roll
+    Year
+    Month
+    Cities
+    Once
+    Realism
+END ENUM
+' condition_relation(): how the subject is compared with condition_value!(). A "once" condition
+' has none.
+ENUM ConditionRelation
+    None
+    Is
+    Above
+    Below
+    AtLeast
+    AtMost
+END ENUM
+' event_redraw(): what is drawn again after an event's message. Map is the largest: the map
+' holds the fleets.
+ENUM EventRedraw
+    None
+    Fleets
+    Map
+END ENUM
 ' Settings: opt_graphics, opt_sound, opt_realism, opt_history, opt_players.
 CONST GRAPHICS_OFF = 0
 CONST GRAPHICS_BASIC = 1
@@ -326,16 +343,16 @@ DIM SHARED vary_start_open
 DIM SHARED event_count, event_banner$, event_file_error$
 DIM SHARED event_name$(MAX_EVENTS), event_favors(MAX_EVENTS), event_listed(MAX_EVENTS), event_done(MAX_EVENTS)
 DIM SHARED event_before(MAX_EVENTS), event_for(MAX_EVENTS)
-DIM SHARED event_effect(MAX_EVENTS), event_amount!(MAX_EVENTS, 1), event_redraw(MAX_EVENTS)
+DIM SHARED event_effect(MAX_EVENTS) AS EventEffect, event_amount!(MAX_EVENTS, 1), event_redraw(MAX_EVENTS) AS EventRedraw
 DIM SHARED event_text$(MAX_EVENTS, MAX_EVENT_TEXTS), event_text_count(MAX_EVENTS), event_outcome$(MAX_EVENTS)
 DIM SHARED event_instead(MAX_EVENTS), event_then(MAX_EVENTS)
 ' An event's conditions are two runs of the condition arrays: those of its "if" line and
 ' those of its "instead" line.
 DIM SHARED event_if_first(MAX_EVENTS), event_if_count(MAX_EVENTS), event_instead_first(MAX_EVENTS), event_instead_count(MAX_EVENTS)
-DIM SHARED condition_count, condition_subject(MAX_EVENT_CONDITIONS), condition_relation(MAX_EVENT_CONDITIONS), condition_value!(MAX_EVENT_CONDITIONS)
+DIM SHARED condition_count, condition_subject(MAX_EVENT_CONDITIONS) AS ConditionSubject, condition_relation(MAX_EVENT_CONDITIONS) AS ConditionRelation, condition_value!(MAX_EVENT_CONDITIONS)
 ' The month's chance of an event: the product of its factors, then chance_plus#, then at most
 ' chance_most# when chance_has_most is TRUE (the chance line of EVENTS.DAT).
-DIM SHARED chance_count, chance_kind(MAX_CHANCE_FACTORS), chance_value#(MAX_CHANCE_FACTORS), chance_plus#, chance_most#, chance_has_most
+DIM SHARED chance_count, chance_kind(MAX_CHANCE_FACTORS) AS ChanceKind, chance_value#(MAX_CHANCE_FACTORS), chance_plus#, chance_most#, chance_has_most
 ' Set by event_roll for the texts of the event: the city of a riot and the army that was
 ' reinforced. They fill {city} and {army}.
 DIM SHARED event_city, event_army

@@ -1693,7 +1693,7 @@ SUB TestLoadEventsReadsTheTable
     AssertEqualInt 18, event_count, "an announcement, nine events for the South and eight for the Union"
     AssertEqualStr "SPECIAL EVENT...", event_banner$, "the banner"
     AssertEqualInt 4, chance_count, "the chance has four factors"
-    AssertEqualInt CHANCE_YEAR, chance_kind(2), "the second: the years"
+    AssertEqualStr ENUMNAME$(ChanceKind.Year), ENUMNAME$(chance_kind(2)), "the second: the years"
     AssertEqualInt 1860, chance_value#(2), "since 1860"
     AssertEqualInt TRUE, chance_has_most, "the chance has a cap"
     row = event_find("ironclads")
@@ -1702,14 +1702,14 @@ SUB TestLoadEventsReadsTheTable
     row = event_find("riots")
     AssertEqualInt SIDE_REBEL, event_favors(row), "the side by its name"
     AssertEqualInt FALSE, event_before(row), "an event of the roll"
-    AssertEqualInt EFFECT_CITY_NEUTRAL, event_effect(row), "an effect without a number"
+    AssertEqualStr ENUMNAME$(EventEffect.CityNeutral), ENUMNAME$(event_effect(row)), "an effect without a number"
     AssertEqualStr " Riots have broken out in {city}", event_text$(row, 0), "quotes keep the space at the start"
     AssertEqualStr "{city} is now NEUTRAL !", event_outcome$(row), "the outcome"
     row = event_find("mercenaries")
     AssertEqualInt 2, event_text_count(row), "two texts"
     AssertEqualInt 2, event_if_count(row), "two conditions"
-    AssertEqualInt SUBJECT_CITIES, condition_subject(event_if_first(row) + 1), "the second: the cities"
-    AssertEqualInt RELATION_AT_LEAST, condition_relation(event_if_first(row) + 1), "at least"
+    AssertEqualStr ENUMNAME$(ConditionSubject.Cities), ENUMNAME$(condition_subject(event_if_first(row) + 1)), "the second: the cities"
+    AssertEqualStr ENUMNAME$(ConditionRelation.AtLeast), ENUMNAME$(condition_relation(event_if_first(row) + 1)), "at least"
     AssertEqualInt 30, condition_value!(event_if_first(row) + 1), "30"
     row = event_find("uprising")
     AssertEqualInt event_find("furloughs"), event_instead(row), "instead names an event further down"
@@ -1718,7 +1718,7 @@ SUB TestLoadEventsReadsTheTable
     row = event_find("emancipation")
     AssertEqualInt 100, event_amount!(row, 0), "the effect's first number"
     AssertEqualInt -100, event_amount!(row, 1), "and its second"
-    AssertEqualInt REDRAW_MAP, event_redraw(row), "the map is drawn again"
+    AssertEqualStr ENUMNAME$(EventRedraw.Map), ENUMNAME$(event_redraw(row)), "the map is drawn again"
     AssertEqualInt event_find("stanton"), event_then(event_find("rifles")), "then names an event"
 END SUB
 
@@ -1729,10 +1729,10 @@ SUB TestEventIroncladsMatchTheRule
     row = event_find("ironclads")
     first = event_if_first(row)
     AssertEqualInt 3, event_if_count(row), "the Realism setting, the year and the month"
-    AssertEqualInt SUBJECT_YEAR, condition_subject(first + 1), "the year"
+    AssertEqualStr ENUMNAME$(ConditionSubject.Year), ENUMNAME$(condition_subject(first + 1)), "the year"
     AssertEqualInt IRONCLAD_YEAR, condition_value!(first + 1), "is IRONCLAD_YEAR"
-    AssertEqualInt SUBJECT_MONTH, condition_subject(first + 2), "the month"
-    AssertEqualInt RELATION_BELOW, condition_relation(first + 2), "below"
+    AssertEqualStr ENUMNAME$(ConditionSubject.Month), ENUMNAME$(condition_subject(first + 2)), "the month"
+    AssertEqualStr ENUMNAME$(ConditionRelation.Below), ENUMNAME$(condition_relation(first + 2)), "below"
     AssertEqualInt IRONCLAD_MONTH, condition_value!(first + 2), "IRONCLAD_MONTH"
 END SUB
 
@@ -1877,7 +1877,7 @@ SUB TestLoadEventsTakesTabsInsideAValue
     AssertEqualInt 1860, chance_value#(2), "a tab inside the brackets"
     AssertEqualInt TRUE, chance_has_most, "the cap after a comma and a tab"
     AssertEqualInt 2, event_if_count(1), "the two conditions"
-    AssertEqualInt SUBJECT_CITIES, condition_subject(event_if_first(1) + 1), "the condition after a comma and a tab"
+    AssertEqualStr ENUMNAME$(ConditionSubject.Cities), ENUMNAME$(condition_subject(event_if_first(1) + 1)), "the condition after a comma and a tab"
     AssertEqualInt 2, event_instead(1), "the event named instead, snow, with a tab after it"
 END SUB
 
@@ -1939,7 +1939,7 @@ END SUB
 ' The last check that fails is the one given; the names are looked up.
 SUB TestEventRowProblemGivesTheLast
     event_count = 2: event_name$(2) = "snow": event_text_count(2) = 1
-    event_before(1) = FALSE: event_favors(1) = SIDE_NONE: event_for(1) = SIDE_NONE: event_effect(1) = EFFECT_NONE
+    event_before(1) = FALSE: event_favors(1) = SIDE_NONE: event_for(1) = SIDE_NONE: event_effect(1) = EventEffect.None
     AssertEqualStr "has no favors line", event_row_problem$(1, "", ""), "no favors"
     AssertEqualStr "names an event that is not there: hail", event_row_problem$(1, "hail", ""), "the name wins"
     event_favors(1) = SIDE_UNION
