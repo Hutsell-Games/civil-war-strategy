@@ -87,7 +87,7 @@ DO
                 IF side_cash(current_side) < cost_recruit OR turn_recruit_count = RECRUIT_CLOSED THEN
                     CALL turn_close_recruiting
                 ELSE
-                    CALL menu_army_recruit((current_side))
+                    CALL menu_army_recruit(current_side)
                     main_menu_start = MAIN_MOVES
                 END IF
             CASE MAIN_MOVES
@@ -95,7 +95,7 @@ DO
                 main_menu_start = MAIN_MOVES
             CASE MAIN_SHIPS
                 IF NOT turn_navy_done THEN
-                    CALL menu_navy_commands((current_side))
+                    CALL menu_navy_commands(current_side)
                 END IF
                 main_menu_start = MAIN_RAILROAD
             CASE MAIN_RAILROAD

@@ -102,7 +102,6 @@ FUNCTION ai_railroad_city (side, spare_army)
     DIM from_city AS INTEGER
     DIM enemy_strength AS INTEGER
     DIM to_city AS INTEGER
-    DIM candidate_city AS INTEGER
     DIM enemy_side AS INTEGER
     enemy_side = current_side
     from_city = army_city(spare_army)
@@ -118,8 +117,7 @@ FUNCTION ai_railroad_city (side, spare_army)
         IF city_army(city) > 0 THEN
             _CONTINUE
         END IF
-        candidate_city = city
-        routes = railroad_route_count(side, candidate_city)
+        routes = railroad_route_count(side, city)
         IF routes < ai_rail_destination_routes THEN
             _CONTINUE
         END IF

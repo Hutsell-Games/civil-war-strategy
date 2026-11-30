@@ -255,8 +255,8 @@ SUB menu_army_cancel (side)
     DIM city AS INTEGER
     DIM candidate AS INTEGER
     DIM army AS INTEGER
-    first_army = side_first_army((side))
-    last_army = side_last_army((side))
+    first_army = side_first_army(side)
+    last_army = side_last_army(side)
     CALL clear_right_panel
     menu_item_count = 0
     FOR listed_army = first_army TO last_army
@@ -415,18 +415,14 @@ END SUB
 ' picked gets supplies. picked is that army, or 0 when the player gave up. The Commands menu
 ' calls it only when side_can_supply, so the menu has at least one army.
 SUB menu_supply (picked)
-    DIM first_army AS INTEGER
-    DIM last_army AS INTEGER
     DIM army AS INTEGER
     picked = 0
-    first_army = side_first_army((current_side))
-    last_army = side_last_army((current_side))
     menu_text$(0) = "Supply"
     menu_col = PANEL_COL
     menu_row = 5
     menu_color = COLOR_MAGENTA
     menu_item_count = 0
-    FOR army = first_army TO last_army
+    FOR army = side_first_army(current_side) TO side_last_army(current_side)
         IF NOT army_exists(army) OR army_supply(army) > 1 THEN
             _CONTINUE
         END IF

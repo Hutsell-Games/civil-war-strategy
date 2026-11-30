@@ -103,18 +103,14 @@ END SUB
 
 '                               Army Report
 SUB report_armies (side)
-    DIM last_army AS INTEGER
     DIM army AS INTEGER
     DIM ship AS INTEGER
-    DIM first_army AS INTEGER
     DIM side_color AS INTEGER
     DIM total_points AS INTEGER
     DIM percent AS INTEGER
     DIM total_troops AS INTEGER
     DIM ironclads AS INTEGER
     DIM row AS INTEGER
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
     CLS
     LOCATE 1, 1
     side_color = side_bright_color(side)
@@ -146,7 +142,7 @@ SUB report_armies (side)
     COLOR COLOR_LIGHT_CYAN
     PRINT " #      Name             Size  Location   Ldr Exp Suply Move To"
     total_troops = 0
-    FOR army = first_army TO last_army
+    FOR army = side_first_army(side) TO side_last_army(side)
         COLOR side_color
         IF NOT army_exists(army) THEN
             _CONTINUE
@@ -254,19 +250,15 @@ END SUB
 
 '                               Intelligence
 SUB report_intelligence
-    DIM last_army AS INTEGER
     DIM army AS INTEGER
     DIM box_width AS INTEGER
     DIM j AS INTEGER
-    DIM first_army AS INTEGER
     DIM side_color AS INTEGER
     DIM x AS INTEGER
     DIM y AS INTEGER
     side_color = side_color_of(current_side)
     CALL draw_map
-    first_army = side_first_army(current_side)
-    last_army = side_last_army(current_side)
-    FOR army = first_army TO last_army
+    FOR army = side_first_army(current_side) TO side_last_army(current_side)
         ' An army on the train has no city to show. The original placed it by city 0, off
         ' the screen, which stopped the game (U17).
         IF army_exists(army) THEN

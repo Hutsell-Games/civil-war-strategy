@@ -153,7 +153,7 @@ SUB navy_land_army (side, army_slot)
     DIM city AS INTEGER
     CALL navy_remove_ship(side)
     city = fleet_city(side)
-    CALL army_new((side), army_slot, city)
+    CALL army_new(side, army_slot, city)
     CALL city_capture(army_slot, city, side, FALSE)
     CALL navy_landed(side, army_slot)
 END SUB

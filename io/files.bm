@@ -148,10 +148,8 @@ END SUB
 ' Then it reads the settings of cws.cfg. problem$ is "" when the game was loaded; otherwise it says why not,
 ' and nothing was changed. The menu of saved games is menu_load_game (ui/files.bm).
 SUB load_game (slot, problem$)
-    DIM last_army AS INTEGER
     DIM leader AS INTEGER
     DIM side AS INTEGER
-    DIM first_army AS INTEGER
     DIM config_side AS INTEGER
     DIM army AS INTEGER
     DIM city AS INTEGER
@@ -227,9 +225,7 @@ SUB load_game (slot, problem$)
                 leader_name$(army) = ""
             ELSE
                 side = army_side(army)
-                first_army = side_first_army(side)
-                last_army = side_last_army(side)
-                FOR leader = first_army TO last_army
+                FOR leader = side_first_army(side) TO side_last_army(side)
                     IF army_name$(army) = leader_name$(leader) THEN
                         leader_name$(leader) = ""
                         EXIT FOR
@@ -312,7 +308,6 @@ SUB save_game (slot)
     DIM city AS INTEGER
     DIM side AS INTEGER
     DIM event AS INTEGER
-    DIM config_side AS INTEGER
     DIM done_count AS INTEGER
     DIM file_num AS INTEGER
     file_num = FREEFILE
@@ -349,8 +344,7 @@ SUB save_game (slot)
     WRITE #file_num, side_battles_won(SIDE_UNION), side_battles_won(SIDE_REBEL), side_casualties&(SIDE_UNION), side_casualties&(SIDE_REBEL)
     CLOSE #file_num
 
-    config_side = current_side
-    CALL config_write(config_side)
+    CALL config_write(current_side)
 END SUB
 
 ' Notes whether a saved game is on the disk, so that the Files menu shows Load, or "-" when

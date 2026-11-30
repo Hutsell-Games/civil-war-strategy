@@ -3,12 +3,8 @@
 
 ' The computer supplies each of its armies that has none.
 SUB ai_resupply (side)
-    DIM first_army AS INTEGER
-    DIM last_army AS INTEGER
     DIM army AS INTEGER
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
-    FOR army = first_army TO last_army
+    FOR army = side_first_army(side) TO side_last_army(side)
         IF army_exists(army) AND army_supply(army) < 1 THEN
             CALL army_resupply(army)
         END IF
@@ -60,18 +56,14 @@ END FUNCTION
 ' The computer's choice of a city to fortify: one of its armies' cities whose enemy near it
 ' outnumbers the army. 0 when it fortifies none.
 FUNCTION ai_fortify_pick (side)
-    DIM first_army AS INTEGER
-    DIM last_army AS INTEGER
     DIM army AS INTEGER
     DIM candidate_city AS INTEGER
     DIM enemy_strength AS INTEGER
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
     ai_fortify_pick = 0
     IF 1 + RND < opt_ai_aggression + ai_strength_ratio! THEN
         EXIT FUNCTION
     END IF
-    FOR army = first_army TO last_army
+    FOR army = side_first_army(side) TO side_last_army(side)
         candidate_city = army_city(army)
         IF candidate_city = 0 OR army_has_acted(city_army(candidate_city)) OR army_has_acted(army) THEN
             _CONTINUE

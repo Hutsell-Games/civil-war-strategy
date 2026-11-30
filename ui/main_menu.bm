@@ -104,7 +104,7 @@ END SUB
 
 ' Inform: the reports, then the lines of the armies' moves drawn again on the map.
 SUB menu_main_inform
-    CALL menu_report((current_side))
+    CALL menu_report(current_side)
     CALL draw_move_lines(current_side)
 END SUB
 

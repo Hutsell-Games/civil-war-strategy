@@ -263,7 +263,7 @@ END SUB
 ' none. The original asked for one again without end.
 SUB ai_navy_invade (side)
     DIM army_slot AS INTEGER
-    CALL army_get_commander((side), army_slot)
+    CALL army_get_commander(side, army_slot)
     IF army_slot = 0 THEN
         EXIT SUB
     END IF

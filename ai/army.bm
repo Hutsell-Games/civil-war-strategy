@@ -6,13 +6,9 @@
 ' The computer gives each of its armies a move order, or leaves it where it is. text_color is
 ' the color of its messages.
 SUB ai_army_orders (side, text_color)
-    DIM first_army AS INTEGER
-    DIM last_army AS INTEGER
     DIM army AS INTEGER
     DIM ordered AS INTEGER
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
-    FOR army = first_army TO last_army
+    FOR army = side_first_army(side) TO side_last_army(side)
         CALL ai_army_order(side, army, ordered)
         IF ordered THEN
             CALL draw_ai_plan(army, text_color)
@@ -80,12 +76,8 @@ END SUB
 
 ' The computer drills each army that has no order and can still improve.
 SUB ai_drill (side)
-    DIM first_army AS INTEGER
-    DIM last_army AS INTEGER
     DIM army AS INTEGER
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
-    FOR army = first_army TO last_army
+    FOR army = side_first_army(side) TO side_last_army(side)
         IF army_order(army) = ORDER_NONE AND army_can_drill(army) THEN
             CALL army_drill(army)
             CALL draw_ai_drill(army)

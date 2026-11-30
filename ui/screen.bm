@@ -403,7 +403,7 @@ SUB draw_top_bar
     COLOR COLOR_YELLOW
     PRINT month_name$(turn_month); ","; turn_year; "  "
 
-    CALL draw_large_flag((current_side), 0, 0)
+    CALL draw_large_flag(current_side, 0, 0)
     COLOR COLOR_RED
     IF opt_alt_colors > 0 THEN
         COLOR COLOR_GRAY
