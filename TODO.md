@@ -38,6 +38,19 @@ game plays changes the recorded screens.
   still the month's event. The player sees only the banner, and the events after it in the list are not
   tried. The original did the same (`GOSUB riot: EXIT SUB`). A riot with an `if = once` line would also be
   used up. A fix changes which numbers are drawn, so every script would need `record` again.
+- **A riot can turn a moved capital neutral.** `event_riot_city` (`rules\events.bm`) picks a city the side
+  took from the other side, with no army in it. A capital moved there by the Capital command qualifies.
+  The city turns neutral, but `side_capital` still names it: the side keeps the capital's income, and the
+  map still draws the star there. A bombardment spares a capital (`navy_blast`); a riot does not. The
+  original did the same (`riot:`, `CWSTRAT2.BAS:483`). Found in the code review of 2026-11-29.
+- **An attack on an army of no troops reads the last battle's result.** `turn_attack` (`ui\turn.bm`)
+  fights only a defender with troops (as `CWSTRAT.BAS:2436` did), but then reads `winner` and `loser`
+  anyway: 0 on the first defender, so army 0, Join's scratch slot, takes part, and the attacker may
+  withdraw. The shipped knobs never make such an army. Detach can (`army_detach`, `rules\army.bm`) with
+  `min_detach_size` at 1 or a small `detach_share`: the new army's share of troops rounds to 0 when it is
+  below a half (an army of 1 at the default .3).
+  The cheapest fix is where it starts: Detach refuses a split that leaves either army no troops. Found
+  in the code review of 2026-11-29.
 
 ## Improvements
 

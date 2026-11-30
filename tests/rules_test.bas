@@ -2275,6 +2275,11 @@ SUB TestEventReelection
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("reelection"), event, "November 1864"
     AssertEqualInt 100, side_victory_points(2), "the Rebels lose half their points"
+    ' The alternate map's months are even: its turn is December (G69).
+    turn_month = 12: event_done(event_find("reelection")) = FALSE
+    script_dice$ = "0,.9,.5,0"
+    CALL event_roll(event, variant, who)
+    AssertEqualInt event_find("reelection"), event, "December 1864, on the alternate map"
 END SUB
 
 SUB TestEventDeserters
@@ -2346,6 +2351,21 @@ SUB TestVictoryTimeNear
     AssertEqualInt TRUE, victory_time_near, "January 1865, the limit March 1865"
     turn_month = 3
     AssertEqualInt FALSE, victory_time_near, "March: the time is up, not near"
+    turn_year = 1866: turn_month = 1
+    AssertEqualInt FALSE, victory_time_near, "January 1866 is past the limit, not before it"
+END SUB
+
+SUB TestVictoryTimeUpInALaterYear
+    victory_rule(VICTORY_YEAR) = 1865: victory_rule(VICTORY_MONTH) = 12
+    turn_year = 1865: turn_month = 11
+    CALL victory_rule_met(SIDE_UNION, 100, 60, j)
+    AssertEqualInt 0, j, "November 1865, the limit December 1865: not yet"
+    turn_year = 1866: turn_month = 1
+    CALL victory_rule_met(SIDE_UNION, 100, 60, j)
+    AssertEqualInt VICTORY_YEAR, j, "January 1866 is past a December limit (G70)"
+    victory_rule(VICTORY_YEAR) = -1865
+    CALL victory_rule_met(SIDE_UNION, 100, 60, j)
+    AssertEqualInt 0, j, "the time limit turned off"
 END SUB
 
 SUB TestVictoryNearRules
@@ -2466,6 +2486,13 @@ SUB TestTurnAdvanceMonth
     AssertEqualInt 1862, turn_year, "of the next year"
     CALL turn_advance_month
     AssertEqualInt 3, turn_month, "then March"
+END SUB
+
+SUB TestTurnAdvanceMonthFromDecember
+    turn_month = 12: turn_year = 1861
+    CALL turn_advance_month
+    AssertEqualInt 2, turn_month, "December to February: two months, as every turn (G69)"
+    AssertEqualInt 1862, turn_year, "of the next year"
 END SUB
 
 SUB TestTurnArmySupplyInWinter

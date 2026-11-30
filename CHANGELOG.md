@@ -110,6 +110,11 @@ source rather than extending version 1.61.
   table stays in its columns and the name is saved as shown.
 - A missing Hall of Fame file gives an empty Hall of Fame instead of an error at the
   end of the game.
+- On the alternate map, December is followed by February, two months as in every
+  turn. Before, it was followed by January, and the months were odd from then on.
+  The events of January and November come in February and December there.
+- The time limit is met by any month past it, also in a later year. Before, a limit
+  in December was never met.
 
 ### New Game and Load
 
@@ -145,6 +150,8 @@ source rather than extending version 1.61.
   changes.
 - A saved game keeps the knobs it was saved with, and the history file names those
   that differ from the defaults.
+- Turning Realism off names the troops the knobs give a new army and an addition.
+  Before, it always said 7000 and 4500.
 
 ### Events
 
@@ -338,7 +345,7 @@ November 6–14, 2026.
 ### Documentation and distribution
 
 - The original external title picture, burning-capital picture and Lincoln
-  picture are preserved as images in `docs`; their DOS viewers no longer run
+  picture are preserved as images in `docs/archived`; their DOS viewers no longer run
   during play. The game's internal title screen remains.
 - F1 help is replaced by the readable quick reference, [CWSDOC.TXT](docs/CWSDOC.TXT),
   and [full manual](docs/CWS.DOC). The Ctrl+B boss screen/screensaver is removed.

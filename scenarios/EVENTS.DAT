@@ -74,14 +74,15 @@ text = SPECIAL DEVELOPMENT : IRONCLAD ships now available
 
 ; ---------------------------------------------------------------- good for the South
 
+; A month test takes in both maps' months: the standard map's are odd and the alternate map's even.
 [bonus 1864]
 favors = Rebel
-if = year is 1864, month is 1
+if = year is 1864, month below 3
 effect = points 50
 
 [bonus 1865]
 favors = Rebel
-if = year is 1865, month is 1
+if = year is 1865, month below 3
 effect = points 100
 
 [riots]
@@ -154,7 +155,7 @@ redraw = map
 
 [reelection]
 favors = Union
-if = year is 1864, month is 11
+if = year is 1864, month above 10
 effect = enemy points times .5
 text = Lincoln has been reelected
 

@@ -59,11 +59,12 @@ FUNCTION winter_stops_move (side, city)
     winter_stops_move = turn_month <= winter_months AND opt_winter_campaigns = 0 AND city_owner(city) <> side
 END FUNCTION
 
-' Two months pass.
+' Two months pass: December goes to February. The original went to January from November and
+' from December alike, so a game that starts in an even month lost a month each December (G69).
 SUB turn_advance_month
     turn_month = turn_month + MONTHS_PER_TURN
     IF turn_month > MONTHS_PER_YEAR THEN
-        turn_month = 1
+        turn_month = turn_month - MONTHS_PER_YEAR
         turn_year = turn_year + 1
     END IF
 END SUB

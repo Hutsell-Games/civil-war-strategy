@@ -291,12 +291,13 @@ SUB menu_option_january
     PRINT "January Campaigns : "; setting$;
 END SUB
 
-' Realism: recruits by the city's size, or a fixed number.
+' Realism: recruits by the city's size, or a fixed number: the knobs new_army_size and
+' reinforce_size, which the message names. Before 2026-11-29 it named their defaults always.
 SUB menu_option_realism
     CALL option_toggle_realism
     CALL start_bottom_message
     IF opt_realism = REALISM_OFF THEN
-        PRINT "Recruiting FIXED :  7000 for NEW Armies   4500 for Additions";
+        PRINT "Recruiting FIXED :  "; troops_text$(new_army_size); " for NEW Armies   "; troops_text$(reinforce_size); " for Additions";
     ELSE
         PRINT "REALISM ON: Recruiting based on CITY SIZE";
     END IF

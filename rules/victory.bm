@@ -30,10 +30,22 @@ SUB victory_toggle_rule (rule)
     victory_rule(rule) = -victory_rule(rule)
 END SUB
 
-' TRUE when the time limit's year has come and its month is still ahead.
+' A date as a count of months, so that two dates compare as one number.
+FUNCTION victory_date_months& (year, month)
+    victory_date_months& = CLNG(year) * MONTHS_PER_YEAR + month
+END FUNCTION
+
+' Whether the time limit's date has come: the game's date is that month of that year or later.
+' The original asked for the year and the month each, so a later year's earlier month did not
+' count, and a limit in December was never met while the months were odd (G70).
+FUNCTION victory_time_up
+    victory_time_up = victory_date_months&(turn_year, turn_month) >= victory_date_months&(victory_rule(VICTORY_YEAR), victory_rule(VICTORY_MONTH))
+END FUNCTION
+
+' TRUE when the time limit's year has come and its date is still ahead.
 FUNCTION victory_time_near
     victory_time_near = FALSE
-    IF victory_rule(VICTORY_YEAR) > 0 AND turn_year >= victory_rule(VICTORY_YEAR) AND turn_month < victory_rule(VICTORY_MONTH) THEN
+    IF victory_rule(VICTORY_YEAR) > 0 AND turn_year >= victory_rule(VICTORY_YEAR) AND NOT victory_time_up THEN
         victory_time_near = TRUE
     END IF
 END FUNCTION
@@ -49,7 +61,7 @@ SUB victory_rule_met (side, union_troops, rebel_troops, rule)
         EXIT SUB
     END IF
 
-    IF turn_year >= victory_rule(VICTORY_YEAR) AND turn_month >= victory_rule(VICTORY_MONTH) AND victory_rule(VICTORY_YEAR) > 0 THEN
+    IF victory_rule(VICTORY_YEAR) > 0 AND victory_time_up THEN
         rule = VICTORY_YEAR
         EXIT SUB
     END IF

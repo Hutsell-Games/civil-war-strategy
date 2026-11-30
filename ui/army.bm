@@ -90,7 +90,7 @@ SUB menu_army_move
     END IF
     IF winter_stops_move(current_side, menu_value(menu_choice)) THEN
         CALL start_bottom_message
-        PRINT "No campaigns in January";
+        PRINT "No campaigns in winter";
         CALL wait_seconds(PAUSE_LONG)
         CALL clear_bottom_line
         EXIT SUB
