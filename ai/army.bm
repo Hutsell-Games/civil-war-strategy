@@ -232,12 +232,7 @@ FUNCTION ai_attack_score (army, occupant, to_city, score_before)
     ' A fort multiplies the defender: 1 with none, 2 with a fort of 1, 3 with a fort of 2. The
     ' original gave a fort of 2 the factor of none (docs/rule-changes.md, G25).
     fort_factor = 1 + city_fort(to_city)
-
-    IF army_size(occupant) > 0 THEN
-        odds! = army_size(army) / (fort_factor * army_size(occupant))
-    ELSE
-        odds! = 5
-    END IF
+    odds! = ai_odds!(army, occupant, fort_factor)
 
     IF army_size(army) < small_army_size THEN
         score = score - ai_small_army_penalty
@@ -277,6 +272,16 @@ FUNCTION ai_attack_score (army, occupant, to_city, score_before)
     ai_attack_score = score
 END FUNCTION
 
+' The odds of army against the enemy's army occupant: army's size over the occupant's times
+' fort_factor (1 for no fort), or 5 when the occupant has no troops.
+FUNCTION ai_odds! (army, occupant, fort_factor)
+    IF army_size(occupant) > 0 THEN
+        ai_odds! = army_size(army) / (fort_factor * army_size(occupant))
+    ELSE
+        ai_odds! = 5
+    END IF
+END FUNCTION
+
 ' What the cities one road beyond to_city add to its score: their worth and forts when the
 ' enemy or no side holds them, and 2 less for each of the enemy's when the army is smaller than
 ' the one in to_city (occupant), and ai_capital_road_bonus for the enemy's capital. The original
@@ -297,11 +302,7 @@ FUNCTION ai_beyond_score (army, occupant, to_city, enemy_side)
             ' The next line sets odds! again at once, but its RND keeps the random numbers in
             ' step with the original game. Taking it out would change every recorded script.
             odds! = 5 - 4 * RND
-            IF army_size(occupant) > 0 THEN
-                odds! = army_size(army) / army_size(occupant)
-            ELSE
-                odds! = 5
-            END IF
+            odds! = ai_odds!(army, occupant, 1)
             IF odds! < 1 THEN
                 bonus = bonus - 2
             END IF

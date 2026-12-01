@@ -45,9 +45,7 @@ SUB special_events
 
     ' The tune of the side the event is good for: the side whose events were tried. It stays
     ' so when a "for" line gives the effect to the other side.
-    IF opt_sound = SOUND_MUSIC THEN
-        CALL play_side_tune(other_side(event_side))
-    END IF
+    CALL play_side_tune(other_side(event_side))
     IF event_side = SIDE_UNION THEN
         CALL wait_key("S")
     ELSE

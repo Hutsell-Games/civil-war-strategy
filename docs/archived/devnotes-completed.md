@@ -5543,3 +5543,40 @@ Done on 2026-12-01, in the same change as item 9.
   with its own `IF`, beside `side_points_not_below_zero`.
 - **What was done.** It calls `side_points_not_below_zero`. The points are INTEGER, so "below
   1" and "below 0" are the same test.
+
+### 11. The computer's odds are worked out twice (priority: now)
+
+Done on 2026-12-01. 293 unit tests pass, and all 44 scripts match their recorded screens.
+
+- **What was wrong.** `ai_attack_score` and `ai_beyond_score` (`ai\army.bm`) each computed "the
+  army's size over the occupant's, or 5 when the occupant has none". The first also multiplied
+  the occupant by the fort.
+- **What was done.** `ai_odds!(army, occupant, fort_factor)` holds it. `ai_attack_score` passes
+  its fort factor, and `ai_beyond_score` passes 1. The `RND` that `ai_beyond_score` draws just
+  before stays where it was. `fort_factor` is INTEGER under `DEFINT`, so the product is the same.
+- **Tests.** `TestAiOdds` in `tests\rules_test.bas`.
+
+### 15. The drill message is written twice (priority: now)
+
+Done on 2026-12-01. 293 unit tests pass, and all 44 scripts match their recorded screens.
+
+- **What was wrong.** "has drilled to reach experience level" was printed by both
+  `draw_ai_drill` (`ui\ai.bm`) and `menu_army_drill` (`ui\army.bm`). A change of its wording
+  would have reached only one.
+- **What was done.** `army_say_drilled(army)` (`commands\army.bm`) clears the bottom line and
+  prints the message, and both call it. It keeps the `PRINT` with `;`, so the screen is the
+  same. The computer's drill still shows it only above the fast speed.
+
+### 16. Checks that the called SUB makes again (priority: now)
+
+Done on 2026-12-01, in the same change as item 15.
+
+- **What was wrong.** `play_side_tune` (`game\tunes.bm`) asked its callers to check that music
+  was on, and both did: `city_capture` (`commands\city.bm`) and `special_events`
+  (`ui\events.bm`). `end_game` (`ui\victory.bm`) tested `opt_history` before two
+  `scribe_message` calls, which test it again.
+- **What was done.** `play_side_tune` plays through `play_music`, which makes the check, and
+  the callers' tests are gone. `end_game` calls `scribe_message` without the test.
+- **`>=` and `=`.** `city_capture` tested `opt_sound >= SOUND_MUSIC`, and `play_music` tests
+  `=`. They agree: `config_read` keeps `opt_sound` between 0 and 2, and the Noise menu sets it
+  from its three rows.

@@ -100,6 +100,13 @@ SUB army_resupply (army)
     CALL wait_seconds(opt_pause!)
 END SUB
 
+' Says on the bottom line that an army drilled, and its new experience. The player's Drill
+' and the computer's drill both show it.
+SUB army_say_drilled (army)
+    CALL clear_bottom_line
+    PRINT army_name$(army); " has drilled to reach experience level "; army_experience(army);
+END SUB
+
 ' Raises troops in a city for 100: a new army under the next commander, or more troops for the
 ' army already there. raised is FALSE when a new army was needed and no commander is left, or when
 ' the army there is full (army_is_full); nothing is then paid.

@@ -502,8 +502,7 @@ SUB menu_army_drill (again)
     END IF
     again = TRUE
     CALL army_drill(army)
-    CALL clear_bottom_line
-    PRINT army_name$(army); " has drilled to reach experience level "; army_experience(army);
+    CALL army_say_drilled(army)
     CALL sound_effect(2222, 1)
     CALL wait_seconds(opt_pause!)
     CALL clear_bottom_line

@@ -224,10 +224,8 @@ SUB end_game (side, rule)
     COLOR COLOR_WHITE
     LOCATE 2, 27
     PRINT message$
-    IF opt_history = HISTORY_ON THEN
-        CALL scribe_message(message$, MessageDisplay.HistoryOnly)
-        CALL scribe_message(reason$, MessageDisplay.HistoryOnly)
-    END IF
+    CALL scribe_message(message$, MessageDisplay.HistoryOnly)
+    CALL scribe_message(reason$, MessageDisplay.HistoryOnly)
     COLOR COLOR_YELLOW
     LOCATE 4, 40 - .5 * LEN(reason$)
     PRINT reason$

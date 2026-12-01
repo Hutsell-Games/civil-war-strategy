@@ -16,8 +16,7 @@ END SUB
 ' An army that drilled.
 SUB draw_ai_drill (army)
     IF opt_pause! > SPEED_FAST THEN
-        CALL clear_bottom_line
-        PRINT army_name$(army); " has drilled to reach experience level "; army_experience(army);
+        CALL army_say_drilled(army)
     END IF
     CALL wait_seconds(opt_pause! - 1)
 END SUB

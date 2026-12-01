@@ -1498,6 +1498,14 @@ SUB TestAiBeyondScore
     AssertEqualInt 20, ai_beyond_score(21, 1, 5, 1), "the enemy lost its capital (0): no city gets the 50"
 END SUB
 
+SUB TestAiOdds
+    army_size(21) = 300: army_size(1) = 100
+    AssertEqualSingle 3, ai_odds!(21, 1, 1), "300 against 100, no fort"
+    AssertEqualSingle 1, ai_odds!(21, 1, 3), "a fort of 2 triples the defender"
+    army_size(1) = 0
+    AssertEqualSingle 5, ai_odds!(21, 1, 3), "an occupant with no troops: 5"
+END SUB
+
 ' A fort multiplies the defender by the fort plus 1. Aggression 1 adds .5 to the odds.
 SUB TestAiAttackScoreCountsAFortOfTwo
     army_city(21) = 5: army_size(21) = 200: army_supply(21) = 5: opt_ai_aggression = 1

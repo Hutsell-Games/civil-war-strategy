@@ -12,9 +12,7 @@ SUB city_capture (moving_army, city, side, weaken_fort)
     message$ = army_name$(moving_army) + " has captured " + city_name$(city)
     COLOR COLOR_LIGHT_CYAN
     PRINT message$;
-    IF opt_sound >= SOUND_MUSIC THEN
-        CALL play_side_tune(army_side(moving_army))
-    END IF
+    CALL play_side_tune(army_side(moving_army))
     IF was_enemy_capital THEN
         message$ = side_name$(other_side(side)) + " CAPITAL captured !"
         CALL scribe_message(message$, MessageDisplay.Line)

@@ -23,13 +23,13 @@ SUB play_title_music
     END IF
 END SUB
 
-' The side's short tune, for a city taken or an event that is good for the side. The caller
-' asks whether music is on.
+' The side's short tune, for a city taken or an event that is good for the side, when the
+' Noise setting has music on.
 SUB play_side_tune (side)
     IF side = SIDE_UNION THEN
-        PLAY "MNMFL16o2T120dd.dd.co1b.o2do3g.ab.bb.ag"
+        CALL play_music("MNMFL16o2T120dd.dd.co1b.o2do3g.ab.bb.ag")
     ELSE
-        PLAY "MNMFT160o2L16geL8ccL16cdefL8ggge"
+        CALL play_music("MNMFT160o2L16geL8ccL16cdefL8ggge")
     END IF
 END SUB
 
