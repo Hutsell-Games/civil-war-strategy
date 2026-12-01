@@ -321,7 +321,5 @@ SUB turn_update_victory_points (side)
     IF current_side = other_side(side) AND side_city_count(side) < 11 THEN
         ai_strength_ratio! = ai_strength_ratio! + .7
     END IF
-    IF side_victory_points(side) < 1 THEN
-        side_victory_points(side) = 0
-    END IF
+    CALL side_points_not_below_zero(side)
 END SUB

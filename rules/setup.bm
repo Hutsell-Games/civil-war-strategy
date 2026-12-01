@@ -71,15 +71,10 @@ SUB vary_start_conditions
     NEXT side
     ' A fleet of no ships is no fleet. The original left the Rebels' in its port (G41).
     fleet_size(SIDE_UNION) = 10 * RND
-    IF fleet_size(SIDE_UNION) = 0 THEN
-        fleet_city(SIDE_UNION) = 0
-    END IF
+    CALL navy_drop_empty_fleet(SIDE_UNION)
     fleet_size(SIDE_REBEL) = 10 * RND
-    IF fleet_size(SIDE_REBEL) > 0 THEN
-        fleet_city(SIDE_REBEL) = VARY_REBEL_FLEET_CITY
-    ELSE
-        fleet_city(SIDE_REBEL) = 0
-    END IF
+    fleet_city(SIDE_REBEL) = VARY_REBEL_FLEET_CITY
+    CALL navy_drop_empty_fleet(SIDE_REBEL)
     ' A ship is an ironclad with a chance of .55 for the Union and .1 for the Rebels. The
     ' original multiplied .45 by the player's side, so both fleets had the same chance (G42).
     FOR side = SIDE_UNION TO SIDE_REBEL

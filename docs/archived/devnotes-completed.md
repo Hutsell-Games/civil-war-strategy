@@ -5524,3 +5524,22 @@ Done on 2026-12-01. 292 unit tests pass, and all 44 scripts match their recorded
   on the losses in `battle_losses` (`rules\battle.bm`) stay `IF`s: their limit is a product
   that, with the loss knobs near 20 and armies near 1600, passes an INTEGER's 32,767.
 - **Tests.** `TestNumbersHoldAValueWithinLimits` in `tests\rules_test.bas`.
+
+### 9. Vary Start clears an empty fleet by hand (priority: now)
+
+Done on 2026-12-01. 292 unit tests pass, and all 44 scripts match their recorded screens.
+
+- **What was wrong.** `vary_start_conditions` (`rules\setup.bm`) set `fleet_city` to 0 by hand
+  when a fleet drew no ships, beside `navy_drop_empty_fleet`, which does the same.
+- **What was done.** It calls `navy_drop_empty_fleet` for each side. For the Rebels it first
+  sets the port to `VARY_REBEL_FLEET_CITY`. The ships' string that the call also clears is
+  built again just below. No `RND` draw moved.
+
+### 10. The month's victory points stop at 0 by hand (priority: now)
+
+Done on 2026-12-01, in the same change as item 9.
+
+- **What was wrong.** `turn_update_victory_points` (`rules\turn.bm`) set points below 1 to 0
+  with its own `IF`, beside `side_points_not_below_zero`.
+- **What was done.** It calls `side_points_not_below_zero`. The points are INTEGER, so "below
+  1" and "below 0" are the same test.
