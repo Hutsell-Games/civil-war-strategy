@@ -167,7 +167,7 @@ END SUB
 ' it has no order, and Army Drill or Detach can act on it.
 FUNCTION menu_army_offered (army, purpose AS PickPurpose)
     menu_army_offered = FALSE
-    IF NOT army_exists(army) OR army_order(army) <> ORDER_NONE THEN
+    IF NOT army_is_idle(army) THEN
         EXIT FUNCTION
     END IF
     IF purpose = PickPurpose.Drill AND NOT army_can_drill(army) THEN
@@ -318,7 +318,7 @@ SUB menu_army_relieve (side)
     last_army = side_last_army(side)
     menu_item_count = 0
     FOR candidate = first_army TO last_army
-        IF army_size(candidate) > 0 AND army_exists(candidate) AND army_order(candidate) = ORDER_NONE THEN
+        IF army_size(candidate) > 0 AND army_is_idle(candidate) THEN
             CALL menu_add_row(menu_short_name$(army_name$(candidate)), candidate)
         END IF
     NEXT candidate

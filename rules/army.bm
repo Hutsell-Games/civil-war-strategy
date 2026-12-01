@@ -58,6 +58,11 @@ FUNCTION army_has_acted (army)
     army_has_acted = (army_order(army) < 0)
 END FUNCTION
 
+' The army exists and has no order this month: it may still be given one.
+FUNCTION army_is_idle (army)
+    army_is_idle = (army_exists(army) AND army_order(army) = ORDER_NONE)
+END FUNCTION
+
 ' Gives an army its order: a city to march to, or ORDER_NONE, ORDER_BUSY or ORDER_DONE.
 SUB army_set_order (army, order)
     army_order(army) = order
@@ -507,7 +512,7 @@ FUNCTION side_can_drill (side)
     DIM army AS INTEGER
     side_can_drill = FALSE
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_exists(army) AND army_order(army) = ORDER_NONE THEN
+        IF army_is_idle(army) THEN
             IF army_can_drill(army) THEN
                 side_can_drill = TRUE
                 EXIT FUNCTION
@@ -548,8 +553,15 @@ SUB army_detach (army, city, army_slot)
     CALL army_appoint(army_slot, army_slot)
 END SUB
 
+' Whether the army may join the others in city (Join): it is in the city, has no order and has
+' troops. army_list_combine_cities lists a city by it, and army_combine_add takes an army by it,
+' so that a city listed always has armies that join.
+FUNCTION army_may_join (army, city)
+    army_may_join = (army_city(army) = city AND army_order(army) = ORDER_NONE AND army_size(army) > 0)
+END FUNCTION
+
 ' The side's cities where armies can combine, sorted by name: a city of the side with two armies
-' or more that army_combine_add takes, with troops and no order. count is 0 when there is none.
+' or more that army_combine_add takes (army_may_join). count is 0 when there is none.
 ' The original asked for one such army besides the army that holds the city, whatever that
 ' army's order. When the holder had acted, the one army joined alone and Join said "Only 1
 ' eligible army" (G57).
@@ -566,7 +578,7 @@ SUB army_list_combine_cities (side, cities(), count)
         IF city_owner(city) = side AND city_army(city) > 0 THEN
             free_armies = 0
             FOR army = first_army TO last_army
-                IF army_city(army) = city AND army_order(army) = ORDER_NONE AND army_size(army) > 0 THEN
+                IF army_may_join(army, city) THEN
                     free_armies = free_armies + 1
                 END IF
             NEXT army
@@ -604,7 +616,7 @@ SUB army_combine_add (army, city, best, status AS CombineStatus)
     DIM share!
     DIM slot AS INTEGER
     status = CombineStatus.Skipped
-    IF army_order(army) <> ORDER_NONE OR army_city(army) <> city OR army_size(army) < 1 THEN
+    IF NOT army_may_join(army, city) THEN
         EXIT SUB
     END IF
     IF army_size(0) + army_size(army) > max_army_size THEN

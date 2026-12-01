@@ -5475,3 +5475,25 @@ and Favor Rebels, and the city picker leaves on Enter.
 23. **`menu_option_events` (`ui\options.bm`)** takes the row texts from one FUNCTION,
     `event_row_text$`, for the menu and the message, and marks the balance in force in a loop.
     The message is `"OFF "`, or a space and the balance's text, as the screen showed before.
+
+## DRY review of 2026-12-01: completed items
+
+From `docs\dry-review.md`, which keeps the open items. After each, the game plays as before.
+
+### 1. Join tests twice whether an army may join (priority: now)
+
+Done on 2026-12-01. 291 unit tests pass, and the scripts `join`, `commands`, `rebel`,
+`pass-union-1862` and `pass-rebel-1862` match their recorded screens.
+
+- **What was wrong.** `army_list_combine_cities` listed a city by the test "in the city, no
+  order, troops above 0", and `army_combine_add` took the armies that join by the same test,
+  written negated. A change to one alone would list a city where no army joins, the bug that
+  G57 fixed.
+- **What was done.** `army_may_join(army, city)` (`rules\army.bm`) holds the test, and both
+  call it.
+- **The related test.** "The army exists and has no order" is now `army_is_idle(army)`, called by
+  `side_can_drill`, `menu_army_offered`, `menu_army_relieve` and `ai_railroad_army`.
+- **A correction to the review.** It said that `menu_army_relieve`'s `army_size > 0` adds
+  nothing. It does: an army can exist with no troops, for example after an events file's "enemy
+  armies times" below .5 (`TODO.md`). The test stays, so Relieve still leaves out such an army.
+- **Tests.** `TestArmyMayJoin` and `TestArmyIsIdle` in `tests\rules_test.bas`.

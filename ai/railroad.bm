@@ -57,7 +57,7 @@ FUNCTION ai_railroad_army (side)
     least_threat = 32767
     spare_army = 0
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF NOT army_exists(army) OR army_order(army) <> ORDER_NONE THEN
+        IF NOT army_is_idle(army) THEN
             _CONTINUE
         END IF
         enemy_neighbors = 0

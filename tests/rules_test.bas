@@ -3067,6 +3067,31 @@ SUB TestArmyListCombineCitiesHolderHasActed
     AssertEqualInt 7, cities(1), "Paducah"
 END SUB
 
+' An army may join in its own city when it has no order and has troops. Join lists a city and
+' takes its armies by this one test.
+SUB TestArmyMayJoin
+    army_city(1) = 7: army_size(1) = 100
+    AssertTrue army_may_join(1, 7), "in the city, no order, troops"
+    AssertTrue NOT army_may_join(1, 8), "another city"
+    army_order(1) = ORDER_BUSY
+    AssertTrue NOT army_may_join(1, 7), "it has acted this month"
+    army_order(1) = 9
+    AssertTrue NOT army_may_join(1, 7), "it has a move"
+    army_order(1) = ORDER_NONE: army_size(1) = 0
+    AssertTrue NOT army_may_join(1, 7), "no troops"
+END SUB
+
+' An army is idle when it holds a city and has no order.
+SUB TestArmyIsIdle
+    AssertTrue NOT army_is_idle(1), "an empty slot"
+    army_city(1) = 7
+    AssertTrue army_is_idle(1), "in a city, no order"
+    army_order(1) = 9
+    AssertTrue NOT army_is_idle(1), "it has a move"
+    army_order(1) = ORDER_DONE
+    AssertTrue NOT army_is_idle(1), "it has acted this month"
+END SUB
+
 ' The computer razes a fort it takes without a battle under realism, in the map's lower part.
 SUB TestAiRazesFort
     city_y(5) = 151: city_y(6) = 150
