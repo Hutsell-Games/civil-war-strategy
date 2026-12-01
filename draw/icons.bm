@@ -27,7 +27,8 @@ SUB flag_picture_restore (city)
     PUT (flag_x(city) - 9, flag_y(city) - 7), saved_under_army(), PSET
 END SUB
 
-' Animate the army flag icon as it moves between locations.
+' Animate the army flag icon as it moves between locations. The caller has already recorded
+' the city's other occupier (city_update_occupier_without), whose flag is drawn there.
 SUB animate_army (army, picture_taken AS ArmyPicture)
     DIM step_y AS INTEGER
     DIM from_city AS INTEGER
@@ -36,9 +37,7 @@ SUB animate_army (army, picture_taken AS ArmyPicture)
     DIM step_x AS INTEGER
     from_city = army_city(army)
     to_city = army_order(army)
-    army_city(army) = 0
 
-    CALL city_update_occupier(from_city)
     CALL draw_city_flag(from_city)
 
     IF picture_taken = ArmyPicture.Take THEN
@@ -62,7 +61,6 @@ SUB animate_army (army, picture_taken AS ArmyPicture)
         CALL sound_effect(50, .1)
         PUT (step_x - 10, step_y - 10), saved_under_marker(), PSET
     NEXT tenths
-    army_city(army) = from_city
 END SUB
 
 ' Flash the city icon.

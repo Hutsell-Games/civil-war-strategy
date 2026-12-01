@@ -82,6 +82,15 @@ SUB TestOccupyFindsTheFirstArmyInACity
     CALL city_update_occupier(8): AssertEqualInt 0, city_army(8), "no army: set back to 0"
 END SUB
 
+SUB TestOccupierWithoutTheArmyLeaving
+    army_city(3) = 7: army_city(5) = 7
+    CALL city_update_occupier_without(7, 3): AssertEqualInt 5, city_army(7), "army 3 leaves: army 5"
+    AssertEqualInt 7, army_city(3), "army 3 is still in the city until it arrives"
+    CALL city_update_occupier_without(7, 5): AssertEqualInt 3, city_army(7), "army 5 leaves: army 3"
+    army_city(5) = 0
+    CALL city_update_occupier_without(7, 3): AssertEqualInt 0, city_army(7), "the only army leaves: 0"
+END SUB
+
 ' ---------------------------------------------------------------- city_take
 ' A side takes a city: its value in victory points, more for a capital.
 
@@ -102,6 +111,12 @@ SUB TestCityTakeOfTheCapital
     AssertEqualInt 120, side_victory_points(1), "its value and 100"
     AssertEqualInt 200, side_victory_points(2), "100 from the Rebels"
     AssertEqualInt 0, side_capital(2), "the Rebels have no capital"
+END SUB
+
+SUB TestCityTakeOfTheCapitalStopsAtZero
+    city_value(25) = 20: side_capital(2) = 25: side_victory_points(2) = 30
+    CALL city_take(25, 1, FALSE)
+    AssertEqualInt 0, side_victory_points(2), "30 less 100 stops at 0 at once (G71)"
 END SUB
 
 SUB TestSideCityStepWrapsBothWays
@@ -2005,6 +2020,19 @@ SUB TestEventForAnotherSide
     AssertEqualInt event_find("gold"), event, "the event of side 2"
     AssertEqualInt 300, side_cash(1), "the cash goes to side 1"
     AssertEqualInt 0, side_cash(2), "not to side 2"
+END SUB
+
+' Points an event takes away stop at 0 at once (G71).
+SUB TestEventPointsStopAtZero
+    event_effect(1) = EventEffect.Points: event_amount!(1, 0) = 10: event_amount!(1, 1) = -100
+    side_victory_points(1) = 40: side_victory_points(2) = 5
+    CALL event_apply(1, 2, 1)
+    AssertEqualInt 15, side_victory_points(2), "the good side gains 10"
+    AssertEqualInt 0, side_victory_points(1), "40 less 100 stops at 0"
+    event_effect(1) = EventEffect.EnemyPointsTimes: event_amount!(1, 0) = -1
+    side_victory_points(1) = 40
+    CALL event_apply(1, 2, 1)
+    AssertEqualInt 0, side_victory_points(1), "40 times -1 stops at 0"
 END SUB
 
 ' An announcement comes before the roll, also with random events off. One that favors a side

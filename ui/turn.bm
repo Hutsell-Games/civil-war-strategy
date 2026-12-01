@@ -129,6 +129,7 @@ SUB turn_move_army (moving_army)
     CALL draw_army_flag(moving_army)
     CALL draw_map_marker(army_city(moving_army), to_city, MapMark.EraseLine)
 
+    CALL city_update_occupier_without(army_city(moving_army), moving_army)
     CALL animate_army(moving_army, ArmyPicture.Take)
     IF city_army(to_city) > 0 THEN
         IF army_side(city_army(to_city)) = side THEN
@@ -226,6 +227,7 @@ SUB turn_attacker_withdraws (moving_army, city, defender)
     CALL start_bottom_message
     PRINT army_name$(moving_army); " withdrew to "; city_name$(army_order(moving_army));
 
+    CALL city_update_occupier_without(city, moving_army)
     CALL animate_army(moving_army, ArmyPicture.Taken)
 
     CALL turn_withdraw(moving_army)
@@ -265,6 +267,7 @@ SUB turn_defender_retreats (moving_army, city, defender, gone)
     CALL draw_army_flag(defender) ' in old city
 
     army_order(defender) = retreat_city
+    CALL city_update_occupier_without(city, defender)
     CALL animate_army(defender, ArmyPicture.Take) ' animate retreat
 
     CALL turn_retreat_to(defender, retreat_city)

@@ -115,6 +115,9 @@ source rather than extending version 1.61.
   The events of January and November come in February and December there.
 - The time limit is met by any month past it, also in a later year. Before, a limit
   in December was never met.
+- Victory points that a lost capital or an event takes below 0 become 0 at once.
+  Before, they became 0 only when the top bar was next drawn, so the month's update
+  could start from a negative number.
 
 ### New Game and Load
 

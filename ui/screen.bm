@@ -389,7 +389,6 @@ END SUB
 
 ' Shows the current side and date above the map, with its flag, funds, victory points and settings in the right panel.
 SUB draw_top_bar
-    DIM side AS INTEGER
     DIM total_points AS INTEGER
     DIM percent AS INTEGER
     DIM side_color AS INTEGER
@@ -413,12 +412,6 @@ SUB draw_top_bar
     LOCATE 7, PANEL_TEXT_COL
     PRINT "Funds:"; side_cash(current_side);
 
-    ' Victory points below 0 are set to 0 here, when the bar is drawn, as in the original game.
-    FOR side = SIDE_UNION TO SIDE_REBEL
-        IF side_victory_points(side) < 0 THEN
-            side_victory_points(side) = 0
-        END IF
-    NEXT side
     total_points = side_victory_points(SIDE_UNION) + side_victory_points(SIDE_REBEL)
     percent = 0
     side_color = side_color_of(current_side)

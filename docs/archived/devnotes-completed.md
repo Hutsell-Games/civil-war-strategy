@@ -5339,6 +5339,21 @@ no recorded screen changes. `TestAiRailroadCityNeedsItsRoutes` (`tests\rules_tes
 that the computer's train goes to a city with one piece of track at 1 and not at 2. The player's
 side goes through menus, so no unit test reaches it. **Uncommitted** (2026-11-29).
 
+### 3. Drawing changes game state (priority: medium)
+
+Two drawing SUBs changed the game's state. Both were fixed on 2026-12-01 at the user's
+request. 289 unit tests pass and all 44 scripts match their recorded screens.
+
+- **`animate_army` (`draw\icons.bm`)** set the army's `army_city` to 0, called
+  `city_update_occupier` on the city it left, and put `army_city` back. Nothing else updated
+  that city's `city_army` when an army left it, so the animation was the only thing that kept it
+  right. Now the three callers in `ui\turn.bm` call `city_update_occupier_without(city, army)`
+  (`rules\city.bm`) first, which skips the army that is leaving. It gives the same occupier, and
+  `animate_army` only draws. `TestOccupierWithoutTheArmyLeaving`.
+- **`draw_top_bar` (`ui\screen.bm`)** set negative victory points to 0, as the original did
+  when it drew the bar. Now the points become 0 where they are taken away. That is a rule
+  change, G71 in `docs\rule-changes.md`.
+
 ## Simplification review of 2026-11-30: completed items
 
 From `docs\simplify-review.md`, which keeps the open items. Group A, "Code that does nothing",
@@ -5417,8 +5432,8 @@ The parentheses change no value; the test counts above are from before this pass
 
 ### C. Two copies that one procedure can hold
 
-Done on 2026-12-01 (**uncommitted**). 286 unit tests pass and all 44 scripts match their
-recorded screens.
+Items 16 and 17 were done on 2026-12-01 (commit 1b22508). 286 unit tests pass and all 44
+scripts match their recorded screens. Items 18 and 19 were not done.
 
 16. **A menu entry that is "-" when it cannot be chosen** is now one line in 14 places:
     `menu_text$(n) = menu_entry$("Supply", NOT side_can_supply(current_side))` (`ui\menu.bm`).
@@ -5431,10 +5446,21 @@ recorded screens.
     `report_battle_totals`, given the title's text row and the four numbers. The box's top y
     is 16 times that row (176 and 304, as before). The `TODO.md` item on the casualties' width
     is now one place to fix.
+18. **Not done: the naval fight's two rows** (`commands\navy.bm`). It was built and then
+    undone (user, 2026-12-01: "revert all"), as item 8 was. One loop over the sides in
+    `navy_combat_draw`, with a FUNCTION for the row's y that `navy_combat_sinks` also used,
+    saved 7 lines. But the loop needed an `IF` for the two labels, which differ in text, color
+    and place, so it read no clearer than the two plain blocks.
+19. **Not done: the smaller pairs**, undone for the same reason. The two halves of
+    `draw_battle_losses` (`ui\battle.bm`) became one SUB called twice: no shorter, and the
+    divider between the halves was split between the caller and the label. The two side lines
+    of `report_cities` became a loop one line longer. The two `train_capacity` checks of
+    `config_read` became a loop of the same length, with a new variable, as `side` is
+    the SUB's parameter. All of these kept the screens the same.
 
 ### D. Larger, and each needs its own look
 
-Done on 2026-12-01 (**uncommitted**), in the same change as item 17. The same tests pass. The scripts reach each
+Done on 2026-12-01 (commit 1b22508), in the same change as item 17. The same tests pass. The scripts reach each
 change: `endings` annihilates the Union, `options` opens Random Events with Esc, Neutral, OFF
 and Favor Rebels, and the city picker leaves on Enter.
 

@@ -251,8 +251,11 @@ SUB event_apply (row, good_side, weight)
         CASE EventEffect.Points
             side_victory_points(good_side) = side_victory_points(good_side) + amount!
             side_victory_points(bad_side) = side_victory_points(bad_side) + second!
+            CALL side_points_not_below_zero(good_side)
+            CALL side_points_not_below_zero(bad_side)
         CASE EventEffect.EnemyPointsTimes
             side_victory_points(bad_side) = amount! * side_victory_points(bad_side)
+            CALL side_points_not_below_zero(bad_side)
         CASE EventEffect.Cash
             side_cash(good_side) = side_cash(good_side) + amount! * weight
         CASE EventEffect.Ships, EventEffect.ShipsToPort

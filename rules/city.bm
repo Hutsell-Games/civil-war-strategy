@@ -82,6 +82,7 @@ SUB city_take (city, side, weaken_fort)
     IF city = side_capital(other_side(side)) THEN
         side_victory_points(side) = side_victory_points(side) + capital_capture_points
         side_victory_points(other_side(side)) = side_victory_points(other_side(side)) - capital_capture_points
+        CALL side_points_not_below_zero(other_side(side))
         side_capital(other_side(side)) = 0
     END IF
     IF city_fort(city) > 0 AND weaken_fort THEN
@@ -204,10 +205,16 @@ END SUB
 
 ' Records the first army found in the city, or 0 when no army is there.
 SUB city_update_occupier (city)
+    CALL city_update_occupier_without(city, 0)
+END SUB
+
+' Records the first army in the city other than leaving, or 0 when there is none. Called
+' when leaving starts to march out, before its army_city changes.
+SUB city_update_occupier_without (city, leaving)
     DIM army AS INTEGER
     city_army(city) = 0
     FOR army = 1 TO MAX_ARMIES
-        IF army_city(army) = city THEN
+        IF army_city(army) = city AND army <> leaving THEN
             city_army(city) = army
             EXIT SUB
         END IF

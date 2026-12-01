@@ -24,6 +24,15 @@ FUNCTION victory_troop_ratio# (side, union_troops, rebel_troops)
     END IF
 END FUNCTION
 
+' Victory points below 0 become 0. Called where points are taken away. The original did this
+' only when it drew the top bar (CWSTRAT2.BAS:1344), so a side's points could stay negative
+' until the next menu was drawn (G71).
+SUB side_points_not_below_zero (side)
+    IF side_victory_points(side) < 0 THEN
+        side_victory_points(side) = 0
+    END IF
+END SUB
+
 ' Turns a victory rule on or off (the Utility menu's End Cond). A rule that is off keeps
 ' its number as a negative.
 SUB victory_toggle_rule (rule)
