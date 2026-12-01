@@ -7,7 +7,7 @@
 ' joined is 0; otherwise it calls army_combine_done and army_combine_redraw.
 SUB army_combine_gather (side, city, best, joined)
     DIM army AS INTEGER
-    DIM status AS INTEGER
+    DIM status AS CombineStatus
     CALL clear_bottom_line
     PRINT "Combining "; side_name$(side); " armies in "; city_name$(city);
     CALL wait_seconds(opt_pause!)
@@ -18,12 +18,12 @@ SUB army_combine_gather (side, city, best, joined)
     joined = 0
     FOR army = side_first_army(side) TO side_last_army(side)
         CALL army_combine_add(army, city, best, status)
-        IF status = COMBINE_TOO_LARGE THEN
+        IF status = CombineStatus.TooLarge THEN
             CALL clear_bottom_line
             PRINT "Cannot combine "; army_name$(army); "... TOO LARGE";
             CALL wait_seconds(opt_pause!)
         END IF
-        IF status = COMBINE_JOINED THEN
+        IF status = CombineStatus.Joined THEN
             joined = joined + 1
             CALL clear_bottom_line
             PRINT army_name$(army); " is combining his ";
@@ -84,15 +84,15 @@ END SUB
 
 ' Buys supplies for an army and reports the purchase or lack of funds on screen.
 SUB army_resupply (army)
-    DIM result AS INTEGER
+    DIM result AS SupplyResult
     CALL army_buy_supply(army, result)
     SELECT CASE result
-        CASE SUPPLY_CUT_OFF
+        CASE SupplyResult.CutOff
             EXIT SUB
-        CASE SUPPLY_NO_CASH
+        CASE SupplyResult.NoCash
             CALL clear_bottom_line
             PRINT "Not enough funds in the Treasury to supply "; army_name$(army);
-        CASE SUPPLY_BOUGHT
+        CASE SupplyResult.Bought
             CALL clear_bottom_line
             PRINT army_name$(army); " has received supplies ";
             CALL sound_effect(4500, .5)

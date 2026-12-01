@@ -637,26 +637,27 @@ END SUB
 ' Army 0 gathers the armies of a city; the best leader's army takes them over.
 
 SUB TestArmyCombineTakesTheBestLeader
+    DIM status AS CombineStatus
     army_city(1) = 5: army_size(1) = 100: army_leader_rating(1) = 4: army_experience(1) = 2: army_supply(1) = 3: army_name$(1) = "Grant"
     army_city(2) = 5: army_size(2) = 50: army_leader_rating(2) = 7: army_experience(2) = 5: army_supply(2) = 9: army_name$(2) = "Sherman"
     army_city(3) = 5: army_size(3) = 40: army_order(3) = 12
     CALL army_combine_start(5)
     best = 0
     CALL army_combine_add(1, 5, best, status)
-    AssertEqualInt COMBINE_JOINED, status, "army 1 joins"
+    AssertEqualStr ENUMNAME$(CombineStatus.Joined), ENUMNAME$(status), "army 1 joins"
     AssertEqualInt 1, best, "Grant leads so far"
     CALL army_combine_absorb(1, best)
     AssertEqualStr "", leader_name$(1), "so he is not on the list"
     AssertEqualInt 0, army_city(1), "army 1's slot is empty"
     CALL army_combine_add(2, 5, best, status)
-    AssertEqualInt COMBINE_JOINED, status, "army 2 joins"
+    AssertEqualStr ENUMNAME$(CombineStatus.Joined), ENUMNAME$(status), "army 2 joins"
     AssertEqualInt 2, best, "Sherman is the better leader"
     AssertEqualStr "Grant", leader_name$(1), "Grant goes back to the list"
     AssertEqualInt 4, leader_rating(1), "with his rating"
     CALL army_combine_absorb(2, best)
     AssertEqualStr "", leader_name$(2), "Sherman takes command: not on the list"
     CALL army_combine_add(3, 5, best, status)
-    AssertEqualInt COMBINE_SKIPPED, status, "army 3 has an order: it does not join"
+    AssertEqualStr ENUMNAME$(CombineStatus.Skipped), ENUMNAME$(status), "army 3 has an order: it does not join"
     CALL army_combine_finish(5, 2, 2)
     AssertEqualInt 150, army_size(2), "the troops of both"
     AssertEqualInt 3, army_experience(2), "experience by share of troops: 2/3 of 2 and 1/3 of 5"
@@ -669,6 +670,7 @@ END SUB
 ' Armies whose leaders all have a rating of 0 (Relieve with a leader of 1) still join, under
 ' the first. The original put them in army 0, and they were lost (G35).
 SUB TestArmyCombineLeadersOfRatingZero
+    DIM status AS CombineStatus
     army_city(1) = 5: army_size(1) = 100: army_name$(1) = "Pope"
     army_city(2) = 5: army_size(2) = 50: army_name$(2) = "Banks"
     CALL army_combine_start(5)
@@ -687,12 +689,13 @@ SUB TestArmyCombineLeadersOfRatingZero
 END SUB
 
 SUB TestArmyCombineRefusesTooLarge
+    DIM status AS CombineStatus
     army_city(1) = 5: army_size(1) = 1200
     army_city(2) = 5: army_size(2) = 100
     CALL army_combine_start(5)
     CALL army_combine_add(1, 5, best, status)
     CALL army_combine_add(2, 5, best, status)
-    AssertEqualInt COMBINE_TOO_LARGE, status, "130,000 troops: too large"
+    AssertEqualStr ENUMNAME$(CombineStatus.TooLarge), ENUMNAME$(status), "130,000 troops: too large"
     AssertEqualInt 1200, army_size(0), "army 0 has army 1's troops only"
 END SUB
 
@@ -738,14 +741,15 @@ SUB TestArmyRaiseSetsUpANewArmy
 END SUB
 
 SUB TestArmyBuySupplyUpToTheLevel
+    DIM result AS SupplyResult
     army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 1000
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_BOUGHT, result, "bought"
+    AssertEqualStr ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought"
     AssertEqualInt 5, army_supply(1), "up to the resupply level"
     AssertEqualInt 960, side_cash(1), "4 days for 10,000 troops cost 40"
     side_cash(1) = 2: army_supply(1) = 1
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_NO_CASH, result, "not enough cash"
+    AssertEqualStr ENUMNAME$(SupplyResult.NoCash), ENUMNAME$(result), "not enough cash"
     AssertEqualInt 1, army_supply(1), "nothing bought"
 END SUB
 
@@ -771,11 +775,12 @@ END SUB
 ' INTEGER holds. The days are capped at the resupply level first. Before G29 they wrapped to
 ' -15,536, and nothing was bought.
 SUB TestArmySupplyDaysDoesNotOverflow
+    DIM result AS SupplyResult
     army_city(1) = 5: army_size(1) = 1: army_supply(1) = 0: side_cash(1) = 5000
     AssertEqualInt 5, army_supply_days(1), "up to the resupply level"
     AssertTrue side_can_supply(1), "so Supply shows"
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_BOUGHT, result, "bought"
+    AssertEqualStr ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought"
     AssertEqualInt 5, army_supply(1), "5 days"
     AssertEqualInt 5000, side_cash(1), "they cost .5, and 4,999.5 rounds to the even 5,000"
 END SUB
@@ -783,25 +788,27 @@ END SUB
 ' The days are rounded down: cash for 0.6 of a day buys none, and for 2.6 days buys 2. The
 ' original rounded to the nearest day and set the cash it overdrew to 0 (G56).
 SUB TestArmySupplyDaysRoundDown
+    DIM result AS SupplyResult
     army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 6
     AssertEqualInt 0, army_supply_days(1), "6 buys 0.6 of a day for 10,000 troops"
     AssertTrue NOT side_can_supply(1), "so Supply does not show"
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_NO_CASH, result, "not enough cash"
+    AssertEqualStr ENUMNAME$(SupplyResult.NoCash), ENUMNAME$(result), "not enough cash"
     AssertEqualInt 1, army_supply(1), "nothing bought"
     AssertEqualInt 6, side_cash(1), "and nothing paid"
     side_cash(1) = 26
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_BOUGHT, result, "bought"
+    AssertEqualStr ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought"
     AssertEqualInt 3, army_supply(1), "2 days"
     AssertEqualInt 6, side_cash(1), "for 20"
 END SUB
 
 SUB TestArmyBuySupplyCutOff
+    DIM result AS SupplyResult
     opt_realism = REALISM_ON
     army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 1000
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_CUT_OFF, result, "city 5 has no road to a Union city"
+    AssertEqualStr ENUMNAME$(SupplyResult.CutOff), ENUMNAME$(result), "city 5 has no road to a Union city"
     AssertEqualInt 1000, side_cash(1), "nothing paid"
 END SUB
 
@@ -1279,13 +1286,14 @@ SUB TestNavyFleetLostToTheBattery
 END SUB
 
 SUB TestNavyBlastCapitalAndNeutral
+    DIM result AS BombardResult
     fleet_size(1) = 20: side_capital(2) = 25: fleet_city(1) = 25: city_owner(25) = 2
     CALL navy_blast(1, result)
-    AssertEqualInt BOMBARD_CAPITAL_HOLDS, result, "the capital stays loyal"
+    AssertEqualStr ENUMNAME$(BombardResult.CapitalHolds), ENUMNAME$(result), "the capital stays loyal"
     AssertEqualInt 2, city_owner(25), "still the Rebels'"
     fleet_city(1) = 7: city_owner(7) = 2: city_value(7) = 10
     CALL navy_blast(1, result)
-    AssertEqualInt BOMBARD_TURNS_NEUTRAL, result, "20 ships: the city always gives in"
+    AssertEqualStr ENUMNAME$(BombardResult.TurnsNeutral), ENUMNAME$(result), "20 ships: the city always gives in"
     AssertEqualInt 0, city_owner(7), "neutral"
     AssertEqualInt 10, side_victory_points(1), "its value for the Union"
 END SUB

@@ -111,21 +111,29 @@ CONST SNAP_RESTORE = 1
 CONST ANIMATE_TAKE_PICTURE = 0
 CONST ANIMATE_PICTURE_TAKEN = 1
 ' army_combine_add's status: the army does not join, would make army 0 too large, or joins.
-CONST COMBINE_SKIPPED = 0
-CONST COMBINE_TOO_LARGE = 1
-CONST COMBINE_JOINED = 2
+ENUM CombineStatus
+    Skipped
+    TooLarge
+    Joined
+END ENUM
 ' army_buy_supply's result: the army is cut off, the cash is not enough, or supplies were bought.
-CONST SUPPLY_CUT_OFF = -1
-CONST SUPPLY_NO_CASH = 0
-CONST SUPPLY_BOUGHT = 1
+ENUM SupplyResult
+    CutOff = -1
+    NoCash
+    Bought
+END ENUM
 ' navy_blast's result: the city stands firm, is the enemy's capital and stays loyal, or turns neutral.
-CONST BOMBARD_HOLDS = 0
-CONST BOMBARD_CAPITAL_HOLDS = 1
-CONST BOMBARD_TURNS_NEUTRAL = 2
+ENUM BombardResult
+    Holds
+    CapitalHolds
+    TurnsNeutral
+END ENUM
 ' menu_files' action: what the main module does after the Files menu.
-CONST FILES_BACK = 0
-CONST FILES_NEW_GAME = 1
-CONST FILES_QUIT = 2
+ENUM FilesAction
+    Back
+    NewGame
+    Quit
+END ENUM
 ' event_roll's event: a row of the events table (1 to event_count), or this.
 CONST EVENT_NONE = 0
 ' The events table, read from scenarios/EVENTS.DAT (load_events, io/events_file.bm).

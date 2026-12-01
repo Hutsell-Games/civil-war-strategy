@@ -43,8 +43,9 @@ Questions 2 and 3 below remain open before steps 1 and 3. The structure reviews 
 - **Names and declarations.** Shared variables and parameters use snake_case, with the subject
   first (`army_size`, `city_owner`). Constants use uppercase group prefixes (`SIDE_UNION`).
   An enum and its members are written in PascalCase, and the enum is named for the array or
-  variable that holds it: `event_effect()` holds an `EventEffect`, as `EventEffect.Cash`. Its
-  first member, value 0, is `None` when an entry can be empty.
+  variable that holds it: `event_effect()` holds an `EventEffect`, as `EventEffect.Cash`. The
+  member with the value 0 is `None` when an entry can be empty. A result that a SUB gives back
+  is named for its subject and the parameter: `army_buy_supply`'s `result` is a `SupplyResult`.
   `OPTION _EXPLICIT` stays on. Rename locals when their procedure is reworked. A one-letter
   local that is only a count, a pixel offset or a radius may stay. One that holds an army, a
   city, a road, a side or another thing is named for it (user, 2026-11-29;

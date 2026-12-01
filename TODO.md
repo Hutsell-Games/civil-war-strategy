@@ -137,6 +137,20 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
 - **The loops over the victory rules keep their numbers**: `FOR rule = 1 TO 6` when the rules are read
   (`io\files.bm` line 60) and `FOR rule = 2 TO 6` in `menu_victory_conditions` (`ui\reports.bm` line 30), which
   also maps a rule to a menu row (`rule - 1`).
+- **Constants that stay CONSTs while others became enums** (2026-11-30). The events table's kinds
+  and four results that a SUB gives back are enums in `cws.bi`. These groups stay CONSTs:
+  - `VICTORY_*`: `victory_rule()` mixes a month (element 1), a year (element 2) and four limits
+    whose sign turns the rule on or off. It is saved with `WRITE`, `menu_victory_conditions` maps a
+    rule to a menu row by arithmetic, and the rule met can also be `VICTORY_WIPED_OUT`, which has
+    no element. First split `victory_rule()` into named fields of a `TYPE`; that belongs with the
+    engine split. An enum of the rules may follow.
+  - `TITLE_*`, `MAIN_*` and the menu styles (`MENU_PLAIN` to `MENU_MAIN_KEYS`): a title or main
+    menu value goes through `menu_value()` and comes back as the number `menu_choice`, so an enum
+    would need a conversion at each menu and would catch nothing. `menu_select`'s `kind` is
+    compared in several places in `ui\menu.bm`. Whether `NAVY_*` goes through the menu the same
+    way is not checked.
+  - Mode parameters such as `MARK_*` (`draw_map_marker`'s `mark`) are the next candidates; not
+    started.
 - **`total_income = union_income_bonus + 200`** (`load_cities`, `io\files.bm` line 120), where the cities are read. The 200
   may be the two capitals' income (`2 * capital_income`), but nothing says so, and the main loop works
   `total_income` out again from the sides' income. It stays a number.

@@ -416,22 +416,22 @@ SUB army_recruit_bonus (side, army_slot)
 END SUB
 
 ' Buys supplies for an army, up to the resupply level, as far as the side's cash goes. result is
-' SUPPLY_BOUGHT, SUPPLY_NO_CASH when the cash was not enough, or SUPPLY_CUT_OFF when the army is
-' cut off under the Realism setting. army_resupply (commands/army.bm) shows it.
-SUB army_buy_supply (army, result)
+' SupplyResult.Bought, SupplyResult.NoCash when the cash was not enough, or SupplyResult.CutOff
+' when the army is cut off under the Realism setting. army_resupply (commands/army.bm) shows it.
+SUB army_buy_supply (army, result AS SupplyResult)
     DIM side AS INTEGER
     DIM supply_added AS INTEGER
-    result = SUPPLY_CUT_OFF
+    result = SupplyResult.CutOff
     side = army_side(army)
     IF army_supply_cut_off(army) THEN
         EXIT SUB
     END IF
-    result = SUPPLY_NO_CASH
+    result = SupplyResult.NoCash
     supply_added = army_supply_days(army)
     IF supply_added >= 1 THEN
         army_supply(army) = army_supply(army) + supply_added
         side_cash(side) = side_cash(side) - SUPPLY_PRICE * supply_added * army_size(army)
-        result = SUPPLY_BOUGHT
+        result = SupplyResult.Bought
     END IF
     IF side_cash(side) < 0 THEN
         side_cash(side) = 0
@@ -593,21 +593,22 @@ SUB army_combine_start (city)
     army_name$(0) = ""
 END SUB
 
-' army joins army 0 when it is in the city, has no order and has troops (COMBINE_JOINED). Army 0
-' takes its leader when it is the first to join or he is better than any before (best is then
-' army, and the leader of the best before goes back to the free leaders), its troops and their
-' share of experience. status is COMBINE_TOO_LARGE when army 0 would have more than max_army_size,
-' and COMBINE_SKIPPED when army does not join. The original took the first leader only when his
-' rating was above 0, so armies whose leaders all had 0 joined army 0 and were lost (G35).
-SUB army_combine_add (army, city, best, status)
+' army joins army 0 when it is in the city, has no order and has troops (CombineStatus.Joined).
+' Army 0 takes its leader when it is the first to join or he is better than any before (best is
+' then army, and the leader of the best before goes back to the free leaders), its troops and
+' their share of experience. status is CombineStatus.TooLarge when army 0 would have more than
+' max_army_size, and CombineStatus.Skipped when army does not join. The original took the first
+' leader only when his rating was above 0, so armies whose leaders all had 0 joined army 0 and
+' were lost (G35).
+SUB army_combine_add (army, city, best, status AS CombineStatus)
     DIM share!
     DIM slot AS INTEGER
-    status = COMBINE_SKIPPED
+    status = CombineStatus.Skipped
     IF army_order(army) <> ORDER_NONE OR army_city(army) <> city OR army_size(army) < 1 THEN
         EXIT SUB
     END IF
     IF army_size(0) + army_size(army) > max_army_size THEN
-        status = COMBINE_TOO_LARGE
+        status = CombineStatus.TooLarge
         EXIT SUB
     END IF
 
@@ -623,7 +624,7 @@ SUB army_combine_add (army, city, best, status)
     army_size(0) = army_size(0) + army_size(army)
     share! = (army_size(army) / army_size(0))
     army_experience(0) = (1 - share!) * army_experience(0) + share! * army_experience(army)
-    status = COMBINE_JOINED
+    status = CombineStatus.Joined
 END SUB
 
 ' The army's supplies go to army 0, and its slot is emptied. Its leader goes back to the list,

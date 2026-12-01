@@ -214,20 +214,20 @@ SUB navy_fleet_lost (side)
     END IF
 END SUB
 
-' Attack on a city with neither army nor fort. result is BOMBARD_HOLDS when the citizens stand
-' firm, BOMBARD_CAPITAL_HOLDS when the city is the other side's capital, which stays loyal, and
-' BOMBARD_TURNS_NEUTRAL when the city turns neutral; the side then gets the city's value in
-' victory points.
-SUB navy_blast (side, result)
-    result = BOMBARD_HOLDS
+' Attack on a city with neither army nor fort. result is BombardResult.Holds when the citizens
+' stand firm, BombardResult.CapitalHolds when the city is the other side's capital, which stays
+' loyal, and BombardResult.TurnsNeutral when the city turns neutral; the side then gets the
+' city's value in victory points.
+SUB navy_blast (side, result AS BombardResult)
+    result = BombardResult.Holds
     IF RND > blast_base# + blast_per_ship# * fleet_size(side) THEN
         EXIT SUB
     END IF
-    result = BOMBARD_CAPITAL_HOLDS
+    result = BombardResult.CapitalHolds
     IF fleet_city(side) = side_capital(other_side(side)) THEN
         EXIT SUB
     END IF
-    result = BOMBARD_TURNS_NEUTRAL
+    result = BombardResult.TurnsNeutral
     city_owner(fleet_city(side)) = SIDE_NONE
     side_victory_points(side) = side_victory_points(side) + city_value(fleet_city(side))
 END SUB

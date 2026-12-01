@@ -34,7 +34,7 @@ SUB navy_bombard (side)
     DIM army AS INTEGER
     DIM casualties AS INTEGER
     DIM damaged AS INTEGER
-    DIM result AS INTEGER
+    DIM result AS BombardResult
     city = fleet_city(side)
     CALL clear_bottom_line
     COLOR COLOR_LIGHT_RED
@@ -74,16 +74,18 @@ SUB navy_bombard (side)
     LOOP
     CALL navy_blast(side, result)
     SELECT CASE result
-        CASE BOMBARD_HOLDS
+        CASE BombardResult.Holds
             CALL clear_bottom_line
             PRINT "Citizens of "; city_name$(city); " stand firm against the attack";
             CALL wait_seconds(opt_pause!)
             EXIT SUB
-        CASE BOMBARD_CAPITAL_HOLDS
+        CASE BombardResult.CapitalHolds
             CALL clear_bottom_line
             PRINT "The CAPITAL steadfastly stands loyal";
             CALL wait_seconds(opt_pause!)
             EXIT SUB
+        CASE BombardResult.TurnsNeutral
+            ' Shown below.
     END SELECT
     CALL clear_bottom_line
     PRINT city_name$(city); " is now  NEUTRAL";

@@ -1,12 +1,12 @@
 ' The Files menu and the menus of saved games. The file work is in io/files.bm.
 
 ' The Files menu: Load, Save, New Game and Quit. action tells the main module what
-' follows: the main menu (FILES_BACK), a new game or the program's end. Load with no saved
+' follows: the main menu (FilesAction.Back), a new game or the program's end. Load with no saved
 ' game, the "-" row, shows the menu again.
-SUB menu_files (action)
+SUB menu_files (action AS FilesAction)
     DIM again AS INTEGER
     DIM start_row AS INTEGER
-    action = FILES_BACK
+    action = FilesAction.Back
     CALL saved_games_check
     DO
         start_row = 2
@@ -40,7 +40,7 @@ SUB menu_files (action)
             CASE 3
                 CALL config_write(current_side)
                 CLS
-                action = FILES_NEW_GAME
+                action = FilesAction.NewGame
             CASE 4
                 CALL menu_quit(action)
         END SELECT
@@ -121,9 +121,9 @@ SUB menu_save_game
     CALL draw_map
 END SUB
 
-' Quit: Yes or No. action becomes FILES_QUIT on Yes, and cws.cfg keeps the battle totals of all
-' games, with the battles fought since it was last written.
-SUB menu_quit (action)
+' Quit: Yes or No. action becomes FilesAction.Quit on Yes, and cws.cfg keeps the battle totals of
+' all games, with the battles fought since it was last written.
+SUB menu_quit (action AS FilesAction)
     CALL menu_set_two("Quit", "Yes", "No")
     menu_color = COLOR_MAGENTA
     menu_col = PANEL_COL
@@ -131,7 +131,7 @@ SUB menu_quit (action)
     CALL menu_select(MENU_PLAIN, 2)
     CALL clear_right_panel
     IF menu_choice = 1 THEN
-        action = FILES_QUIT
+        action = FilesAction.Quit
         CALL config_write_totals
     END IF
 END SUB

@@ -10,7 +10,7 @@ $EXEICON:'./graphics/cws.ico'
 DIM replay AS INTEGER
 DIM message$
 DIM main_menu_start AS INTEGER
-DIM action AS INTEGER
+DIM action AS FilesAction
 DIM ended AS INTEGER
 DIM new_game AS INTEGER
 DIM month_over AS INTEGER
@@ -118,10 +118,12 @@ DO
                 main_menu_start = MAIN_FILES
                 CALL menu_files(action)
                 SELECT CASE action
-                    CASE FILES_NEW_GAME
+                    CASE FilesAction.NewGame
                         new_game = TRUE
-                    CASE FILES_QUIT
+                    CASE FilesAction.Quit
                         SYSTEM
+                    CASE FilesAction.Back
+                        ' The main menu again.
                 END SELECT
             CASE MENU_END_TURN_KEY
                 ended = TRUE

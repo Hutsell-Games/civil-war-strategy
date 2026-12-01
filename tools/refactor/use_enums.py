@@ -19,8 +19,29 @@ from pathlib import Path
 GAME = Path(__file__).resolve().parents[2]
 FOLDERS = ("ai", "commands", "draw", "game", "io", "rules", "ui")
 
-# Each group: the enum's name, then each CONST and its member.
+# Each group: the enum's name, then each CONST and its member. The first four are the results that a
+# SUB gives back through a parameter; the next five, the kinds of the events table's entries.
 GROUPS = {
+    "CombineStatus": {
+        "COMBINE_SKIPPED": "Skipped",
+        "COMBINE_TOO_LARGE": "TooLarge",
+        "COMBINE_JOINED": "Joined",
+    },
+    "SupplyResult": {
+        "SUPPLY_CUT_OFF": "CutOff",
+        "SUPPLY_NO_CASH": "NoCash",
+        "SUPPLY_BOUGHT": "Bought",
+    },
+    "BombardResult": {
+        "BOMBARD_HOLDS": "Holds",
+        "BOMBARD_CAPITAL_HOLDS": "CapitalHolds",
+        "BOMBARD_TURNS_NEUTRAL": "TurnsNeutral",
+    },
+    "FilesAction": {
+        "FILES_BACK": "Back",
+        "FILES_NEW_GAME": "NewGame",
+        "FILES_QUIT": "Quit",
+    },
     "ChanceKind": {
         "CHANCE_NUMBER": "Number",
         "CHANCE_WEIGHT": "Weight",
