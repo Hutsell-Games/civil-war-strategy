@@ -20,7 +20,8 @@ GAME = Path(__file__).resolve().parents[2]
 FOLDERS = ("ai", "commands", "draw", "game", "io", "rules", "ui")
 
 # Each group: the enum's name, then each CONST and its member. The first four are the results that a
-# SUB gives back through a parameter; the next five, the kinds of the events table's entries.
+# SUB gives back through a parameter; the next five, the kinds of the events table's entries; the
+# last seven, the modes that a SUB takes.
 GROUPS = {
     "CombineStatus": {
         "COMBINE_SKIPPED": "Skipped",
@@ -80,6 +81,49 @@ GROUPS = {
         "REDRAW_NONE": "None",
         "REDRAW_FLEETS": "Fleets",
         "REDRAW_MAP": "Map",
+    },
+    # The modes that a SUB takes as a parameter. MapMark and NavyOrder were numbered from 1 as
+    # CONSTs and are numbered from 0 as enums; neither is saved or shown.
+    "MapMark": {
+        "MARK_MOVE_LINE": "MoveLine",
+        "MARK_RECRUIT": "Recruit",
+        "MARK_EXPLOSION": "Explosion",
+        "MARK_ERASE_ARMY": "EraseArmy",
+        "MARK_ERASE_LINE": "EraseLine",
+        "MARK_FLASH_FRAME": "FlashFrame",
+        "MARK_BOX": "Box",
+        "MARK_RESTORE": "Restore",
+        "MARK_POINTER": "Pointer",
+        "MARK_ROAD": "Road",
+    },
+    "PickPurpose": {
+        "PICK_ANY": "Any",
+        "PICK_DRILL": "Drill",
+        "PICK_DETACH": "Detach",
+    },
+    "NavyOrder": {
+        "NAVY_BUILD": "Build",
+        "NAVY_ATTACK": "Attack",
+        "NAVY_SAIL": "Sail",
+        "NAVY_RAID": "Raid",
+        "NAVY_INVADE": "Invade",
+    },
+    "MessageDisplay": {
+        "SHOW_HISTORY_ONLY": "HistoryOnly",
+        "SHOW_LINE": "Line",
+        "SHOW_BOX": "Box",
+    },
+    "TrainDraw": {
+        "DRAW_ERASE": "Erase",
+        "DRAW_SHOW": "Show",
+    },
+    "SnapshotAction": {
+        "SNAP_SAVE": "Save",
+        "SNAP_RESTORE": "Restore",
+    },
+    "ArmyPicture": {
+        "ANIMATE_TAKE_PICTURE": "Take",
+        "ANIMATE_PICTURE_TAKEN": "Taken",
     },
 }
 

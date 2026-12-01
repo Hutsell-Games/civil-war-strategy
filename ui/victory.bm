@@ -225,8 +225,8 @@ SUB end_game (side, rule)
     COLOR COLOR_YELLOW
     LOCATE 4, 40 - .5 * LEN(reason$)
     IF opt_history = HISTORY_ON THEN
-        CALL scribe_message(message$, SHOW_HISTORY_ONLY)
-        CALL scribe_message(reason$, SHOW_HISTORY_ONLY)
+        CALL scribe_message(message$, MessageDisplay.HistoryOnly)
+        CALL scribe_message(reason$, MessageDisplay.HistoryOnly)
     END IF
     PRINT reason$
     CALL hall_of_fame

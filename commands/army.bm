@@ -55,7 +55,7 @@ SUB army_combine_redraw (side, city, best)
 
     CALL draw_cities
     CALL draw_army_flag(best)
-    CALL draw_map_marker(city, 0, MARK_FLASH_FRAME)
+    CALL draw_map_marker(city, 0, MapMark.FlashFrame)
     CALL draw_stack_markers(side)
 END SUB
 
@@ -132,7 +132,7 @@ SUB army_recruit (side, city, raised)
     CALL army_add_recruits(side, army, isolated)
     from_city = army_city(army)
     CALL flag_picture_save(from_city)
-    CALL draw_map_marker(army_city(army), 0, MARK_RECRUIT)
+    CALL draw_map_marker(army_city(army), 0, MapMark.Recruit)
     CALL sound_effect(2222, 1)
     CALL start_bottom_message
     PRINT "Army "; army; army_name$(army); " in "; city_name$(army_city(army)); " strength increased to ";

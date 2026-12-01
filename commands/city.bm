@@ -17,7 +17,7 @@ SUB city_capture (moving_army, city, side, weaken_fort)
     END IF
     IF was_enemy_capital THEN
         message$ = side_name$(other_side(side)) + " CAPITAL captured !"
-        CALL scribe_message(message$, SHOW_LINE)
+        CALL scribe_message(message$, MessageDisplay.Line)
         CALL show_message_box(city_name$(city) + " has fallen!", COLOR_RED)
     END IF
     CALL animate_city(city)
@@ -33,6 +33,6 @@ SUB city_fortify (side, city)
     CALL city_build_fort(side, city)
     CALL clear_bottom_line
     PRINT city_name$(city); " fortifications increased to "; city_fort(city);
-    CALL draw_map_marker(city, 0, MARK_FLASH_FRAME)
+    CALL draw_map_marker(city, 0, MapMark.FlashFrame)
     CALL draw_cities
 END SUB

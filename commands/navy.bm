@@ -39,7 +39,7 @@ SUB navy_bombard (side)
     CALL clear_bottom_line
     COLOR COLOR_LIGHT_RED
     PRINT side_name$(side); " fleet bombards "; city_name$(city);
-    CALL draw_map_marker(city, 0, MARK_EXPLOSION)
+    CALL draw_map_marker(city, 0, MapMark.Explosion)
 
     army = city_army(city)
     IF army <> 0 THEN

@@ -13,7 +13,7 @@ SUB calculate_battle (attacker, defender, winner, loser)
     attack_strength = attack_steps(7)
     defend_strength = defend_steps(8)
 
-    CALL draw_map_marker(army_city(defender), 0, MARK_POINTER)
+    CALL draw_map_marker(army_city(defender), 0, MapMark.Pointer)
     LOCATE 1, 1
     PRINT SPACE$(80)
     CALL clear_right_panel
@@ -27,7 +27,7 @@ SUB calculate_battle (attacker, defender, winner, loser)
     CALL draw_battle_winner(defender, winner, loser)
     CALL battle_losses(attacker, defender, winner, attacker_losses, defender_losses)
     CALL draw_battle_losses(attacker, defender, attacker_losses, defender_losses)
-    CALL scribe_message(battle_history_line$(attacker, defender, winner, loser, attacker_losses, defender_losses), SHOW_HISTORY_ONLY)
+    CALL scribe_message(battle_history_line$(attacker, defender, winner, loser, attacker_losses, defender_losses), MessageDisplay.HistoryOnly)
 
     IF army_is_computers(attacker) THEN
         COLOR COLOR_YELLOW
@@ -37,7 +37,7 @@ SUB calculate_battle (attacker, defender, winner, loser)
     END IF
 
     CALL battle_apply_losses(attacker, defender, winner, attacker_losses, defender_losses)
-    CALL draw_map_marker(army_city(defender), 0, MARK_RESTORE)
+    CALL draw_map_marker(army_city(defender), 0, MapMark.Restore)
 END SUB
 
 ' The attacker's half of the right panel: its name, its size and each step of its strength.

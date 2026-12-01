@@ -285,11 +285,11 @@ FUNCTION paint_block_part (image AS _MEM, bx, by, start, fill_color, border_colo
 END FUNCTION
 
 ' Saves or restores the 21-by-21 pixel area centered on x and y using saved_under_marker().
-SUB screen_snapshot (x, y, put_back)
-    SELECT CASE put_back
-        CASE SNAP_SAVE
+SUB screen_snapshot (x, y, action AS SnapshotAction)
+    SELECT CASE action
+        CASE SnapshotAction.Save
             GET (x - 10, y - 10)-(x + 10, y + 10), saved_under_marker()
-        CASE SNAP_RESTORE
+        CASE SnapshotAction.Restore
             PUT (x - 10, y - 10), saved_under_marker(), PSET
     END SELECT
 END SUB

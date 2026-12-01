@@ -117,7 +117,7 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   (`draw\icons.bm`) paints a green box over the flag. `animate_army` calls it when the last army leaves a
   city during the month's moves, and `draw_train` when it erases a train. The box cuts the river or coast
   under it, as at Harper's Ferry, until `draw_map_area` redraws the map at the month's end. Make it put
-  back the bare map with `draw_map_restore` and draw the city's mark again, as `MARK_ERASE_ARMY` does
+  back the bare map with `draw_map_restore` and draw the city's mark again, as `MapMark.EraseArmy` does
   since U42 (`docs\devnotes.md`). Screens in the middle of the month change, so the scripts need
   recording again (found 2026-11-27, review of U42).
 
@@ -138,19 +138,22 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   (`io\files.bm` line 60) and `FOR rule = 2 TO 6` in `menu_victory_conditions` (`ui\reports.bm` line 30), which
   also maps a rule to a menu row (`rule - 1`).
 - **Constants that stay CONSTs while others became enums** (2026-11-30). The events table's kinds
-  and four results that a SUB gives back are enums in `cws.bi`. These groups stay CONSTs:
+  four results that a SUB gives back and seven modes that a SUB takes are enums in `cws.bi`. These
+  groups stay CONSTs:
   - `VICTORY_*`: `victory_rule()` mixes a month (element 1), a year (element 2) and four limits
     whose sign turns the rule on or off. It is saved with `WRITE`, `menu_victory_conditions` maps a
     rule to a menu row by arithmetic, and the rule met can also be `VICTORY_WIPED_OUT`, which has
     no element. First split `victory_rule()` into named fields of a `TYPE`; that belongs with the
     engine split. An enum of the rules may follow.
-  - `TITLE_*`, `MAIN_*` and the menu styles (`MENU_PLAIN` to `MENU_MAIN_KEYS`): a title or main
-    menu value goes through `menu_value()` and comes back as the number `menu_choice`, so an enum
-    would need a conversion at each menu and would catch nothing. `menu_select`'s `kind` is
-    compared in several places in `ui\menu.bm`. Whether `NAVY_*` goes through the menu the same
-    way is not checked.
-  - Mode parameters such as `MARK_*` (`draw_map_marker`'s `mark`) are the next candidates; not
-    started.
+  - `TITLE_*` and `MAIN_*`: a title or main menu value goes through `menu_value()` and comes back
+    as the number `menu_choice`, so an enum would need a conversion at each menu and would catch
+    nothing.
+  - The menu styles (`MENU_PLAIN` to `MENU_MAIN_KEYS`) are the next candidate; not started.
+    `menu_select`'s `kind` is a mode like the seven: six SUBs of `ui\menu.bm` take it, they only
+    compare it, and every caller passes a constant.
+  - `opt_graphics`, `opt_sound` and `city_port_type()` could be enums, at the cost of a conversion
+    where each is read from a file, and for the two settings where a menu steps them. `SIDE_*` has
+    297 uses, with loops, array indexes and saved games; it is a step of its own.
 - **`total_income = union_income_bonus + 200`** (`load_cities`, `io\files.bm` line 120), where the cities are read. The 200
   may be the two capitals' income (`2 * capital_income`), but nothing says so, and the main loop works
   `total_income` out again from the sides' income. It stays a number.

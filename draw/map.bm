@@ -1,7 +1,7 @@
 ' The map: its line work (draw_map), the cities and their names, the fleets, and the markers
 ' of armies and moves (draw_map_marker, draw_stack_markers).
 
-SUB draw_map_marker (from_city, to_city, mark)
+SUB draw_map_marker (from_city, to_city, mark AS MapMark)
     DIM x AS INTEGER
     DIM y AS INTEGER
     DIM x1 AS INTEGER
@@ -19,19 +19,19 @@ SUB draw_map_marker (from_city, to_city, mark)
     x1 = city_x(to_city)
     y1 = city_y(to_city)
     SELECT CASE mark
-        CASE MARK_MOVE_LINE
+        CASE MapMark.MoveLine
             CALL line_styled(x, y, x1, y1, 15, &HF0F0&)
 
-        CASE MARK_RECRUIT
+        CASE MapMark.Recruit
             FOR i = 6 TO 8
                 LINE (x - i, y - i + 3)-(x + i, y + i - 3), 14, B
             NEXT i
             CALL wait_seconds(.1)
 
-        CASE MARK_EXPLOSION
+        CASE MapMark.Explosion
             x = city_x(from_city)
             y = city_y(from_city)
-            CALL screen_snapshot(x, y, SNAP_SAVE)
+            CALL screen_snapshot(x, y, SnapshotAction.Save)
             FOR j = 1 TO 3
                 FOR i = 4 TO 10 STEP 1
                     CIRCLE (x, y), i, 4
@@ -42,10 +42,10 @@ SUB draw_map_marker (from_city, to_city, mark)
                     END IF
                 NEXT i
                 CALL wait_seconds(.1)
-                CALL screen_snapshot(x, y, SNAP_RESTORE)
+                CALL screen_snapshot(x, y, SnapshotAction.Restore)
             NEXT j
 
-        CASE MARK_ERASE_ARMY
+        CASE MapMark.EraseArmy
             IF city_army(from_city) = 0 THEN
                 CALL draw_map_restore(x - 8, y - 6, x + 10, y + 8)
             END IF
@@ -57,30 +57,30 @@ SUB draw_map_marker (from_city, to_city, mark)
                 CALL draw_city(from_city)
             END IF
 
-        CASE MARK_ERASE_LINE
+        CASE MapMark.EraseLine
             IF x1 + y1 > 0 THEN
                 CALL line_styled(x, y, x1, y1, 2, &HF0F0&)
             END IF
 
-        CASE MARK_FLASH_FRAME
+        CASE MapMark.FlashFrame
             x = city_x(from_city)
             y = city_y(from_city)
-            CALL screen_snapshot(x, y, SNAP_SAVE)
+            CALL screen_snapshot(x, y, SnapshotAction.Save)
             LINE (x - 9, y - 9)-(x + 9, y + 9), 15, B
             LINE (x - 10, y - 10)-(x + 10, y + 10), 15, B
             CALL sound_effect(3999, .3)
             CALL wait_seconds(opt_pause! - .5)
-            CALL screen_snapshot(x, y, SNAP_RESTORE)
-        CASE MARK_BOX ' draw white box
+            CALL screen_snapshot(x, y, SnapshotAction.Restore)
+        CASE MapMark.Box ' draw white box
             GET (x - 8, y - 8)-(x + 8, y + 8), saved_under_marker()
             LINE (x - 7, y - 7)-(x + 7, y + 7), 15, B
             LINE (x - 8, y - 6)-(x + 8, y + 6), 15, B
-        CASE MARK_RESTORE ' replace old image
+        CASE MapMark.Restore ' replace old image
             IF x > 0 THEN
                 PUT (x - 8, y - 8), saved_under_marker(), PSET
             END IF
 
-        CASE MARK_POINTER ' draw arrow pointer
+        CASE MapMark.Pointer ' draw arrow pointer
             GET (x - 8, y - 8)-(x + 10, y + 7), saved_under_marker()
             x = x + 7
             y = y + 5
@@ -93,7 +93,7 @@ SUB draw_map_marker (from_city, to_city, mark)
             LINE -(x + 1, y), 12
             CALL paint_fill(x - 2, y - 1, 15, 12)
 
-        CASE MARK_ROAD
+        CASE MapMark.Road
             CALL line_styled(x + 12, y + 11, x1, y1, 0, &H1111&)
     END SELECT
 END SUB
@@ -107,7 +107,7 @@ SUB draw_cities
             _CONTINUE
         END IF
         FOR road = 1 TO city_road_count(city)
-            CALL draw_map_marker(city, city_road(city, road), MARK_ROAD)
+            CALL draw_map_marker(city, city_road(city, road), MapMark.Road)
         NEXT road
     NEXT city
 END SUB
@@ -449,7 +449,7 @@ SUB draw_move_lines (side)
     DIM army AS INTEGER
     FOR army = side_first_army(side) TO side_last_army(side)
         IF army_exists(army) AND army_has_move(army) THEN
-            CALL draw_map_marker(army_city(army), army_order(army), MARK_MOVE_LINE)
+            CALL draw_map_marker(army_city(army), army_order(army), MapMark.MoveLine)
         END IF
     NEXT army
 END SUB
@@ -817,7 +817,7 @@ SUB draw_map_marks
     ' goes over it, as when the train was sent (railroad_start).
     FOR side = SIDE_UNION TO SIDE_REBEL
         IF train_army(side) > 0 THEN
-            CALL draw_train(side, DRAW_SHOW)
+            CALL draw_train(side, TrainDraw.Show)
         END IF
     NEXT side
     CALL draw_army_flags

@@ -7,8 +7,8 @@ SUB draw_ai_plan (army, text_color)
         CALL clear_bottom_line
         PRINT army_name$(army); " plans to move from "; city_name$(army_city(army)); " to "; city_name$(army_order(army));
     END IF
-    CALL draw_map_marker(army_city(army), army_order(army), MARK_MOVE_LINE)
-    CALL draw_map_marker(army_city(army), army_order(army), MARK_POINTER)
+    CALL draw_map_marker(army_city(army), army_order(army), MapMark.MoveLine)
+    CALL draw_map_marker(army_city(army), army_order(army), MapMark.Pointer)
     CALL wait_seconds(opt_pause! - 1)
     PUT (city_x(army_city(army)) - 20, city_y(army_city(army)) - 19), saved_under_marker(), PSET
 END SUB

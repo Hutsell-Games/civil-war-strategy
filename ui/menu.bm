@@ -313,9 +313,9 @@ SUB menu_mark_row (kind, row, menu_width, row_shown)
     DIM face_pic AS INTEGER
     SELECT CASE kind
         CASE MENU_CITY_BOX
-            CALL draw_map_marker(menu_value(row), 0, MARK_BOX)
+            CALL draw_map_marker(menu_value(row), 0, MapMark.Box)
         CASE MENU_CITY_ARMY
-            CALL draw_map_marker(menu_value(row), 0, MARK_POINTER)
+            CALL draw_map_marker(menu_value(row), 0, MapMark.Pointer)
             army = city_army(menu_value(row))
             IF army > 0 THEN
                 row_shown = TRUE
@@ -337,7 +337,7 @@ SUB menu_mark_row (kind, row, menu_width, row_shown)
         CASE MENU_ARMY_STATS
             CALL draw_army_stats(menu_value(row))
         CASE MENU_ARMY_POINTER
-            CALL draw_map_marker(army_city(menu_value(row)), 0, MARK_POINTER)
+            CALL draw_map_marker(army_city(menu_value(row)), 0, MapMark.Pointer)
         CASE MENU_FACES
             IF opt_graphics >= GRAPHICS_FULL AND row > 0 THEN
                 LINE (548, 148)-(592, 216), 15, B
@@ -355,7 +355,7 @@ SUB menu_mark_row (kind, row, menu_width, row_shown)
                 END IF
             END IF
         CASE MENU_CITY_POINTER
-            CALL draw_map_marker(menu_value(row), 0, MARK_POINTER)
+            CALL draw_map_marker(menu_value(row), 0, MapMark.Pointer)
     END SELECT
 END SUB
 
@@ -363,9 +363,9 @@ END SUB
 SUB menu_unmark_row (kind, row)
     SELECT CASE kind
         CASE MENU_CITY_BOX, MENU_CITY_ARMY, MENU_CITY_POINTER
-            CALL draw_map_marker(menu_value(row), 0, MARK_RESTORE)
+            CALL draw_map_marker(menu_value(row), 0, MapMark.Restore)
         CASE MENU_ARMY_POINTER
-            CALL draw_map_marker(army_city(menu_value(row)), 0, MARK_RESTORE)
+            CALL draw_map_marker(army_city(menu_value(row)), 0, MapMark.Restore)
     END SELECT
 END SUB
 

@@ -28,7 +28,7 @@ SUB flag_picture_restore (city)
 END SUB
 
 ' Animate the army flag icon as it moves between locations.
-SUB animate_army (army, picture_taken)
+SUB animate_army (army, picture_taken AS ArmyPicture)
     DIM step_y AS INTEGER
     DIM from_city AS INTEGER
     DIM to_city AS INTEGER
@@ -41,7 +41,7 @@ SUB animate_army (army, picture_taken)
     CALL city_update_occupier(from_city)
     CALL draw_city_flag(from_city)
 
-    IF picture_taken = ANIMATE_TAKE_PICTURE THEN
+    IF picture_taken = ArmyPicture.Take THEN
         CALL flag_picture_save(from_city)
         IF city_army(from_city) = 0 THEN
             CALL draw_erase_flag(from_city)
@@ -94,8 +94,8 @@ SUB draw_army_flag (army)
     END IF
 END SUB
 
-' Shows the side's train beside its current city, or erases it when show is 0.
-SUB draw_train (side, show)
+' Shows the side's train beside its current city, or erases it when show is TrainDraw.Erase.
+SUB draw_train (side, show AS TrainDraw)
     DIM city AS INTEGER
     DIM x AS INTEGER
     DIM side_color AS INTEGER
@@ -107,13 +107,13 @@ SUB draw_train (side, show)
     x = flag_x(city)
     y = flag_y(city)
     SELECT CASE show
-        CASE IS > 0
+        CASE TrainDraw.Show
             LINE (x - 8, y - 6)-(x + 10, y + 7), 10, BF
             PSET (x - 6, y - 2), 3
             side_color = side_bright_color(side)
             DRAW "C0S4" + TRAIN_OUTLINE$ + "U8L2U5BF4S8"
             CALL paint_at_pen(side_color, 0)
-        CASE ELSE
+        CASE TrainDraw.Erase
             CALL draw_erase_flag(city)
             ' The outline's tail reaches past the flag's box, just above the city's dot: three pixels.
             LINE (x + 11, y + 4)-(x + 11, y + 5), 2

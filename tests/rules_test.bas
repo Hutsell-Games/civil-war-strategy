@@ -1124,18 +1124,19 @@ END SUB
 ' ------------------------------------------- ai_navy_first_action and menu_navy_items
 
 SUB TestAiNavyChangesItsOrder
-    action = NAVY_ATTACK
+    DIM action AS NavyOrder
+    action = NavyOrder.Attack
     CALL ai_navy_first_action(1, action)
-    AssertEqualInt NAVY_BUILD, action, "no fleet: build"
-    fleet_city(1) = 5: action = NAVY_ATTACK
+    AssertEqualStr ENUMNAME$(NavyOrder.Build), ENUMNAME$(action), "no fleet: build"
+    fleet_city(1) = 5: action = NavyOrder.Attack
     CALL ai_navy_first_action(1, action)
-    AssertEqualInt NAVY_ATTACK, action, "a fleet in port: the order stands"
+    AssertEqualStr ENUMNAME$(NavyOrder.Attack), ENUMNAME$(action), "a fleet in port: the order stands"
     raiding_side = 2: raid_loss = 3
     CALL ai_navy_first_action(1, action)
-    AssertEqualInt NAVY_RAID, action, "the Rebels' raiders sank commerce: raid back"
+    AssertEqualStr ENUMNAME$(NavyOrder.Raid), ENUMNAME$(action), "the Rebels' raiders sank commerce: raid back"
     fleet_pursuit = TRUE
     CALL ai_navy_first_action(1, action)
-    AssertEqualInt NAVY_SAIL, action, "the enemy's fleet is to be pursued: sail"
+    AssertEqualStr ENUMNAME$(NavyOrder.Sail), ENUMNAME$(action), "the enemy's fleet is to be pursued: sail"
 END SUB
 
 SUB TestNavyMenuOffersWhatTheFleetCanDo
@@ -3162,6 +3163,7 @@ END SUB
 ' Off an enemy city with an army, on a roll above .5, the computer's fleet sails on and does
 ' not bombard the army. The seed is the first whose first number is above .5.
 SUB TestAiNavyAttackSailsFromAnArmy
+    DIM action AS NavyOrder
     fleet_city(2) = 5: fleet_size(2) = 2: fleet_ships$(2) = STRING$(2, SHIP_WOODEN$)
     city_owner(5) = 1: city_army(5) = 3: army_city(3) = 5: army_size(3) = 50
     FOR seed = 1 TO 100
@@ -3169,9 +3171,9 @@ SUB TestAiNavyAttackSailsFromAnArmy
         IF RND > .5 THEN EXIT FOR
     NEXT seed
     RANDOMIZE USING seed
-    action = NAVY_ATTACK: again = FALSE
+    action = NavyOrder.Attack: again = FALSE
     CALL ai_navy_attack(2, action, again)
-    AssertEqualInt NAVY_SAIL, action, "the order is Sail"
+    AssertEqualStr ENUMNAME$(NavyOrder.Sail), ENUMNAME$(action), "the order is Sail"
     AssertEqualInt TRUE, again, "the fleet goes on to sail"
     AssertEqualInt 50, army_size(3), "the army is not bombarded"
 END SUB
@@ -3179,16 +3181,17 @@ END SUB
 ' The Rebel computer weighs an invasion by the enemy near the city its own fleet lies off.
 ' The Union's fleet at sea, city 99, stopped the game before (G50).
 SUB TestAiNavyAdjustInvadesByItsOwnCity
+    DIM action AS NavyOrder
     current_side = SIDE_UNION: opt_realism = REALISM_OFF
     fleet_city(SIDE_REBEL) = 6: fleet_size(SIDE_REBEL) = 2: fleet_ships$(SIDE_REBEL) = "WW"
     fleet_city(SIDE_UNION) = FLEET_AT_SEA: fleet_size(SIDE_UNION) = 1: fleet_ships$(SIDE_UNION) = "W"
-    action = NAVY_SAIL: quit = FALSE
+    action = NavyOrder.Sail: quit = FALSE
     CALL ai_navy_adjust(SIDE_REBEL, action, quit)
-    AssertEqualInt NAVY_INVADE, action, "no enemy near city 6: it invades"
+    AssertEqualStr ENUMNAME$(NavyOrder.Invade), ENUMNAME$(action), "no enemy near city 6: it invades"
     city_road(6, 1) = 7: city_owner(7) = SIDE_UNION: city_army(7) = 1: army_city(1) = 7: army_size(1) = 900
-    action = NAVY_SAIL
+    action = NavyOrder.Sail
     CALL ai_navy_adjust(SIDE_REBEL, action, quit)
-    AssertEqualInt NAVY_SAIL, action, "90,000 Union troops beside city 6: it does not"
+    AssertEqualStr ENUMNAME$(NavyOrder.Sail), ENUMNAME$(action), "90,000 Union troops beside city 6: it does not"
 END SUB
 
 ' ------------------- the tuning files (io/tuning_file.bm, io/tuning_knobs.bm)

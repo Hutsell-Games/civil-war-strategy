@@ -56,7 +56,7 @@ SUB menu_army_move
     DIM army AS INTEGER
     DIM city AS INTEGER
     DIM road AS INTEGER
-    CALL menu_army_select(army, city, PICK_ANY)
+    CALL menu_army_select(army, city, PickPurpose.Any)
     IF city <= 0 OR army <= 0 THEN
         IF army = -1 THEN
             CALL turn_set_moves_done(TRUE)
@@ -96,7 +96,7 @@ SUB menu_army_move
     PRINT "Army "; army; " "; army_name$(army); " is moving from "; city_name$(city); " to "; city_name$(menu_value(menu_choice));
     CALL sound_effect(2200, .5)
     CALL sound_effect(2900, .7)
-    CALL draw_map_marker(city, menu_value(menu_choice), MARK_MOVE_LINE)
+    CALL draw_map_marker(city, menu_value(menu_choice), MapMark.MoveLine)
     CALL army_set_order(army, menu_value(menu_choice))
     CALL wait_seconds(opt_pause!)
     CALL clear_bottom_line
@@ -104,8 +104,8 @@ SUB menu_army_move
 END SUB
 
 ' Picks an unordered army and its city, returning army = -1 when none is available and 0 on cancellation.
-' purpose (PICK_ANY, PICK_DRILL or PICK_DETACH) limits the armies offered (menu_army_offered).
-SUB menu_army_select (army, city, purpose)
+' purpose (a PickPurpose: Any, Drill or Detach) limits the armies offered (menu_army_offered).
+SUB menu_army_select (army, city, purpose AS PickPurpose)
     DIM last_army AS INTEGER
     DIM first_army AS INTEGER
     DIM candidate AS INTEGER
@@ -161,17 +161,17 @@ SUB menu_army_select (army, city, purpose)
     army = menu_value(menu_choice)
 END SUB
 
-' Whether menu_army_select offers the army for the purpose (PICK_ANY, PICK_DRILL or PICK_DETACH):
+' Whether menu_army_select offers the army for the purpose (a PickPurpose: Any, Drill or Detach):
 ' it has no order, and Army Drill or Detach can act on it.
-FUNCTION menu_army_offered (army, purpose)
+FUNCTION menu_army_offered (army, purpose AS PickPurpose)
     menu_army_offered = FALSE
     IF NOT army_exists(army) OR army_order(army) <> ORDER_NONE THEN
         EXIT FUNCTION
     END IF
-    IF purpose = PICK_DRILL AND NOT army_can_drill(army) THEN
+    IF purpose = PickPurpose.Drill AND NOT army_can_drill(army) THEN
         EXIT FUNCTION
     END IF
-    IF purpose = PICK_DETACH AND NOT army_can_detach(army) THEN
+    IF purpose = PickPurpose.Detach AND NOT army_can_detach(army) THEN
         EXIT FUNCTION
     END IF
     menu_army_offered = TRUE
@@ -291,7 +291,7 @@ SUB menu_army_cancel (side)
     CALL start_bottom_message
     PRINT army_name$(army); " has cancelled move to "; city_name$(army_order(army));
     CALL wait_seconds(1)
-    CALL draw_map_marker(army_city(army), army_order(army), MARK_ERASE_ARMY)
+    CALL draw_map_marker(army_city(army), army_order(army), MapMark.EraseArmy)
     CALL army_set_order(army, ORDER_NONE)
     CALL sound_effect(2999, .5)
     CALL draw_stack_markers(side)
@@ -333,7 +333,7 @@ SUB menu_army_relieve (side)
         EXIT SUB
     END IF
     army = menu_value(menu_choice)
-    CALL draw_map_marker(army_city(army), 0, MARK_POINTER)
+    CALL draw_map_marker(army_city(army), 0, MapMark.Pointer)
 
     old_name$ = army_name$(army)
     CALL army_free_leader(army, slot)
@@ -359,7 +359,7 @@ SUB menu_army_relieve (side)
     CALL clear_bottom_line
     PRINT new_name$; " has replaced "; old_name$; " in "; city_name$(army_city(army));
     CALL wait_seconds(PAUSE_LONG)
-    CALL draw_map_marker(army_city(army), 0, MARK_RESTORE)
+    CALL draw_map_marker(army_city(army), 0, MapMark.Restore)
     CALL clear_bottom_line
 END SUB
 
@@ -453,7 +453,7 @@ SUB menu_army_detach (again)
     COLOR COLOR_YELLOW
     LOCATE 4, PANEL_TEXT_COL
     PRINT "DETACH UNIT"
-    CALL menu_army_select(army, city, PICK_DETACH)
+    CALL menu_army_select(army, city, PickPurpose.Detach)
     IF army = -1 THEN
         CALL start_bottom_message
         PRINT "No armies remain eligible to detach in "; month_name$(turn_month);
@@ -486,7 +486,7 @@ SUB menu_army_drill (again)
     COLOR COLOR_YELLOW
     LOCATE 4, PANEL_TEXT_COL
     PRINT "DRILL ARMY"
-    CALL menu_army_select(army, city, PICK_DRILL)
+    CALL menu_army_select(army, city, PickPurpose.Drill)
     IF army = -1 THEN
         CALL start_bottom_message
         PRINT "No armies remain eligible for drills in "; month_name$(turn_month);

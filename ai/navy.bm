@@ -5,12 +5,12 @@
 SUB ai_fleet_orders (side)
     IF current_side = SIDE_REBEL AND NOT fleet_exists(SIDE_UNION) AND fleet_size(SIDE_UNION) < 1 AND city_owner(AI_UNION_FLEET_CITY) = SIDE_UNION AND side_cash(SIDE_UNION) > cost_ship THEN
         fleet_city(SIDE_UNION) = AI_UNION_FLEET_CITY
-        CALL ai_navy_carry_out(SIDE_UNION, NAVY_BUILD)
+        CALL ai_navy_carry_out(SIDE_UNION, NavyOrder.Build)
         CALL navy_drop_empty_fleet(SIDE_UNION)
     ELSE
         IF fleet_is_at_sea(side) THEN
             IF RND < .9 THEN
-                CALL ai_navy_carry_out(side, NAVY_SAIL)
+                CALL ai_navy_carry_out(side, NavyOrder.Sail)
             END IF
             EXIT SUB
         END IF
@@ -18,7 +18,7 @@ SUB ai_fleet_orders (side)
         ' port, and with no fleet it read the owner of city 0, the side whose fleet had the last
         ' order (navy_mark_side).
         IF navy_can_build(side) THEN
-            CALL ai_navy_carry_out(side, NAVY_BUILD)
+            CALL ai_navy_carry_out(side, NavyOrder.Build)
         END IF
     END IF
 
@@ -30,21 +30,21 @@ SUB ai_fleet_orders (side)
     '                     move ships & prohibit further action this turn
     IF NOT fleet_is_at_sea(side) THEN
         IF city_owner(fleet_city(side)) = side OR city_owner(fleet_city(side)) = SIDE_NONE THEN
-            CALL ai_navy_carry_out(side, NAVY_SAIL)
+            CALL ai_navy_carry_out(side, NavyOrder.Sail)
             EXIT SUB
         END IF
     ELSE
         IF RND < .5 THEN
-            CALL ai_navy_carry_out(side, NAVY_SAIL)
+            CALL ai_navy_carry_out(side, NavyOrder.Sail)
         END IF
         EXIT SUB
     END IF
 
     ' The fleet lies off an enemy city here.
     IF city_army(fleet_city(side)) = 0 OR RND > .3 THEN
-        CALL ai_navy_carry_out(side, NAVY_ATTACK) 'attack
+        CALL ai_navy_carry_out(side, NavyOrder.Attack) 'attack
     ELSE
-        CALL ai_navy_carry_out(side, NAVY_SAIL) 'move
+        CALL ai_navy_carry_out(side, NavyOrder.Sail) 'move
     END IF
 END SUB
 
@@ -92,12 +92,12 @@ FUNCTION ai_pick_port (side, ports(), count)
     END IF
 END FUNCTION
 
-' The computer's fleet carries out an order: NAVY_BUILD, NAVY_ATTACK or NAVY_SAIL. The order
-' is first changed to what the fleet's state calls for (ai_navy_first_action), and looked at
+' The computer's fleet carries out an order: NavyOrder.Build, NavyOrder.Attack or NavyOrder.Sail.
+' The order is first changed to what the fleet's state calls for (ai_navy_first_action), and looked at
 ' again before each action (ai_navy_adjust). An action may ask for another, for example after
 ' a ship is built.
-SUB ai_navy_carry_out (side, order)
-    DIM action AS INTEGER
+SUB ai_navy_carry_out (side, order AS NavyOrder)
+    DIM action AS NavyOrder
     DIM quit AS INTEGER
     DIM again AS INTEGER
     action = order
@@ -112,15 +112,15 @@ SUB ai_navy_carry_out (side, order)
         END IF
         again = FALSE
         SELECT CASE action
-            CASE NAVY_BUILD
+            CASE NavyOrder.Build
                 CALL ai_navy_build(side, again)
-            CASE NAVY_ATTACK
+            CASE NavyOrder.Attack
                 CALL ai_navy_attack(side, action, again)
-            CASE NAVY_SAIL
+            CASE NavyOrder.Sail
                 CALL ai_navy_sail(side, again)
-            CASE NAVY_RAID
+            CASE NavyOrder.Raid
                 CALL ai_navy_raid(side, again)
-            CASE NAVY_INVADE
+            CASE NavyOrder.Invade
                 CALL ai_navy_invade(side)
         END SELECT
     LOOP WHILE again
@@ -166,9 +166,9 @@ SUB ai_navy_build (side, again)
 END SUB
 
 ' Attack, for the computer: the fleet bombards the enemy city it lies off. Off a city with
-' an army, on an even chance, and off a neutral city the order becomes NAVY_SAIL and again
+' an army, on an even chance, and off a neutral city the order becomes NavyOrder.Sail and again
 ' is 1.
-SUB ai_navy_attack (side, action, again)
+SUB ai_navy_attack (side, action AS NavyOrder, again)
     again = FALSE
     IF fleet_is_at_sea(side) THEN
         again = TRUE
@@ -181,7 +181,7 @@ SUB ai_navy_attack (side, action, again)
     ' then bombarded all the same (docs/rule-changes.md, G24). BASIC works out both sides of
     ' AND and OR, so the RND is drawn once each call.
     IF (city_army(fleet_city(side)) > 0 AND RND > .5) OR city_owner(fleet_city(side)) = SIDE_NONE THEN
-        action = NAVY_SAIL
+        action = NavyOrder.Sail
         again = TRUE
         EXIT SUB
     END IF
@@ -265,15 +265,15 @@ END SUB
 
 ' The computer's order for its fleet, changed to what the fleet's state calls for: build
 ' with no fleet, raid back when the enemy's raiders sank commerce, sail after the enemy's fleet.
-SUB ai_navy_first_action (side, action)
+SUB ai_navy_first_action (side, action AS NavyOrder)
     IF NOT fleet_exists(side) THEN
-        action = NAVY_BUILD
+        action = NavyOrder.Build
     ELSE
         IF raiding_side = other_side(side) AND raid_loss > 0 THEN
-            action = NAVY_RAID
+            action = NavyOrder.Raid
         END IF
         IF fleet_pursuit THEN
-            action = NAVY_SAIL
+            action = NavyOrder.Sail
         END IF
     END IF
 END SUB
@@ -283,17 +283,17 @@ END SUB
 ' It invades when the fleet can (navy_can_invade) and the enemy near the city it lies off is
 ' weak. The original looked near the Union's fleet for either side. For the Rebels that read the
 ' wrong city, and city 99 when the Union's fleet was at sea, which stopped the game (G50).
-SUB ai_navy_adjust (side, action, quit)
-    IF action = NAVY_BUILD AND NOT navy_can_build(side) THEN
+SUB ai_navy_adjust (side, action AS NavyOrder, quit)
+    IF action = NavyOrder.Build AND NOT navy_can_build(side) THEN
         quit = TRUE
         EXIT SUB
     END IF
-    IF NOT fleet_exists(side) AND action = NAVY_SAIL THEN
-        action = NAVY_BUILD
+    IF NOT fleet_exists(side) AND action = NavyOrder.Sail THEN
+        action = NavyOrder.Build
     END IF
     IF navy_can_invade(side) THEN
         IF city_nearby_enemy_strength(fleet_city(side)) < 100 THEN
-            action = NAVY_INVADE
+            action = NavyOrder.Invade
         END IF
     END IF
 END SUB

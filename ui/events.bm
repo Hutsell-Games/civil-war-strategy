@@ -40,7 +40,7 @@ SUB special_events
     IF event_side = SIDE_UNION THEN
         CALL clear_bottom_line
     END IF
-    CALL scribe_message(event_message$(event_text$(event, variant)), SHOW_BOX)
+    CALL scribe_message(event_message$(event_text$(event, variant)), MessageDisplay.Box)
     CALL event_show_then(event, raid_before)
 
     ' The tune of the side the event is good for: the side whose events were tried. It stays
@@ -78,7 +78,7 @@ SUB event_show_then (event, raid_before)
     DIM redraw AS EventRedraw
     redraw = event_redraw(event)
     IF event_then(event) <> 0 THEN
-        CALL scribe_message(event_message$(event_text$(event_then(event), 0)), SHOW_BOX)
+        CALL scribe_message(event_message$(event_text$(event_then(event), 0)), MessageDisplay.Box)
         ' EventRedraw.Map is the largest: the map holds the fleets.
         IF event_redraw(event_then(event)) > redraw THEN
             redraw = event_redraw(event_then(event))

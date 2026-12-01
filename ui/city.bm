@@ -37,7 +37,7 @@ SUB menu_city_fortify (city)
     COLOR COLOR_CYAN
     CALL city_fortify(current_side, city)
     IF army_has_move(army) THEN
-        CALL draw_map_marker(army_city(army), army_order(army), MARK_ERASE_LINE)
+        CALL draw_map_marker(army_city(army), army_order(army), MapMark.EraseLine)
     END IF
     CALL army_set_order(army, ORDER_BUSY)
     CALL draw_army_flag(army)

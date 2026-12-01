@@ -28,13 +28,15 @@ SUB show_message_box (text$, box_color)
 END SUB
 
 ' Shows the message as a line or box when requested and appends it to cws.his when History is on.
-SUB scribe_message (text$, display)
+SUB scribe_message (text$, display AS MessageDisplay)
     DIM file_num AS INTEGER
     SELECT CASE display
-        CASE SHOW_LINE
+        CASE MessageDisplay.HistoryOnly
+            ' Nothing is shown.
+        CASE MessageDisplay.Line
             CALL clear_bottom_line
             PRINT text$;
-        CASE SHOW_BOX
+        CASE MessageDisplay.Box
             CALL show_message_box(text$, COLOR_RED)
     END SELECT
     IF opt_history = HISTORY_ON THEN

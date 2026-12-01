@@ -61,22 +61,26 @@ CONST MAIN_INFORM = 6
 CONST MAIN_COMMANDS = 7
 CONST MAIN_UTILITY = 8
 CONST MAIN_FILES = 9
-' The marks of draw_map_marker, its third argument.
-CONST MARK_MOVE_LINE = 1
-CONST MARK_RECRUIT = 2
-CONST MARK_EXPLOSION = 3
-CONST MARK_ERASE_ARMY = 4
-CONST MARK_ERASE_LINE = 5
-CONST MARK_FLASH_FRAME = 6
-CONST MARK_BOX = 7
-CONST MARK_RESTORE = 8
-CONST MARK_POINTER = 9
-CONST MARK_ROAD = 11
-' What menu_army_select picks an army for: any army with no order, or one that Army Drill can
-' improve (army_can_drill), or one that Detach can split (army_can_detach).
-CONST PICK_ANY = 0
-CONST PICK_DRILL = 1
-CONST PICK_DETACH = 2
+' draw_map_marker's mark: what it draws at a city, or from a city to another.
+ENUM MapMark
+    MoveLine
+    Recruit
+    Explosion
+    EraseArmy
+    EraseLine
+    FlashFrame
+    Box
+    Restore
+    Pointer
+    Road
+END ENUM
+' menu_army_select's purpose, what it picks an army for: any army with no order, or one that Army
+' Drill can improve (army_can_drill), or one that Detach can split (army_can_detach).
+ENUM PickPurpose
+    Any
+    Drill
+    Detach
+END ENUM
 ' The modes of menu_select: what it shows beside the option the player is on.
 CONST MENU_PLAIN = 0
 CONST MENU_CITY_BOX = 1
@@ -92,24 +96,35 @@ CONST MENU_MAIN_KEYS = 10
 CONST MENU_NO_KEYS = -1
 ' menu_box_type: a double line round the menu (0, no line, and 1, a single line, have no caller).
 CONST BOX_DOUBLE = 2
-' The computer's order for its fleet (ai_navy_carry_out): the rows of the Ships menu.
-CONST NAVY_BUILD = 1
-CONST NAVY_ATTACK = 2
-CONST NAVY_SAIL = 3
-CONST NAVY_RAID = 4
-CONST NAVY_INVADE = 5
+' The computer's order for its fleet: ai_navy_carry_out's order, and the action it becomes.
+ENUM NavyOrder
+    Build
+    Attack
+    Sail
+    Raid
+    Invade
+END ENUM
 ' scribe_message's display: write to the history only, or also on the bottom line, or in a box.
-CONST SHOW_HISTORY_ONLY = 0
-CONST SHOW_LINE = 1
-CONST SHOW_BOX = 2
-' draw_train's show, and screen_snapshot's put_back.
-CONST DRAW_ERASE = 0
-CONST DRAW_SHOW = 1
-CONST SNAP_SAVE = 0
-CONST SNAP_RESTORE = 1
-' animate_army's flag: take the picture of the army from its city first, or use the one taken already.
-CONST ANIMATE_TAKE_PICTURE = 0
-CONST ANIMATE_PICTURE_TAKEN = 1
+ENUM MessageDisplay
+    HistoryOnly
+    Line
+    Box
+END ENUM
+' draw_train's show: erase the train or draw it.
+ENUM TrainDraw
+    Erase
+    Show
+END ENUM
+' screen_snapshot's action: save the area under a marker, or put it back.
+ENUM SnapshotAction
+    Save
+    Restore
+END ENUM
+' animate_army's picture_taken: take the picture of the army from its city first, or use the one taken already.
+ENUM ArmyPicture
+    Take
+    Taken
+END ENUM
 ' army_combine_add's status: the army does not join, would make army 0 too large, or joins.
 ENUM CombineStatus
     Skipped
