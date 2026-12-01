@@ -207,6 +207,9 @@ check | new_army_size <= max_army_size | new_army_size may not be above max_army
 # the cap, and army_detach rounds the detached troops: a part of 0 troops would be an army.
 check | new_army_size + 2 * balance_recruits <= max_army_size | new_army_size plus 2 times balance_recruits may not be above max_army_size
 check | min_detach_size * detach_share >= 1 | min_detach_size times detach_share must be 1 or more
+# The same for the part that stays: its share of troops grows with the army, so the smallest army that
+# may detach is the one to check.
+check | min_detach_size * (1 - detach_share) >= 1 | min_detach_size times 1 minus detach_share must be 1 or more
 check | reinforce_size <= max_army_size | reinforce_size may not be above max_army_size
 check | invasion_army_size <= max_army_size | invasion_army_size may not be above max_army_size
 # The points: a side's points settle where a month's gain equals what points_kept takes away. The

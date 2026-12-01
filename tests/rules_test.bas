@@ -3323,6 +3323,9 @@ SUB TestTuningRulesBetweenKnobs
     new_army_supply_spread = 6
     AssertEqualStr "new_army_supply, new_army_supply_spread and union_new_army_supply may add up to 10 at most", tuning_relations$, "a sum too large"
     CALL tuning_defaults
+    min_detach_size = 2: detach_share# = .99
+    AssertEqualStr "min_detach_size times 1 minus detach_share must be 1 or more", tuning_relations$, "an army of 2 at .99 would keep no troops"
+    CALL tuning_defaults
     CHDIR TestTempDir$
     f = FREEFILE: OPEN "big.dat" FOR OUTPUT AS #f: PRINT #f, "cost_ship = 6000": CLOSE #f
     CALL tuning_read("big.dat")

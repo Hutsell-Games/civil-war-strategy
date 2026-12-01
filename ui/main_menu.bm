@@ -123,8 +123,6 @@ END SUB
 SUB menu_title
     CALL clear_bottom_line
     CALL wait_seconds(.3)
-    menu_box_type = BOX_DOUBLE
-    menu_highlight = COLOR_WHITE
     menu_text$(0) = "Civil War Strategy"
     menu_item_count = 0
     IF any_saved_game THEN
@@ -137,6 +135,7 @@ SUB menu_title
         menu_col = 33
         menu_row = 20
         menu_color = COLOR_MAGENTA
+        menu_highlight = COLOR_WHITE
         CALL menu_select(MENU_NO_KEYS, menu_item_count - 1)
     LOOP WHILE menu_choice = MENU_ESCAPED
     IF menu_choice > 0 THEN
@@ -161,6 +160,7 @@ SUB menu_scenario (picked)
     menu_col = 58
     menu_row = 20
     menu_color = COLOR_MAGENTA
+    menu_highlight = COLOR_WHITE
     menu_item_count = scenario_count
     CALL menu_select(MENU_NO_KEYS, scenario_now)
     picked = 0

@@ -45,6 +45,9 @@ DO
         picked = scenario_now
         IF title_choice = TITLE_RESUME THEN
             CLS
+            ' The Load menu in the title menu's colors; from Files it has the main menu's.
+            menu_color = COLOR_MAGENTA
+            menu_highlight = COLOR_WHITE
             CALL menu_load_game
             IF menu_choice < 1 THEN
                 picked = 0

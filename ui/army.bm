@@ -152,6 +152,8 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     CALL menu_bubble_sort(menu_item_count)
     menu_col = PANEL_COL
     menu_row = 15
+    menu_color = COLOR_CYAN
+    menu_highlight = COLOR_WHITE
     CALL menu_select(MENU_ARMY_STATS, 1)
     CALL clear_right_panel
     IF menu_choice < 0 THEN
@@ -260,7 +262,8 @@ SUB menu_army_cancel (side)
     CALL menu_bubble_sort(menu_item_count)
     menu_col = PANEL_COL
     menu_row = 2
-    menu_box_type = BOX_DOUBLE
+    menu_color = COLOR_CYAN
+    menu_highlight = COLOR_WHITE
     menu_text$(0) = "Cancel"
     IF menu_item_count < 1 THEN
         CALL start_bottom_message
@@ -350,6 +353,7 @@ SUB menu_army_relieve (side)
         menu_text$(0) = "New Leader"
         menu_col = PANEL_COL
         menu_row = 2
+        menu_color = COLOR_CYAN
         CALL menu_select(MENU_PLAIN, 1)
         CALL clear_right_panel
     LOOP WHILE menu_choice < 1
@@ -412,6 +416,7 @@ SUB menu_supply (picked)
     menu_col = PANEL_COL
     menu_row = 5
     menu_color = COLOR_MAGENTA
+    menu_highlight = COLOR_WHITE
     menu_item_count = 0
     FOR army = side_first_army(current_side) TO side_last_army(current_side)
         IF NOT army_exists(army) OR army_supply(army) > 1 THEN

@@ -1098,6 +1098,10 @@ FUNCTION tuning_relations$
         tuning_relations$ = "min_detach_size times detach_share must be 1 or more"
         EXIT FUNCTION
     END IF
+    IF NOT (min_detach_size * (1 - detach_share#) >= 1) THEN
+        tuning_relations$ = "min_detach_size times 1 minus detach_share must be 1 or more"
+        EXIT FUNCTION
+    END IF
     IF NOT (reinforce_size <= max_army_size) THEN
         tuning_relations$ = "reinforce_size may not be above max_army_size"
         EXIT FUNCTION

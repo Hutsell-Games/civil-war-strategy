@@ -246,7 +246,6 @@ SUB menu_option_events
     NEXT row
     menu_color = COLOR_MAGENTA
     CALL menu_select(MENU_PLAIN, option_event_balance_row)
-    menu_color = COLOR_RED
 
     CALL option_set_event_balance(menu_choice)
     ' The setting in force, which Esc leaves as it was: "OFF " or a space and the balance.

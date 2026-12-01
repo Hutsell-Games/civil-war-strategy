@@ -64,15 +64,13 @@ SUB menu_set_two (heading$, first$, second$)
     menu_item_count = 2
 END SUB
 
-' Draws the menu's box at menu_col and menu_row, with its heading and its rows in menu_color.
+' Draws the menu's double box at menu_col and menu_row, with its heading and its rows in menu_color.
 SUB draw_menu (title_col, menu_width)
     DIM row AS INTEGER
     CALL clear_area(8 * menu_col - 6, 16 * menu_row - 11, 8 * (menu_col + menu_width + 1) + 7, 16 * (menu_row + menu_item_count + 2) + 8)
     LINE (8 * menu_col - 6, 16 * menu_row - 11)-(8 * (menu_col + menu_width + 1) + 7, 16 * (menu_row + menu_item_count + 2) + 8), menu_color, B
     LINE (8 * menu_col - 2, 16 * (menu_row + 1) + 3)-(8 * (menu_col + menu_width + 1) + 3, 16 * (menu_row + 1) + 6), menu_color, B
-    IF ABS(menu_box_type) = BOX_DOUBLE THEN
-        LINE (8 * menu_col - 2, 16 * menu_row - 8)-(8 * (menu_col + menu_width + 1) + 3, 16 * (menu_row + menu_item_count + 2) + 4), menu_color, B
-    END IF
+    LINE (8 * menu_col - 2, 16 * menu_row - 8)-(8 * (menu_col + menu_width + 1) + 3, 16 * (menu_row + menu_item_count + 2) + 4), menu_color, B
     COLOR menu_color
 
     LOCATE menu_row + 1, menu_col + title_col
@@ -98,9 +96,6 @@ SUB menu_select (kind, start_row)
     DIM row AS INTEGER
     DIM title_col AS INTEGER
     DIM letter_row AS INTEGER
-    IF menu_color = 0 THEN
-        menu_color = COLOR_GRAY
-    END IF
     LOCATE 1, 1, 0
     IF menu_text$(0) = "" THEN
         menu_text$(0) = "M E N U"
@@ -168,10 +163,19 @@ SUB menu_select (kind, start_row)
 
     CALL sound_effect(700, .5)
     COLOR menu_color
-    menu_col = 0
-    menu_row = 0
     CALL menu_unmark_row(kind, row)
     VIEW
+    CALL menu_reset_style
+END SUB
+
+' The place and colors of the next menu, until its caller sets them: placed by menu_place, in
+' the main menu's red with a light cyan highlight. menu_select calls this as a menu closes, so
+' no menu takes the settings of the one before it.
+SUB menu_reset_style
+    menu_col = 0
+    menu_row = 0
+    menu_color = COLOR_RED
+    menu_highlight = COLOR_LIGHT_CYAN
 END SUB
 
 ' Where the menu's box goes, when menu_col or menu_row is 0: centered across the screen, and

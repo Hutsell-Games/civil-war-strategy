@@ -94,8 +94,6 @@ CONST MENU_MAIN_KEYS = 10
 ' A plain menu without F3 and F4, which draw the map: the Utility menu, and the menus with no
 ' map under them (the title, the scenarios and the naval fight).
 CONST MENU_NO_KEYS = -1
-' menu_box_type: a double line round the menu (0, no line, and 1, a single line, have no caller).
-CONST BOX_DOUBLE = 2
 ' The computer's order for its fleet: ai_navy_carry_out's order, and the action it becomes.
 ENUM NavyOrder
     Build
@@ -329,7 +327,7 @@ CONST MARKER_BUFFER_SIZE = 500
 CONST CAPITAL_BUFFER_SIZE = 210
 '==========================================================================
 ' The menu that menu_select shows (ui/menu.bm).
-DIM SHARED menu_choice%, menu_col%, menu_row%, menu_item_count%, menu_box_type%, menu_color%, menu_highlight%, menu_key$
+DIM SHARED menu_choice%, menu_col%, menu_row%, menu_item_count%, menu_color%, menu_highlight%, menu_key$
 ' The turn and the game.
 DIM SHARED turn_month, turn_year, current_side, turn_moves_done, turn_navy_done, turn_recruit_count
 DIM SHARED game_over, victory_side, saves_exist

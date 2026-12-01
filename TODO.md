@@ -44,13 +44,8 @@ game plays changes the recorded screens.
   map still draws the star there. A bombardment spares a capital (`navy_blast`); a riot does not. The
   original did the same (`riot:`, `CWSTRAT2.BAS:483`). Found in the code review of 2026-11-29.
 - **An attack on an army of no troops reads the last battle's result.** `turn_attack` (`ui\turn.bm`)
-  fights only a defender with troops (as `CWSTRAT.BAS:2436` did), but then reads `winner` and `loser`
-  anyway: 0 on the first defender, so army 0, Join's scratch slot, takes part, and the attacker may
-  withdraw. The shipped knobs never make such an army. Detach can (`army_detach`, `rules\army.bm`) with
-  `min_detach_size` at 1 or a small `detach_share`: the new army's share of troops rounds to 0 when it is
-  below a half (an army of 1 at the default .3).
-  The cheapest fix is where it starts: Detach refuses a split that leaves either army no troops. Found
-  in the code review of 2026-11-29.
+  reads `winner` and `loser` even when no battle was fought. Detach can no longer make such an army (a
+  rule between knobs), but an events file's `enemy armies times` below .5 still turns an army of 1 into 0.
 
 ## Improvements
 
@@ -164,8 +159,6 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   its border, the train's box after a train arrives, and `LINE (390, 350)-(520, 400), 1, BF`, under the
   month's label. They stay numbers for now. Name them in one pass over the panel's boxes, not one at a
   time (found 2026-11-25, review of `ui\turn.bm`).
-- **`IF menu_color = 0 THEN menu_color = COLOR_GRAY`** (`ui\menu.bm` line 101): 0 there means "no color set",
-  not black, so the test keeps its 0.
 - **A loaded game's knobs skip the rules between knobs.** `tuning_apply_list` (`io\tuning_file.bm`)
   checks each knob's range but not `tuning_relations$`. A save keeps only the knobs off their defaults.
   So if `tools\tuning\knobs.txt` changes a default after a game was saved, the mix can break a rule:

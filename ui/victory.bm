@@ -194,6 +194,7 @@ SUB end_game (side, rule)
             END IF
         END IF
         menu_color = COLOR_DARK_GRAY
+        menu_highlight = COLOR_WHITE
         menu_col = 27
         menu_row = 18
         CALL menu_select(MENU_PLAIN, 1)
