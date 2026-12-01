@@ -122,6 +122,10 @@ SUB menu_select (kind, start_row)
         DO
             pressed$ = menu_wait_key$
             IF ASC(pressed$) = KEY_ENTER THEN
+                IF kind = MENU_RAW_KEYS THEN
+                    menu_key$ = pressed$
+                END IF
+                done = TRUE
                 EXIT DO
             END IF
             IF LEN(pressed$) = 2 THEN
@@ -155,13 +159,6 @@ SUB menu_select (kind, start_row)
                 menu_key$ = CHR$(0) + pressed$
                 EXIT DO
             END IF
-            IF ASC(pressed$) = KEY_ENTER THEN
-                menu_key$ = pressed$
-                EXIT DO
-            END IF
-        END IF
-        IF ASC(pressed$) = KEY_ENTER THEN
-            EXIT DO
         END IF
 
         ' Another row: the old one is shown plain again.
@@ -197,6 +194,19 @@ FUNCTION menu_start_row (start_row)
     IF start_row < 1 OR start_row > menu_item_count THEN
         menu_start_row = 1
     END IF
+END FUNCTION
+
+' A menu entry's text: text$, or "-" when closed, the entry cannot be chosen now.
+FUNCTION menu_entry$ (text$, closed)
+    menu_entry$ = text$
+    IF closed THEN
+        menu_entry$ = "-"
+    END IF
+END FUNCTION
+
+' Whether a menu row is closed: menu_entry$ gave it "-".
+FUNCTION menu_entry_closed (row)
+    menu_entry_closed = (menu_text$(row) = "-")
 END FUNCTION
 
 ' Waits for a key at a menu, and gives it. A script is told that the menu waits.

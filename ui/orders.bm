@@ -19,27 +19,12 @@ SUB menu_commands
         menu_color = COLOR_CYAN
         menu_text$(0) = "Commands"
         menu_text$(1) = "Cancel"
-        menu_text$(2) = "Fortify"
-        IF NOT fort_affordable(current_side) THEN
-            menu_text$(2) = "-"
-        END IF
+        menu_text$(2) = menu_entry$("Fortify", NOT fort_affordable(current_side))
         menu_text$(3) = "Join"
-        menu_text$(4) = "Supply"
-        IF NOT side_can_supply(current_side) THEN
-            menu_text$(4) = "-"
-        END IF
-        menu_text$(5) = "Capital"
-        IF NOT capital_can_move(current_side) THEN
-            menu_text$(5) = "-"
-        END IF
-        menu_text$(6) = "Detach"
-        IF NOT side_can_detach(current_side) THEN
-            menu_text$(6) = "-"
-        END IF
-        menu_text$(7) = "Army Drill"
-        IF NOT side_can_drill(current_side) THEN
-            menu_text$(7) = "-"
-        END IF
+        menu_text$(4) = menu_entry$("Supply", NOT side_can_supply(current_side))
+        menu_text$(5) = menu_entry$("Capital", NOT capital_can_move(current_side))
+        menu_text$(6) = menu_entry$("Detach", NOT side_can_detach(current_side))
+        menu_text$(7) = menu_entry$("Army Drill", NOT side_can_drill(current_side))
         menu_text$(8) = "Relieve"
         menu_text$(9) = "MAIN MENU"
         menu_item_count = 9

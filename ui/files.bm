@@ -14,9 +14,8 @@ SUB menu_files (action AS FilesAction)
             start_row = 1
         END IF
         menu_text$(0) = "Options"
-        menu_text$(1) = "Load"
-        IF NOT saves_exist THEN
-            menu_text$(1) = "-"
+        menu_text$(1) = menu_entry$("Load", NOT saves_exist)
+        IF menu_entry_closed(1) THEN
             start_row = 2
         END IF
         menu_text$(2) = "Save"

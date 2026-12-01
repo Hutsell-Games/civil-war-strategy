@@ -231,53 +231,53 @@ END SUB
 ' force, and the line below shows it, without the menu's marker. The original kept the last
 ' choice's text, so after an Esc it showed that instead.
 SUB menu_option_events
+    DIM row AS INTEGER
     DIM setting$
-    DIM favor$
     menu_text$(0) = "Random Events"
     menu_item_count = EVENT_BALANCE_ROWS
     menu_col = 30
     menu_row = 8
-    menu_text$(1) = "OFF"
-    menu_text$(2) = "Favor Union "
-    IF opt_event_balance = EVENTS_FAVOR_UNION THEN
-        menu_text$(2) = menu_text$(2) + " " + CHR$(17) ' Left arrow
-    END IF
-    menu_text$(3) = "Neutral     "
-    IF opt_event_balance = EVENTS_NEUTRAL THEN
-        menu_text$(3) = menu_text$(3) + " " + CHR$(17) ' Left arrow
-    END IF
-    menu_text$(4) = "Favor Rebels"
-    IF opt_event_balance = EVENTS_FAVOR_REBELS THEN
-        menu_text$(4) = menu_text$(4) + " " + CHR$(17) ' Left arrow
-    END IF
+    ' The balance in force has a left arrow; OFF has none.
+    FOR row = 1 TO EVENT_BALANCE_ROWS
+        menu_text$(row) = event_row_text$(row)
+        IF opt_event_balance <> EVENTS_OFF AND event_balance_of_row(row) = opt_event_balance THEN
+            menu_text$(row) = menu_text$(row) + " " + CHR$(17) ' Left arrow
+        END IF
+    NEXT row
     menu_color = COLOR_MAGENTA
     CALL menu_select(MENU_PLAIN, option_event_balance_row)
     menu_color = COLOR_RED
 
     CALL option_set_event_balance(menu_choice)
-    ' The setting in force, which Esc leaves as it was.
-    SELECT CASE opt_event_balance
-        CASE EVENTS_OFF
-        CASE EVENTS_FAVOR_UNION
-            favor$ = "Favor Union "
-        CASE EVENTS_NEUTRAL
-            favor$ = "Neutral     "
-        CASE EVENTS_FAVOR_REBELS
-            favor$ = "Favor Rebels"
-    END SELECT
-    CALL clear_bottom_line
-    setting$ = ""
-    IF opt_event_balance = EVENTS_OFF THEN
-        setting$ = "OFF"
+    ' The setting in force, which Esc leaves as it was: "OFF " or a space and the balance.
+    setting$ = "OFF "
+    IF opt_event_balance <> EVENTS_OFF THEN
+        setting$ = " " + event_row_text$(option_event_balance_row)
     END IF
+    CALL clear_bottom_line
     COLOR COLOR_LIGHT_CYAN
-    PRINT "Random Events : "; setting$; " "; favor$;
+    PRINT "Random Events : "; setting$;
     COLOR COLOR_YELLOW
     PRINT "			press a key";
     CALL wait_key("R")
     CLS
     CALL draw_map
 END SUB
+
+' The text of the Random Events menu's row (event_balance_of_row), padded to one width; "" for
+' row 0, which no balance gives.
+FUNCTION event_row_text$ (row)
+    SELECT CASE row
+        CASE 1
+            event_row_text$ = "OFF"
+        CASE 2
+            event_row_text$ = "Favor Union "
+        CASE 3
+            event_row_text$ = "Neutral     "
+        CASE 4
+            event_row_text$ = "Favor Rebels"
+    END SELECT
+END FUNCTION
 
 ' Jan Campgn: whether an army may attack in January and February.
 SUB menu_option_january

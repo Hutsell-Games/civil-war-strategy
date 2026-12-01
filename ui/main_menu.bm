@@ -14,33 +14,21 @@ SUB menu_main (start)
     menu_col = PANEL_COL
     menu_row = 13
     menu_text$(0) = "Main"
-    menu_text$(1) = "Troops"
-    IF turn_recruit_count = RECRUIT_CLOSED OR side_cash(current_side) < cost_recruit THEN
-        menu_text$(1) = "-"
-        IF start <= MAIN_TROOPS THEN
-            start = MAIN_MOVES
-        END IF
+    menu_text$(1) = menu_entry$("Troops", turn_recruit_count = RECRUIT_CLOSED OR side_cash(current_side) < cost_recruit)
+    menu_text$(2) = menu_entry$("Moves", turn_moves_done)
+    menu_text$(3) = menu_entry$("Ships", turn_navy_done)
+    menu_text$(4) = menu_entry$("Railroad", train_army(current_side) > 0)
+    IF menu_entry_closed(MAIN_TROOPS) AND start <= MAIN_TROOPS THEN
+        start = MAIN_MOVES
     END IF
-    menu_text$(2) = "Moves"
-    IF turn_moves_done THEN
-        menu_text$(2) = "-"
-        IF start = MAIN_MOVES THEN
-            start = MAIN_SHIPS
-        END IF
+    IF menu_entry_closed(MAIN_MOVES) AND start = MAIN_MOVES THEN
+        start = MAIN_SHIPS
     END IF
-    menu_text$(3) = "Ships"
-    IF turn_navy_done THEN
-        menu_text$(3) = "-"
-        IF start = MAIN_SHIPS THEN
-            start = MAIN_RAILROAD
-        END IF
+    IF menu_entry_closed(MAIN_SHIPS) AND start = MAIN_SHIPS THEN
+        start = MAIN_RAILROAD
     END IF
-    menu_text$(4) = "Railroad"
-    IF train_army(current_side) > 0 THEN
-        menu_text$(4) = "-"
-        IF start = MAIN_RAILROAD THEN
-            start = MAIN_END_TURN
-        END IF
+    IF menu_entry_closed(MAIN_RAILROAD) AND start = MAIN_RAILROAD THEN
+        start = MAIN_END_TURN
     END IF
     menu_text$(5) = "END TURN"
     menu_text$(6) = "Inform"

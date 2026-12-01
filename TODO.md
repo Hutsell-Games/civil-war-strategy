@@ -108,7 +108,7 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
 
 ## The code
 
-- **The Battles report's ALL GAMES casualties outgrow their box.** `report_battle_summary` (`ui\reports.bm`)
+- **The Battles report's ALL GAMES casualties outgrow their box.** `report_battle_totals` (`ui\reports.bm`)
   prints each side's men lost, in thousands, at columns 38 and 45, inside boxes that end at x 345 and x 400.
   A 5-digit total (10 million men, about 30 wars at 300,000 each) prints as `" 12345 "`. The Rebel column
   then runs past the box to x 408, and the Union column's trailing space covers the divider at x 345. Print
@@ -120,16 +120,12 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   back the bare map with `draw_map_restore` and draw the city's mark again, as `MapMark.EraseArmy` does
   since U42 (`docs\devnotes.md`). Screens in the middle of the month change, so the scripts need
   recording again (found 2026-11-27, review of U42).
-
-- **The city report lists cities 1 to 20 and 21 to 40 in two columns** (`ui\reports.bm` lines 218 and 222).
-  The numbers are the screen layout, so they stay. If another war has a different count of cities, the
-  report needs laying out again.
-- **Vary Start gives each fleet `10 * RND` ships** (`rules\setup.bm` lines 71 and 75). That is a random
+- **Vary Start gives each fleet `10 * RND` ships** (`rules\setup.bm` lines 73 and 77). That is a random
   size, not the fleet limit, so it stays 10 rather than `MAX_FLEET_SHIPS`.
 - **`fleet_city() = 0`, "the side has no fleet", has no constant.** Its tests read `fleet_exists(side)`
   since 2026-11-13 (`docs\archived\devnotes-completed.md`, the structure review, item 2); 7 assignments
   of 0 are left. The constants table there ("Constants") has no row for it; a `FLEET_NONE` would be a new name to agree.
-- **An army without supply moves last**: `move_order_key(army) = 900 + army` (`rules\turn.bm` line 282). The 900
+- **An army without supply moves last**: `move_order_key(army) = 900 + army` (`rules\turn.bm` line 273). The 900
   is a sort key below `MOVE_KEY_NONE` (999), not a special value, so it stays.
 - **Tests of `menu_choice` by sign keep their numbers** (`> 0`, `< 0`, `< 1`); see
   `docs\archived\devnotes-completed.md`, "Constants", section 2. Those of `army_order()` read `army_has_move` and `army_has_acted`
@@ -154,23 +150,21 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   - `opt_graphics`, `opt_sound` and `city_port_type()` could be enums, at the cost of a conversion
     where each is read from a file, and for the two settings where a menu steps them. `SIDE_*` has
     297 uses, with loops, array indexes and saved games; it is a step of its own.
-- **`total_income = union_income_bonus + 200`** (`load_cities`, `io\files.bm` line 120), where the cities are read. The 200
+- **`total_income = union_income_bonus + 200`** (`load_cities`, `io\files.bm` line 122), where the cities are read. The 200
   may be the two capitals' income (`2 * capital_income`), but nothing says so, and the main loop works
   `total_income` out again from the sides' income. It stays a number.
 - **The Emancipation Proclamation comes after 1862** (`year above 1862`, `[emancipation]` in
   `scenarios\EVENTS.DAT`). That is the date of an event, not `IRONCLAD_YEAR`; phase 11 moved the
   events' dates to data (2026-11-13).
-- **`COLOR 16 - side_color` shows the other side's color** (`draw_battle_defender` and `draw_battle_losses`, `ui\battle.bm`): 16 - 9
-  is 7 and 16 - 7 is 9. It stays as written. `side_color_of` (`game\colors.bm`) gives the color.
-- **`CALL wait_seconds(99)`, "press a key", stays a number** (`ui\options.bm` line 94, Chk Links;
-  `ui\turn.bm` line 218, "There are still defenders"; left alone by group 9). It goes with phase 7's
+- **`CALL wait_seconds(99)`, "press a key", stays a number** (`ui\options.bm` line 93, Chk Links;
+  `ui\turn.bm` line 213, "There are still defenders"; left alone by group 9). It goes with phase 7's
   `wait_key`, which replaces the 12 loops that announce a wait and read a key. Outside a script, a 99-second
   pause ends by itself; those loops do not, so `wait_key` must keep the difference or decide it.
 - **`turn_resolve` clears two screen boxes by number** (`ui\turn.bm`): `LINE (5, 17)-(100, 63), 3, BF` with
   its border, the train's box after a train arrives, and `LINE (390, 350)-(520, 400), 1, BF`, under the
   month's label. They stay numbers for now. Name them in one pass over the panel's boxes, not one at a
   time (found 2026-11-25, review of `ui\turn.bm`).
-- **`IF menu_color = 0 THEN menu_color = COLOR_GRAY`** (`ui\menu.bm` line 103): 0 there means "no color set",
+- **`IF menu_color = 0 THEN menu_color = COLOR_GRAY`** (`ui\menu.bm` line 101): 0 there means "no color set",
   not black, so the test keeps its 0.
 - **A loaded game's knobs skip the rules between knobs.** `tuning_apply_list` (`io\tuning_file.bm`)
   checks each knob's range but not `tuning_relations$`. A save keeps only the knobs off their defaults.

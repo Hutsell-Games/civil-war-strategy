@@ -237,26 +237,16 @@ SUB menu_navy_items (side, start_row)
     ' A fleet at sea can neither build nor attack. The menu starts on the first of Build, Attack
     ' and Sail that is open. The original started on the "-" of Build when both were "-".
     menu_text$(0) = "Ships"
-    menu_text$(1) = "Build"
-    menu_text$(2) = "Attack"
+    menu_text$(1) = menu_entry$("Build", NOT navy_can_build(side))
+    menu_text$(2) = menu_entry$("Attack", NOT navy_can_attack(side))
+    menu_text$(3) = menu_entry$("Sail", NOT fleet_exists(side))
+    menu_text$(4) = menu_entry$("Raid", NOT navy_can_raid(side))
     start_row = 1
-    IF NOT navy_can_build(side) THEN
-        menu_text$(1) = "-"
+    IF menu_entry_closed(1) THEN
         start_row = 2
-    END IF
-    IF NOT navy_can_attack(side) THEN
-        menu_text$(2) = "-"
-        IF start_row = 2 THEN
+        IF menu_entry_closed(2) THEN
             start_row = 3
         END IF
-    END IF
-    menu_text$(3) = "Sail"
-    IF NOT fleet_exists(side) THEN
-        menu_text$(3) = "-"
-    END IF
-    menu_text$(4) = "Raid"
-    IF NOT navy_can_raid(side) THEN
-        menu_text$(4) = "-"
     END IF
     menu_col = PANEL_COL
     menu_row = 12

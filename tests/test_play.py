@@ -473,5 +473,27 @@ class WasmTest(unittest.TestCase):
             self.assertIsNone(run.rc)
 
 
+class PruneRunsTest(unittest.TestCase):
+    def test_only_old_run_folders_go(self):
+        import os
+        import time
+        from unittest import mock
+
+        now = time.time()
+        old = now - (play.RUN_KEEP_DAYS + 1) * 86400
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(play, "OUT", Path(tmp)):
+            out = Path(tmp)
+            for name in ("run/old-rust", "run/new-rust", "build/game-rust", "recorded"):
+                (out / name).mkdir(parents=True)
+                (out / name / "f.txt").write_text("x")
+            for name in ("run/old-rust", "build/game-rust", "recorded"):
+                os.utime(out / name, (old, old))
+            self.assertEqual(play.prune_runs(now), 1)
+            self.assertFalse((out / "run" / "old-rust").exists())
+            self.assertTrue((out / "run" / "new-rust" / "f.txt").is_file())
+            self.assertTrue((out / "build" / "game-rust" / "f.txt").is_file())
+            self.assertTrue((out / "recorded" / "f.txt").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

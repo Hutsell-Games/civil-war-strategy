@@ -5343,7 +5343,7 @@ side goes through menus, so no unit test reaches it. **Uncommitted** (2026-11-29
 
 From `docs\simplify-review.md`, which keeps the open items. Group A, "Code that does nothing",
 was done on 2026-11-30 (commit 56677d3), and group B, "The same logic, written shorter", the
-same day (**uncommitted**). After each, the game plays as before: 286 unit tests pass and all 44
+same day (commit 78460dd). After each, the game plays as before: 286 unit tests pass and all 44
 scripts match their recorded screens.
 
 ### A. Code that does nothing
@@ -5414,3 +5414,38 @@ After group B, a variable set from a comparison has the comparison in parenthese
 2026-11-30): `raze = (menu_choice = 2)`. A one-time script, not kept, changed 43 lines in
 17 files, the ones from item 7 and the older ones, and `tests\test_style.py` keeps the rule.
 The parentheses change no value; the test counts above are from before this pass.
+
+### C. Two copies that one procedure can hold
+
+Done on 2026-12-01 (**uncommitted**). 286 unit tests pass and all 44 scripts match their
+recorded screens.
+
+16. **A menu entry that is "-" when it cannot be chosen** is now one line in 14 places:
+    `menu_text$(n) = menu_entry$("Supply", NOT side_can_supply(current_side))` (`ui\menu.bm`).
+    Each call passes the old `IF`'s condition unchanged, so a flag that is 1 rather than -1
+    still closes the entry. A start row that skips a closed entry (`menu_main`,
+    `menu_navy_items`, `menu_files`) tests `menu_entry_closed(row)`. These two FUNCTIONs are
+    now the only places that know a closed entry is "-", so the dimmed rows of `TODO.md`
+    change only them and `menu_select`.
+17. **`report_battle_summary` (`ui\reports.bm`)** draws THIS WAR and ALL GAMES with one SUB,
+    `report_battle_totals`, given the title's text row and the four numbers. The box's top y
+    is 16 times that row (176 and 304, as before). The `TODO.md` item on the casualties' width
+    is now one place to fix.
+
+### D. Larger, and each needs its own look
+
+Done on 2026-12-01 (**uncommitted**), in the same change as item 17. The same tests pass. The scripts reach each
+change: `endings` annihilates the Union, `options` opens Random Events with Esc, Neutral, OFF
+and Favor Rebels, and the city picker leaves on Enter.
+
+21. **`menu_select` (`ui\menu.bm`)** decides on Enter in its key loop. There it sets
+    `menu_key$` for a `MENU_RAW_KEYS` menu, and leaves both loops. The two later Enter tests
+    are gone.
+22. **`end_game` (`ui\victory.bm`)** has one `IF` on "wiped out". That case shows the first
+    menu with its one row and goes on to the victory screens. The other rules have both menus
+    inside the `ELSE`, each of which may play on. "Wiped out" no longer sets up the second
+    menu it never showed; the title menu sets every menu setting before the next game. In the
+    victory screen, `COLOR` and `LOCATE` now sit right above the `PRINT reason$` they serve.
+23. **`menu_option_events` (`ui\options.bm`)** takes the row texts from one FUNCTION,
+    `event_row_text$`, for the menu and the message, and marks the balance in force in a loop.
+    The message is `"OFF "`, or a space and the balance's text, as the screen showed before.

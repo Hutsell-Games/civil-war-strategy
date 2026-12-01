@@ -175,26 +175,27 @@ SUB end_game (side, rule)
     menu_row = 18
     menu_highlight = COLOR_WHITE
     IF rule = VICTORY_WIPED_OUT THEN
+        ' An enemy with no troops left: the game ends, whatever the menu gives.
         menu_item_count = 1
-    END IF
-    CALL menu_select(MENU_PLAIN, 1)
-
-    IF menu_choice <> 1 AND rule < VICTORY_WIPED_OUT THEN
-        CALL end_game_play_on(rule)
-        EXIT SUB
-    END IF
-    CALL menu_set_two("Options", "Quit this Game", "Play More")
-    IF opt_players = PLAYERS_ONE THEN
-        ' The enemy's capital, unless it was taken: city 0 would read "NONE".
-        menu_text$(2) = "No - Press Onward"
-        IF side_capital(other_side(current_side)) > 0 THEN
-            menu_text$(2) = menu_text$(2) + " to " + city_name$(side_capital(other_side(current_side)))
+        CALL menu_select(MENU_PLAIN, 1)
+    ELSE
+        ' Two menus, and the player may play on from either.
+        CALL menu_select(MENU_PLAIN, 1)
+        IF menu_choice <> 1 THEN
+            CALL end_game_play_on(rule)
+            EXIT SUB
         END IF
-    END IF
-    menu_color = COLOR_DARK_GRAY
-    menu_col = 27
-    menu_row = 18
-    IF rule <> VICTORY_WIPED_OUT THEN
+        CALL menu_set_two("Options", "Quit this Game", "Play More")
+        IF opt_players = PLAYERS_ONE THEN
+            ' The enemy's capital, unless it was taken: city 0 would read "NONE".
+            menu_text$(2) = "No - Press Onward"
+            IF side_capital(other_side(current_side)) > 0 THEN
+                menu_text$(2) = menu_text$(2) + " to " + city_name$(side_capital(other_side(current_side)))
+            END IF
+        END IF
+        menu_color = COLOR_DARK_GRAY
+        menu_col = 27
+        menu_row = 18
         CALL menu_select(MENU_PLAIN, 1)
         IF menu_choice <> 1 THEN
             CALL end_game_play_on(rule)
@@ -222,12 +223,12 @@ SUB end_game (side, rule)
     COLOR COLOR_WHITE
     LOCATE 2, 27
     PRINT message$
-    COLOR COLOR_YELLOW
-    LOCATE 4, 40 - .5 * LEN(reason$)
     IF opt_history = HISTORY_ON THEN
         CALL scribe_message(message$, MessageDisplay.HistoryOnly)
         CALL scribe_message(reason$, MessageDisplay.HistoryOnly)
     END IF
+    COLOR COLOR_YELLOW
+    LOCATE 4, 40 - .5 * LEN(reason$)
     PRINT reason$
     CALL hall_of_fame
 END SUB
