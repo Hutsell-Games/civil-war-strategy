@@ -179,18 +179,12 @@ SUB navy_bombard_army (side, army, losses)
     DIM supply_loss AS INTEGER
     loss_rate! = bombard_loss_per_ship# * fleet_size(side) + bombard_loss_spread# * RND
     losses = army_size(army) * loss_rate!
-    IF losses < 1 THEN
-        losses = 1
-    END IF
+    losses = at_least(losses, 1)
     supply_loss = .5 * fleet_size(side) + 1
-    IF supply_loss > army_supply(army) THEN
-        supply_loss = army_supply(army)
-    END IF
+    supply_loss = at_most(supply_loss, army_supply(army))
     army_supply(army) = army_supply(army) - supply_loss
     army_size(army) = army_size(army) - losses
-    IF army_size(army) < 1 THEN
-        army_size(army) = 1
-    END IF
+    army_size(army) = at_least(army_size(army), 1)
 END SUB
 
 ' Attack on a city with a fort and no army: the fleet damages the fort (damaged is TRUE), or the
@@ -278,9 +272,7 @@ SUB navy_raid_round (raider, sank)
     IF RND < raid_chance# + raid_chance_per_ship# * fleet_size(raider) THEN
         sank = TRUE
         raid_loss = raid_loss_per_ship# * fleet_size(raider) * (1 + RND) * (side_income(other_side(raider)))
-        IF raid_loss < 1 THEN
-            raid_loss = 1
-        END IF
+        raid_loss = at_least(raid_loss, 1)
         IF raid_loss / side_income(other_side(raider)) > raid_loss_most_share# THEN
             raid_loss = raid_loss_most_share# * side_income(other_side(raider))
         END IF

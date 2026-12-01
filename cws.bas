@@ -195,6 +195,7 @@ END SUB
 ' $INCLUDE: 'rules/events.bm'
 ' $INCLUDE: 'rules/turn.bm'
 ' $INCLUDE: 'rules/victory.bm'
+' $INCLUDE: 'rules/numbers.bm'
 ' $INCLUDE: 'ai/forces.bm'
 ' $INCLUDE: 'ai/army.bm'
 ' $INCLUDE: 'ai/navy.bm'

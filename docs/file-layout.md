@@ -42,6 +42,7 @@ A topic has a file of the same name in each folder that has a part of it: `army.
 | `rules\events.bm` | The special events: which one happens and what it does |
 | `rules\turn.bm` | The month: the moves, supply, retreats, income and victory points |
 | `rules\victory.bm` | Victory and the Hall of Fame |
+| `rules\numbers.bm` | Holding an INTEGER within limits (`at_least`, `at_most`, `kept_between`) and stepping through a range (`cycle_next`) |
 | `ai\forces.bm` | The computer's first decisions of its turn: supply, forts, recruits and new armies |
 | `ai\army.bm` | Where each of the computer's armies moves, drill, Join, and razing a fort |
 | `ai\navy.bm` | The computer's fleet |

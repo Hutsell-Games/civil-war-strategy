@@ -2878,6 +2878,23 @@ SUB TestOptionCyclesStartAgain
     CALL option_next_aggression: AssertEqualInt 0, opt_ai_aggression, "after 5, 0"
 END SUB
 
+' ------------------------------------------------------------------ numbers
+' A value held within limits, and the next value of a range.
+
+SUB TestNumbersHoldAValueWithinLimits
+    AssertEqualInt 1, at_least(-3, 1), "below the lowest"
+    AssertEqualInt 4, at_least(4, 1), "above it, kept"
+    AssertEqualInt 9, at_most(12, 9), "above the highest"
+    AssertEqualInt 9, at_most(9, 9), "at it, kept"
+    AssertEqualInt 0, kept_between(-1, 0, 5), "below"
+    AssertEqualInt 5, kept_between(7, 0, 5), "above"
+    AssertEqualInt 3, kept_between(3, 0, 5), "within"
+    AssertEqualInt 4, kept_between(9, 4, 2), "lowest above highest: lowest"
+    AssertEqualInt 4, kept_between(0, 4, 2), "lowest above highest, from below: lowest"
+    AssertEqualInt 3, cycle_next(2, 0, 3), "the next"
+    AssertEqualInt 0, cycle_next(3, 0, 3), "after the highest, the lowest"
+END SUB
+
 SUB TestOptionDisplaySpeed
     CALL option_set_display_speed(2)
     AssertTrue opt_pause! = 2, "Normal is 2 seconds:" + STR$(opt_pause!)
@@ -4209,6 +4226,7 @@ END SUB
 '$INCLUDE: '../rules/events.bm'
 '$INCLUDE: '../rules/turn.bm'
 '$INCLUDE: '../rules/victory.bm'
+'$INCLUDE: '../rules/numbers.bm'
 '$INCLUDE: '../ai/forces.bm'
 '$INCLUDE: '../ai/army.bm'
 '$INCLUDE: '../ai/navy.bm'

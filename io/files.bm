@@ -388,9 +388,9 @@ SUB config_read (side)
     IF side <> SIDE_UNION AND side <> SIDE_REBEL THEN
         side = SIDE_UNION
     END IF
-    opt_graphics = setting_in_range(opt_graphics, GRAPHICS_OFF, GRAPHICS_FULL)
-    opt_sound = setting_in_range(opt_sound, SOUND_OFF, SOUND_MUSIC)
-    opt_difficulty = setting_in_range(opt_difficulty, DIFFICULTY_LOWEST, DIFFICULTY_HIGHEST)
+    opt_graphics = kept_between(opt_graphics, GRAPHICS_OFF, GRAPHICS_FULL)
+    opt_sound = kept_between(opt_sound, SOUND_OFF, SOUND_MUSIC)
+    opt_difficulty = kept_between(opt_difficulty, DIFFICULTY_LOWEST, DIFFICULTY_HIGHEST)
     IF opt_players <> PLAYERS_ONE AND opt_players <> PLAYERS_TWO THEN
         opt_players = PLAYERS_ONE
     END IF
@@ -400,32 +400,17 @@ SUB config_read (side)
     IF event_row_of_balance(opt_event_balance) = 0 THEN
         opt_event_balance = EVENTS_NEUTRAL
     END IF
-    IF train_capacity(SIDE_UNION) < 0 THEN
-        train_capacity(SIDE_UNION) = 0
-    END IF
-    IF train_capacity(SIDE_REBEL) < 0 THEN
-        train_capacity(SIDE_REBEL) = 0
-    END IF
+    train_capacity(SIDE_UNION) = at_least(train_capacity(SIDE_UNION), 0)
+    train_capacity(SIDE_REBEL) = at_least(train_capacity(SIDE_REBEL), 0)
     IF opt_winter_campaigns <> 0 THEN
         opt_winter_campaigns = 1
     END IF
-    opt_realism = setting_in_range(opt_realism, REALISM_OFF, REALISM_ON)
+    opt_realism = kept_between(opt_realism, REALISM_OFF, REALISM_ON)
     IF opt_history <> HISTORY_OFF THEN
         opt_history = HISTORY_ON
     END IF
-    opt_ai_aggression = setting_in_range(opt_ai_aggression, AGGRESSION_LOWEST, AGGRESSION_HIGHEST)
+    opt_ai_aggression = kept_between(opt_ai_aggression, AGGRESSION_LOWEST, AGGRESSION_HIGHEST)
 END SUB
-
-' The value, or lowest or highest when it is outside that range.
-FUNCTION setting_in_range (value, lowest, highest)
-    setting_in_range = value
-    IF value < lowest THEN
-        setting_in_range = lowest
-    END IF
-    IF value > highest THEN
-        setting_in_range = highest
-    END IF
-END FUNCTION
 
 ' Writes the current side, game settings and the battle totals of all games to CWS.CFG.
 SUB config_write (side)

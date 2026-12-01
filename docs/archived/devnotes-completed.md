@@ -5497,3 +5497,30 @@ Done on 2026-12-01. 291 unit tests pass, and the scripts `join`, `commands`, `re
   nothing. It does: an army can exist with no troops, for example after an events file's "enemy
   armies times" below .5 (`TODO.md`). The test stays, so Relieve still leaves out such an army.
 - **Tests.** `TestArmyMayJoin` and `TestArmyIsIdle` in `tests\rules_test.bas`.
+
+### 3. About 40 hand-written clamps, beside a clamp FUNCTION (priority: next)
+
+Done on 2026-12-01. 292 unit tests pass, and all 44 scripts match their recorded screens.
+
+- **What was wrong.** "Keep a value within a limit" was written as a three-line `IF` in 36
+  places, beside two FUNCTIONs that did the same: `setting_in_range` in `io\files.bm` and
+  `strength_capped` in `rules\battle.bm`, called in 10 places.
+- **What was done.** `rules\numbers.bm` holds `at_least`, `at_most`, `kept_between` and
+  `cycle_next`. 34 of the clamps and the 10 calls of `strength_capped` call them now.
+  `setting_in_range` and `strength_capped` are gone, and
+  `option_next_graphics` and `option_next_aggression` call `cycle_next`. The game's code is about
+  100 lines shorter; the new file adds 31.
+- **A correction to the review.** It proposed one FUNCTION with a lowest and a highest. Only
+  three of the places hold a value on both sides: the cash in `turn_collect_income`, the
+  capacity in `railroad_capacity` and the page in `help_page_top`. Those call `kept_between`.
+  The rest hold one side, so `at_least` and `at_most` came with it.
+- **The order of the two limits.** The three two-sided places applied the highest first and the
+  lowest second, so the lowest won when the two crossed. `kept_between` keeps that order.
+  `setting_in_range` tested both against the value as given, but its limits are constants that
+  never cross, so `config_read` gives the same settings.
+- **Left as they were.** The `IF` in `turn_army_marches` (`rules\turn.bm`) also sets `starved`, and
+  the one in `window_fit` (`ui\screen.bm`) also works out the window's height.
+  `battle_rate_bounded!` holds a SINGLE, which an INTEGER parameter would round. The two limits
+  on the losses in `battle_losses` (`rules\battle.bm`) stay `IF`s: their limit is a product
+  that, with the loss knobs near 20 and armies near 1600, passes an INTEGER's 32,767.
+- **Tests.** `TestNumbersHoldAValueWithinLimits` in `tests\rules_test.bas`.

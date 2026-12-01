@@ -126,9 +126,7 @@ FUNCTION battle_odds_text$ (attack_strength, defend_strength)
     DIM odds_pct AS INTEGER
     odds! = attack_strength / (attack_strength + defend_strength)
     odds_pct = INT(100 * odds!)
-    IF odds_pct < 1 THEN
-        odds_pct = 1
-    END IF
+    odds_pct = at_least(odds_pct, 1)
     battle_odds_text$ = _TRIM$(STR$(odds_pct)) + "%"
 END FUNCTION
 

@@ -28,9 +28,7 @@ END FUNCTION
 ' only when it drew the top bar (CWSTRAT2.BAS:1344), so a side's points could stay negative
 ' until the next menu was drawn (G71).
 SUB side_points_not_below_zero (side)
-    IF side_victory_points(side) < 0 THEN
-        side_victory_points(side) = 0
-    END IF
+    side_victory_points(side) = at_least(side_victory_points(side), 0)
 END SUB
 
 ' Turns a victory rule on or off (the Utility menu's End Cond). A rule that is off keeps

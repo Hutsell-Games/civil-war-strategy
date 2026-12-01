@@ -99,13 +99,9 @@ SUB vary_start_conditions
     FOR leader = 1 TO MAX_LEADERS
         IF RND > .8 THEN
             leader_rating(leader) = leader_rating(leader) - 3 + 6 * RND
-            IF leader_rating(leader) > MAX_LEADER_RATING THEN
-                leader_rating(leader) = MAX_LEADER_RATING
-            END IF
+            leader_rating(leader) = at_most(leader_rating(leader), MAX_LEADER_RATING)
         END IF
-        IF leader_rating(leader) < 1 THEN
-            leader_rating(leader) = 1
-        END IF
+        leader_rating(leader) = at_least(leader_rating(leader), 1)
     NEXT leader
     CALL game_apply_settings
     opt_event_balance = event_balance
@@ -153,10 +149,7 @@ END SUB
 
 ' Graphics: the next level of the map's detail, and after the last the first again.
 SUB option_next_graphics
-    opt_graphics = opt_graphics + 1
-    IF opt_graphics > GRAPHICS_FULL THEN
-        opt_graphics = GRAPHICS_OFF
-    END IF
+    opt_graphics = cycle_next(opt_graphics, GRAPHICS_OFF, GRAPHICS_FULL)
 END SUB
 
 SUB option_set_sound (level)
@@ -274,10 +267,7 @@ END SUB
 
 ' Aggress: the next level of the computer's boldness, 0 to 5, and after 5 again 0.
 SUB option_next_aggression
-    opt_ai_aggression = opt_ai_aggression + 1
-    IF opt_ai_aggression > AGGRESSION_HIGHEST THEN
-        opt_ai_aggression = AGGRESSION_LOWEST
-    END IF
+    opt_ai_aggression = cycle_next(opt_ai_aggression, AGGRESSION_LOWEST, AGGRESSION_HIGHEST)
 END SUB
 
 ' A new game: the scenario, the settings of cws.cfg, the special events and the tuning knobs are

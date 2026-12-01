@@ -222,12 +222,7 @@ SUB turn_collect_income
 
     FOR side = SIDE_UNION TO SIDE_REBEL
         side_income(side) = 0
-        IF side_cash(side) > MAX_CASH THEN
-            side_cash(side) = MAX_CASH
-        END IF
-        IF side_cash(side) < 0 THEN
-            side_cash(side) = 0
-        END IF
+        side_cash(side) = kept_between(side_cash(side), 0, MAX_CASH)
     NEXT side
     IF side_is_computers(SIDE_UNION) THEN
         side_income(SIDE_UNION) = side_income(SIDE_UNION) + union_income_bonus

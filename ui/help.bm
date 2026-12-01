@@ -126,15 +126,7 @@ END SUB
 ' The first line a page shows: top, kept so that the page starts within the topic and shows
 ' as many of its lines as fit.
 FUNCTION help_page_top (top, first, last)
-    DIM shown AS INTEGER
-    shown = top
-    IF shown > last - HELP_PAGE_ROWS + 1 THEN
-        shown = last - HELP_PAGE_ROWS + 1
-    END IF
-    IF shown < first THEN
-        shown = first
-    END IF
-    help_page_top = shown
+    help_page_top = kept_between(top, first, last - HELP_PAGE_ROWS + 1)
 END FUNCTION
 
 ' Draws a page of the help: the topic's lines from top, its headings in yellow, and the keys
@@ -149,9 +141,7 @@ SUB help_draw_page (lines$(), first, last, top)
         PRINT "This topic is not in the file "; HELP_FILE; "."
     END IF
     bottom = top + HELP_PAGE_ROWS - 1
-    IF bottom > last THEN
-        bottom = last
-    END IF
+    bottom = at_most(bottom, last)
     FOR line_no = top TO bottom
         COLOR COLOR_GRAY
         IF help_topic_of(lines$(line_no)) > 0 THEN

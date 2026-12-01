@@ -82,9 +82,7 @@ END SUB
 ' The army takes the supplies of army from, up to MAX_SUPPLY. from keeps its own.
 SUB army_take_supplies (army, from)
     army_supply(army) = army_supply(army) + army_supply(from)
-    IF army_supply(army) > MAX_SUPPLY THEN
-        army_supply(army) = MAX_SUPPLY
-    END IF
+    army_supply(army) = at_most(army_supply(army), MAX_SUPPLY)
 END SUB
 
 ' The army is gone: its slot is emptied (army_clear) and its name blanked.
@@ -180,9 +178,7 @@ SUB leader_return (name$, rating, side, preferred, slot)
     END IF
     leader_name$(slot) = name$
     leader_rating(slot) = rating
-    IF leader_rating(slot) < 1 THEN
-        leader_rating(slot) = 1
-    END IF
+    leader_rating(slot) = at_least(leader_rating(slot), 1)
 END SUB
 
 ' Relieve, second half: the army takes the free leader of a slot, with a point less than his
@@ -381,9 +377,7 @@ SUB army_add_recruits (side, army, isolated)
     END IF
     army_size(army) = army_size(army) + troops
     CALL army_recruit_bonus(side, army)
-    IF army_size(army) > max_army_size THEN
-        army_size(army) = max_army_size
-    END IF
+    army_size(army) = at_most(army_size(army), max_army_size)
     side_cash(side) = side_cash(side) - cost_recruit
 END SUB
 
@@ -438,9 +432,7 @@ SUB army_buy_supply (army, result AS SupplyResult)
         side_cash(side) = side_cash(side) - SUPPLY_PRICE * supply_added * army_size(army)
         result = SupplyResult.Bought
     END IF
-    IF side_cash(side) < 0 THEN
-        side_cash(side) = 0
-    END IF
+    side_cash(side) = at_least(side_cash(side), 0)
 END SUB
 
 ' How many days of supplies the side's cash buys for the army, up to the resupply level.
@@ -542,9 +534,7 @@ END FUNCTION
 SUB army_detach (army, city, army_slot)
     army_supply(army_slot) = detach_share# * army_supply(army)
     army_supply(army) = army_supply(army) - army_supply(army_slot)
-    IF army_supply(army) < 0 THEN
-        army_supply(army) = 0
-    END IF
+    army_supply(army) = at_least(army_supply(army), 0)
     army_size(army_slot) = detach_share# * army_size(army)
     army_size(army) = army_size(army) - army_size(army_slot)
     army_city(army_slot) = city

@@ -263,9 +263,7 @@ SUB event_apply (row, good_side, weight)
                 CALL event_delivery_port(good_side, port, found)
             END IF
             fleet_size(good_side) = fleet_size(good_side) + amount! * weight
-            IF fleet_size(good_side) > MAX_FLEET_SHIPS THEN
-                fleet_size(good_side) = MAX_FLEET_SHIPS
-            END IF
+            fleet_size(good_side) = at_most(fleet_size(good_side), MAX_FLEET_SHIPS)
             new_ships = fleet_size(good_side) - LEN(fleet_ships$(good_side))
             fleet_ships$(good_side) = fleet_ships$(good_side) + STRING$(new_ships, SHIP_WOODEN$)
             ' A fleet that was raiding is in port now, and raids no more. The original left

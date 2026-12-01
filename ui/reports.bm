@@ -258,9 +258,7 @@ SUB report_intelligence
             END IF
             x = x / 8 - 2
             y = y / 16
-            IF y > 26 THEN
-                y = 26
-            END IF
+            y = at_most(y, 26)
             FOR j = 0 TO 3
                 LOCATE y + j, x
                 PRINT SPACE$(box_width);
