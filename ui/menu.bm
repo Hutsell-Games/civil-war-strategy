@@ -115,7 +115,7 @@ SUB menu_select (kind, start_row)
         ' Wait for a key that does something. A letter that starts no row is ignored.
         done = FALSE
         DO
-            pressed$ = menu_wait_key$
+            pressed$ = key_wait$(2, menu_text$(0))
             IF ASC(pressed$) = KEY_ENTER THEN
                 IF kind = MENU_RAW_KEYS THEN
                     menu_key$ = pressed$
@@ -211,17 +211,6 @@ END FUNCTION
 ' Whether a menu row is closed: menu_entry$ gave it "-".
 FUNCTION menu_entry_closed (row)
     menu_entry_closed = (menu_text$(row) = "-")
-END FUNCTION
-
-' Waits for a key at a menu, and gives it. A script is told that the menu waits.
-FUNCTION menu_wait_key$
-    DIM pressed$
-    CALL script_mark_key_wait(2, menu_text$(0))
-    DO
-        _LIMIT 60
-        pressed$ = INKEY$
-    LOOP WHILE pressed$ = ""
-    menu_wait_key$ = pressed$
 END FUNCTION
 
 ' The first row whose text starts with the letter pressed$, in either case; 0 when none does.

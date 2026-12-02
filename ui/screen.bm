@@ -367,11 +367,21 @@ END SUB
 
 ' Waits until a key is pressed. The letter tells a script which wait this is (io/script.bm).
 SUB wait_key (letter$)
-    CALL script_mark_key_wait(1, letter$)
-    DO WHILE INKEY$ = ""
-        _LIMIT 60
-    LOOP
+    DIM pressed$
+    pressed$ = key_wait$(1, letter$)
 END SUB
+
+' Waits for a key and gives it, after telling a script of the wait. place and letter$ are those
+' of script_mark_key_wait (io/script.bm): 1 for wait_key, 2 for a menu, 3 for the help.
+FUNCTION key_wait$ (place, letter$)
+    DIM pressed$
+    CALL script_mark_key_wait(place, letter$)
+    DO
+        _LIMIT 60
+        pressed$ = INKEY$
+    LOOP WHILE pressed$ = ""
+    key_wait$ = pressed$
+END FUNCTION
 
 ' A sound effect: SOUND frequency, ticks! when the Noise setting has sounds on.
 SUB sound_effect (frequency, ticks!)

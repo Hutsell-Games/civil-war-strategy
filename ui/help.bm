@@ -28,11 +28,7 @@ SUB help_show
     top = first
     DO
         CALL help_draw_page(lines$(), first, last, top)
-        CALL script_mark_key_wait(3, LTRIM$(STR$(topic)))
-        DO
-            _LIMIT 60
-            pressed$ = INKEY$
-        LOOP WHILE pressed$ = ""
+        pressed$ = key_wait$(3, LTRIM$(STR$(topic)))
         IF pressed$ = CHR$(KEY_ESC) THEN
             EXIT DO
         END IF

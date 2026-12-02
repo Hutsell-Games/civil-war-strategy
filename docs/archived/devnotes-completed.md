@@ -5543,6 +5543,20 @@ scripts match their recorded screens.
 - **Tests.** `TestTextKeyValueSplitsAtTheFirstEquals`, and a line without `=` (with an `=` only in
   its comment) in `TestTuningFileRefusesBadLines`, in `tests\rules_test.bas`.
 
+### 5. Three loops wait for a key (priority: next)
+
+Done on 2026-12-02, alone, since every script's keys pass through it. 294 unit tests pass, and
+all 44 scripts match their recorded screens.
+
+- **What was wrong.** `wait_key` (`ui\screen.bm`), `menu_wait_key$` (`ui\menu.bm`) and a loop
+  inside `help_show` (`ui\help.bm`) each told the script of the wait (`script_mark_key_wait`)
+  and then polled `INKEY$` with `_LIMIT 60`.
+- **What was done.** `key_wait$(place, letter$)` (`ui\screen.bm`) holds the loop. `wait_key`
+  calls it with place 1, `menu_select` with 2 and `help_show` with 3. `menu_wait_key$` is gone.
+- **One difference.** `wait_key` looked for a key before its first `_LIMIT 60`; it now looks
+  after it, as the menu and the help did. A key already waiting is read at most 1/60 second
+  later. A script gives a key only once the wait is announced, so no screen changed.
+
 ### 9. Vary Start clears an empty fleet by hand (priority: now)
 
 Done on 2026-12-01. 292 unit tests pass, and all 44 scripts match their recorded screens.
