@@ -79,9 +79,7 @@ SUB menu_utility
                     CLS
                     CALL draw_map
                 ELSE
-                    CALL start_bottom_message
-                    PRINT "Vary Start only before the first End Turn of a new game";
-                    CALL wait_seconds(PAUSE_LONG)
+                    CALL say("Vary Start only before the first End Turn of a new game", PAUSE_LONG)
                     CALL clear_bottom_line
                 END IF
             CASE 10

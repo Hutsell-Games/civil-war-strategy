@@ -53,8 +53,6 @@ SUB menu_railroad (side, army, city)
             city = to_city
             EXIT SUB
         END IF
-        CALL clear_bottom_line
-        PRINT army_name$(chosen_army); "'s train cannot go to "; city_name$(to_city); " - select another city";
-        CALL wait_seconds(PAUSE_LONG)
+        CALL say_in_current_color(army_name$(chosen_army) + "'s train cannot go to " + city_name$(to_city) + " - select another city", PAUSE_LONG)
     LOOP
 END SUB

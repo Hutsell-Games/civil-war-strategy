@@ -18,9 +18,7 @@ SUB turn_date_and_supply
         CALL turn_army_supply(army, blockaded, starved)
         COLOR COLOR_LIGHT_MAGENTA
         IF blockaded THEN
-            CALL clear_bottom_line
-            PRINT army_name$(army); " is blockaded";
-            CALL wait_seconds(opt_pause!)
+            CALL say_in_current_color(army_name$(army) + " is blockaded", opt_pause!)
         END IF
         IF starved THEN
             CALL clear_bottom_line
@@ -133,9 +131,7 @@ SUB turn_move_army (moving_army)
     CALL animate_army(moving_army, ArmyPicture.Take)
     IF city_army(to_city) > 0 THEN
         IF army_side(city_army(to_city)) = side THEN
-            CALL start_bottom_message
-            PRINT army_name$(moving_army); " and "; army_name$(city_army(to_city)); " meet in "; city_name$(to_city);
-            CALL wait_seconds(opt_pause!)
+            CALL say(army_name$(moving_army) + " and " + army_name$(city_army(to_city)) + " meet in " + city_name$(to_city), opt_pause!)
             CALL draw_map_marker(to_city, 0, MapMark.FlashFrame)
             CALL clear_bottom_line
         ELSE
@@ -162,9 +158,7 @@ SUB turn_attack (moving_army, city, fought, took)
         CALL draw_map_marker(city, 0, MapMark.Explosion)
         defender = city_army(city)
 
-        CALL start_bottom_message
-        PRINT army_name$(moving_army); " attacks "; army_name$(defender); " in "; city_name$(army_city(defender));
-        CALL wait_seconds(opt_pause! - 1)
+        CALL say(army_name$(moving_army) + " attacks " + army_name$(defender) + " in " + city_name$(army_city(defender)), opt_pause! - 1)
         IF army_size(defender) > 0 THEN
             CALL calculate_battle(moving_army, defender, winner, loser)
             fought = TRUE
@@ -209,9 +203,7 @@ SUB turn_attack (moving_army, city, fought, took)
             took = TRUE
             EXIT SUB
         END IF
-        CALL start_bottom_message
-        PRINT "There are still defenders in "; city_name$(city);
-        CALL wait_seconds(99)
+        CALL say("There are still defenders in " + city_name$(city), 99)
     LOOP
 END SUB
 
@@ -329,9 +321,7 @@ SUB turn_enter_city (moving_army, to_city, fought)
         IF raze THEN
             CALL turn_raze_fort(to_city)
             CALL city_redraw_fort(to_city)
-            CALL clear_bottom_line
-            PRINT army_name$(moving_army); " has destroyed the forts at "; city_name$(to_city);
-            CALL wait_seconds(3)
+            CALL say_in_current_color(army_name$(moving_army) + " has destroyed the forts at " + city_name$(to_city), 3)
         END IF
         CALL city_capture(moving_army, to_city, side, fought)
     END IF

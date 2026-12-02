@@ -42,7 +42,8 @@ F1 at a menu shows the quick help, [docs/CWSDOC.TXT](docs/CWSDOC.TXT), and the f
 [docs/CWS.DOC](docs/CWS.DOC).
 
 The tests are described in [tests/README.md](tests/README.md). Work still to do is in [TODO.md](TODO.md), and
-ideas for later in [docs/SOMEDAY.md](docs/SOMEDAY.md).
+ideas for later in [docs/SOMEDAY.md](docs/SOMEDAY.md). Changes that were turned down are in
+[docs/NOT-DOING.md](docs/NOT-DOING.md).
 
 The original documentation of the game is in `docs`: the manual `CWS.DOC`. The DOS game's release notes (its `README.1ST`) are in [CHANGELOG.md](CHANGELOG.md).
 The notes on the port are in [docs/devnotes.md](docs/devnotes.md).

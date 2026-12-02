@@ -5354,9 +5354,21 @@ request. 289 unit tests pass and all 44 scripts match their recorded screens.
   when it drew the bar. Now the points become 0 where they are taken away. That is a rule
   change, G71 in `docs\rule-changes.md`.
 
+### 7. The menu's settings carry over from one menu to the next (priority: medium)
+
+`menu_select` (`ui\menu.bm`) reset only `menu_col` and `menu_row` as a menu closed. So a menu
+that set no color took the color of the menu before it. Callers coped in three ways: they saved
+and put back the color (`menu_navy_build`), forced red afterwards (`menu_option_events`), or set
+everything each time. `menu_box_type` was only ever `BOX_DOUBLE`, so its other values were dead.
+
+Fixed in commit `a5d95d8` (2026-12-01, "Reset menu colors after each menu"). `menu_select` now
+calls `menu_reset_style` as it closes, which also resets the color to red and the highlight to
+light cyan. The save and restore, the forced red and `menu_box_type` are gone. The item was
+found still listed as open on 2026-12-02, while looking into item 6 of the DRY review.
+
 ## Simplification review of 2026-11-30: completed items
 
-From `docs\simplify-review.md`, which keeps the open items. Group A, "Code that does nothing",
+From `docs\simplify-review.md`, deleted once all its items were done. Group A, "Code that does nothing",
 was done on 2026-11-30 (commit 56677d3), and group B, "The same logic, written shorter", the
 same day (commit 78460dd). After each, the game plays as before: 286 unit tests pass and all 44
 scripts match their recorded screens.
@@ -5457,6 +5469,12 @@ scripts match their recorded screens. Items 18 and 19 were not done.
     of `report_cities` became a loop one line longer. The two `train_capacity` checks of
     `config_read` became a loop of the same length, with a new variable, as `side` is
     the SUB's parameter. All of these kept the screens the same.
+20. **The victory rules take the side's own troops and the enemy's** (commit 26913d9, on
+    2026-12-02). `check_victory_conditions` gets both from `side_field_troops` and passes them
+    in that order. `victory_forces` and the `IF` in `victory_troop_ratio#` are gone, and the
+    wiped-out test is `enemy_troops = 0`. The same commit moved the cities rule's conversion
+    between percent and count into `victory_cities_of_percent` and
+    `victory_percent_of_cities#`, which is part of item 2 of the DRY review.
 
 ### D. Larger, and each needs its own look
 
@@ -5475,6 +5493,24 @@ and Favor Rebels, and the city picker leaves on Enter.
 23. **`menu_option_events` (`ui\options.bm`)** takes the row texts from one FUNCTION,
     `event_row_text$`, for the menu and the message, and marks the balance in force in a loop.
     The message is `"OFF "`, or a space and the balance's text, as the screen showed before.
+
+### Left as it is
+
+The review's last item, C20, was done on 2026-12-02, and `docs\simplify-review.md` was deleted.
+It had left these as they are:
+
+- **The one-line setters in `rules\`** (`army_set_order`, `turn_set_moves_done`,
+  `turn_raze_fort`, `capital_move_to`, `navy_move_fleet`, `option_set_sound`) and the two color
+  SUBs of `ui\ai.bm`. They exist so that a menu changes no state and `ai\` draws nothing
+  (`docs\file-layout.md`).
+- **`ai_beyond_score`'s `RND` that is overwritten**, and the other draws kept in the original's
+  order.
+- **The `LINE` lists of `draw_map_bare`, `draw_chesapeake` and the ship and victory pictures.**
+  They are the pictures.
+- **`menu_supply`'s own copy of `army_may_get_supply`'s tests.** It prints "CUT OFF" between
+  them.
+- **Nested `IF`s that guard an array index.** BASIC's `AND` and `OR` do not skip their right
+  side, so they are not merged into one `IF`.
 
 ## DRY review of 2026-12-01: completed items
 
@@ -5497,6 +5533,41 @@ Done on 2026-12-01. 291 unit tests pass, and the scripts `join`, `commands`, `re
   nothing. It does: an army can exist with no troops, for example after an events file's "enemy
   armies times" below .5 (`TODO.md`). The test stays, so Relieve still leaves out such an army.
 - **Tests.** `TestArmyMayJoin` and `TestArmyIsIdle` in `tests\rules_test.bas`.
+
+### 2. The near-victory warnings repeat the victory tests (priority: with C20)
+
+**Not done.** Built on 2026-12-02 and reverted the same day (user, 2026-12-02: "revert it").
+The entry in `docs\NOT-DOING.md` says why. The conversion between the cities rule's percent and
+count, the item's first bullet, was done in commit 26913d9.
+
+- **What the review found.** `victory_near_cities`, `victory_near_income` and
+  `victory_near_force` (`rules\victory.bm`) are the tests of `victory_rule_met` again, with a
+  factor of .9. A change to a rule could reach the rule and not its warning.
+- **What was built.** `victory_rule_reached(side, own_troops, enemy_troops, rule, near)` held
+  the cities, income and ratio tests, called with `near` FALSE by `victory_rule_met` and TRUE
+  by `victory_warnings` (`ui\victory.bm`). 296 unit tests passed and all 44 scripts matched.
+- **Why it was reverted.** The income test was still written twice, and the code was 9 lines
+  longer, with a `SELECT CASE` and a flag joining three tests that share little.
+- **A flag, not a share.** The review proposed passing the share, 1 or .9. That changes the
+  result at a limit:
+  - A SINGLE share made 2.7 to 1 (189 against 70) "more than .9 of 3", which `.9 * 3` is not.
+  - A DOUBLE share fixed the ratio. But `.9 * .01` is not `.009`, and 82 incomes at a limit
+    warned differently.
+  - A DOUBLE `.01` held in a variable is not the literal `.01` in the comparison either: 10
+    incomes at a limit met the rule differently.
+
+  So the function took `near`. The cities and ratio tests multiplied by a DOUBLE `share#` of 1
+  or .9. The income test kept the literals `.01` and `.009` in its comparison.
+- **How it was checked.** A test file, deleted afterwards, compared the new FUNCTION with the
+  old expressions:
+  - cities: limits 1 to 60 against 0 to 60 cities;
+  - income: limits 1 to 100 against every split of totals 997 to 1003;
+  - ratio: limits 1 to 12 against about 44,000 pairs of troops.
+
+  All agreed, for the rule and for the warning.
+- **Tests kept.** `TestVictoryNearRules` in `tests\rules_test.bas` now also checks, with the
+  old FUNCTIONs, that 18 of 20 cities warns but does not meet the rule, and that a cities rule
+  turned off gives no warning and is not met.
 
 ### 3. About 40 hand-written clamps, beside a clamp FUNCTION (priority: next)
 
@@ -5557,6 +5628,27 @@ all 44 scripts match their recorded screens.
   after it, as the menu and the help did. A key already waiting is read at most 1/60 second
   later. A script gives a key only once the wait is announced, so no screen changed.
 
+### 7. Bottom-line messages (priority: later, done now at the user's word)
+
+Done on 2026-12-02 (user: "do it now for 7"). 297 unit tests pass, and all 44 scripts match
+their recorded screens.
+
+- **What was wrong.** 21 messages were the same three lines: `start_bottom_message` or
+  `clear_bottom_line`, one `PRINT` ending in `;`, and `wait_seconds`. Most other calls of the
+  two SUBs go on after the `PRINT` (another `PRINT`, `print_army_size`, `sound_effect`), so a
+  helper fits only these.
+- **What was done.** `say(text$, pause!)` and `say_in_current_color(text$, pause!)`
+  (`ui\screen.bm`) clear the line, print the text and wait. `say` sets light cyan, as
+  `start_bottom_message` does; the other keeps the color already set, as `clear_bottom_line`
+  does. Two SUBs, not a color parameter, because the color at a `clear_bottom_line` site is
+  set by its caller. 19 messages use them: 10 `say_in_current_color` and 9 `say`.
+- **Left as they were.** The two that print a number keep their `PRINT`, as `PRINT` puts a
+  space after a number and `STR$` does not: `army` in `army_recruit` (`commands\army.bm`) and
+  `100 * casualties` in `commands\navy.bm`.
+- **Why the screens are the same.** `PRINT` moves an item that does not fit to the next line;
+  one joined string breaks anywhere. The longest leader name in `CWSLEAD.DAT` is 13 characters
+  and the longest city 10, so the longest of the 19 messages is 67 columns, under the line's 79.
+
 ### 9. Vary Start clears an empty fleet by hand (priority: now)
 
 Done on 2026-12-01. 292 unit tests pass, and all 44 scripts match their recorded screens.
@@ -5612,3 +5704,9 @@ Done on 2026-12-01, in the same change as item 15.
 - **`>=` and `=`.** `city_capture` tested `opt_sound >= SOUND_MUSIC`, and `play_music` tests
   `=`. They agree: `config_read` keeps `opt_sound` between 0 and 2, and the Noise menu sets it
   from its three rows.
+
+### 20. City numbers written as numbers (priority: skip)
+
+Moved on 2026-12-02 to item 17 of `docs\code-smells-review.md` (things that would break in
+another war), as the item asked. `draw_fleets` and `draw_map_marks` (`draw\map.bm`) write
+Philadelphia as `30`, and cities 28 and 24 by number.

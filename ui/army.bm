@@ -21,7 +21,6 @@ SUB menu_army_combine (side, found)
     END IF
     found = TRUE
     menu_text$(0) = "Join"
-    menu_highlight = COLOR_LIGHT_CYAN
     CALL menu_select(MENU_CITY_POINTER, 10)
     CALL clear_right_panel
     IF menu_choice < 1 THEN
@@ -85,9 +84,7 @@ SUB menu_army_move
         EXIT SUB
     END IF
     IF winter_stops_move(current_side, menu_value(menu_choice)) THEN
-        CALL start_bottom_message
-        PRINT "No campaigns in winter";
-        CALL wait_seconds(PAUSE_LONG)
+        CALL say("No campaigns in winter", PAUSE_LONG)
         CALL clear_bottom_line
         EXIT SUB
     END IF
@@ -291,9 +288,7 @@ SUB menu_army_cancel (side)
         EXIT SUB
     END IF
 
-    CALL start_bottom_message
-    PRINT army_name$(army); " has cancelled move to "; city_name$(army_order(army));
-    CALL wait_seconds(1)
+    CALL say(army_name$(army) + " has cancelled move to " + city_name$(army_order(army)), 1)
     CALL draw_map_marker(army_city(army), army_order(army), MapMark.EraseArmy)
     CALL army_set_order(army, ORDER_NONE)
     CALL sound_effect(2999, .5)
@@ -328,7 +323,6 @@ SUB menu_army_relieve (side)
     END IF
     CALL menu_bubble_sort(menu_item_count)
     menu_text$(0) = "Relieve"
-    menu_highlight = COLOR_LIGHT_CYAN
     CALL menu_select(MENU_ARMY_POINTER, 10)
     CALL clear_right_panel
 
@@ -360,9 +354,7 @@ SUB menu_army_relieve (side)
     new_name$ = leader_name$(menu_value(menu_choice))
     CALL army_take_leader(army, menu_value(menu_choice))
     COLOR COLOR_WHITE
-    CALL clear_bottom_line
-    PRINT new_name$; " has replaced "; old_name$; " in "; city_name$(army_city(army));
-    CALL wait_seconds(PAUSE_LONG)
+    CALL say_in_current_color(new_name$ + " has replaced " + old_name$ + " in " + city_name$(army_city(army)), PAUSE_LONG)
     CALL draw_map_marker(army_city(army), 0, MapMark.Restore)
     CALL clear_bottom_line
 END SUB

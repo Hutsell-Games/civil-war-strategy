@@ -202,9 +202,7 @@ SUB menu_navy_combat (side)
                 CALL navy_combat_retreat(side)
                 EXIT SUB
             END IF
-            CALL start_bottom_message
-            PRINT side_name$(side); " has no port to retreat to";
-            CALL wait_seconds(opt_pause!)
+            CALL say(side_name$(side) + " has no port to retreat to", opt_pause!)
         ELSE
             CALL navy_combat_volley(side, hits(), combat_over)
         END IF

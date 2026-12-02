@@ -91,6 +91,21 @@ SUB TestOccupierWithoutTheArmyLeaving
     CALL city_update_occupier_without(7, 3): AssertEqualInt 0, city_army(7), "the only army leaves: 0"
 END SUB
 
+' Some SUBs set city_army to the army that arrives; city_update_occupier takes the first army in
+' the city. In a city of two armies they disagree. This pins today's behavior until the rule is
+' chosen (item 8 of docs\dry-review.md).
+SUB TestCityArmyArrivalAndOccupierDisagree
+    army_city(3) = 7
+    CALL turn_retreat_to(5, 7)
+    AssertEqualInt 5, city_army(7), "army 5 retreats into army 3's city: army 5"
+    CALL city_update_occupier(7)
+    AssertEqualInt 3, city_army(7), "worked out again: back to army 3"
+    CALL army_combine_finish(7, 5, 1)
+    AssertEqualInt 5, city_army(7), "a Join whose best leader is army 5: army 5"
+    CALL city_update_occupier(7)
+    AssertEqualInt 3, city_army(7), "worked out again: army 3"
+END SUB
+
 ' ---------------------------------------------------------------- city_take
 ' A side takes a city: its value in victory points, more for a capital.
 
@@ -2458,8 +2473,14 @@ END SUB
 SUB TestVictoryNearRules
     victory_rule(VICTORY_CITIES) = 20: side_city_count(1) = 18
     AssertEqualInt TRUE, victory_near_cities(1), "18 of 20 cities: nine tenths"
+    CALL victory_rule_met(1, 100, 60, rule)
+    AssertEqualInt 0, rule, "18 of 20 warns but does not meet the rule"
     side_city_count(1) = 17
     AssertEqualInt FALSE, victory_near_cities(1), "17: not yet"
+    victory_rule(VICTORY_CITIES) = -20: side_city_count(1) = 20
+    AssertEqualInt FALSE, victory_near_cities(1), "the cities rule turned off: no warning"
+    CALL victory_rule_met(1, 100, 60, rule)
+    AssertEqualInt 0, rule, "the cities rule turned off: not met"
     victory_rule(VICTORY_FORCE_RATIO) = 3
     AssertEqualInt TRUE, victory_near_force(280, 100), "2.8 to 1 against 3"
     AssertEqualInt FALSE, victory_near_force(100, 280), "the Rebels are outnumbered"

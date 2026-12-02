@@ -75,14 +75,10 @@ SUB navy_bombard (side)
     CALL navy_blast(side, result)
     SELECT CASE result
         CASE BombardResult.Holds
-            CALL clear_bottom_line
-            PRINT "Citizens of "; city_name$(city); " stand firm against the attack";
-            CALL wait_seconds(opt_pause!)
+            CALL say_in_current_color("Citizens of " + city_name$(city) + " stand firm against the attack", opt_pause!)
             EXIT SUB
         CASE BombardResult.CapitalHolds
-            CALL clear_bottom_line
-            PRINT "The CAPITAL steadfastly stands loyal";
-            CALL wait_seconds(opt_pause!)
+            CALL say_in_current_color("The CAPITAL steadfastly stands loyal", opt_pause!)
             EXIT SUB
         CASE BombardResult.TurnsNeutral
             ' Shown below.
@@ -94,9 +90,7 @@ END SUB
 
 ' Sail and Raid: the fleet has no ship, or no port to sail from.
 SUB navy_say_no_ships
-    CALL clear_bottom_line
-    PRINT "No ships remain";
-    CALL wait_seconds(1)
+    CALL say_in_current_color("No ships remain", 1)
 END SUB
 
 ' Sail: the fleet goes to a port. sailed is FALSE, and nothing happens, when the port is the one
@@ -325,9 +319,7 @@ END SUB
 SUB navy_combat_retreat (side)
     DIM port AS INTEGER
     CALL navy_retreat(side, port)
-    CALL start_bottom_message
-    PRINT side_name$(side); " is retreating to "; city_name$(port);
-    CALL wait_seconds(opt_pause!)
+    CALL say(side_name$(side) + " is retreating to " + city_name$(port), opt_pause!)
 END SUB
 
 ' The computer's fleet fights: it fires volley after volley until a fleet is sunk. No menu shows,

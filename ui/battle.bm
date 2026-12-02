@@ -194,9 +194,7 @@ SUB draw_battle_winner (defender, winner, loser)
     PRINT city_name$(army_city(defender))
     winner_side = army_side(winner)
     CALL draw_large_flag(winner_side, 0, 0)
-    CALL start_bottom_message
-    PRINT army_name$(winner); " defeats "; army_name$(loser); " in "; city_name$(army_city(defender));
-    CALL wait_seconds(PAUSE_LONG)
+    CALL say(army_name$(winner) + " defeats " + army_name$(loser) + " in " + city_name$(army_city(defender)), PAUSE_LONG)
 END SUB
 
 ' Both sides' losses on the top line, in troops and as a percentage of each army.
