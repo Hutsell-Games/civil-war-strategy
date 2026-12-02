@@ -5525,6 +5525,24 @@ Done on 2026-12-01. 292 unit tests pass, and all 44 scripts match their recorded
   that, with the loss knobs near 20 and armies near 1600, passes an INTEGER's 32,767.
 - **Tests.** `TestNumbersHoldAValueWithinLimits` in `tests\rules_test.bas`.
 
+### 4. The data files' line reader is written twice (priority: next)
+
+Done on 2026-12-02, before item 5, at the user's request. 294 unit tests pass, and all 44
+scripts match their recorded screens.
+
+- **What was wrong.** `load_events` (`io\events_file.bm`) and `tuning_read`
+  (`io\tuning_file.bm`) each read a line, counted it, dropped the BOM on line 1, trimmed it,
+  split it at `=` into a lower-case key and a trimmed value, and wrote the error as
+  `file, line N: why`. A change to one file's format could make the two read lines differently.
+- **What was done.** `io\text.bm` holds `text_read_line$(file_num, line_num)`,
+  `text_key_value(text$, key$, value$)` and `text_line_error$(file$, line_num, why$)`, and both
+  readers call them. The parts that differ stay in each reader: `[sections]` in the events file,
+  and a `;` comment after a value in the tuning file.
+- **The tuning file's comment.** It is now cut after the trim, not before. The result is the
+  same: after the trim, a line is empty once its comment is cut only if it starts with `;`.
+- **Tests.** `TestTextKeyValueSplitsAtTheFirstEquals`, and a line without `=` (with an `=` only in
+  its comment) in `TestTuningFileRefusesBadLines`, in `tests\rules_test.bas`.
+
 ### 9. Vary Start clears an empty fleet by hand (priority: now)
 
 Done on 2026-12-01. 292 unit tests pass, and all 44 scripts match their recorded screens.

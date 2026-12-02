@@ -1,5 +1,6 @@
 ' Small helpers for reading text, shared by the readers of the data files (io/events_file.bm,
-' io/tuning_file.bm) and by the script hooks (io/script.bm).
+' io/tuning_file.bm) and by the script hooks (io/script.bm). The two readers read their lines,
+' split them at = and word their errors with the same helpers, so the files behave alike.
 
 ' The first item of the list rest$: the text before the first sep$, which may be longer than one
 ' character. rest$ loses the item and its sep$. Without a sep$ the item is all of rest$, and rest$
@@ -22,6 +23,35 @@ FUNCTION text_without_bom$ (text$)
     IF LEFT$(text$, 3) = CHR$(239) + CHR$(187) + CHR$(191) THEN
         text_without_bom$ = MID$(text$, 4)
     END IF
+END FUNCTION
+
+' The next line of a data file that is open as file_num, without the spaces and tabs at its
+' start and end. line_num counts the lines read; on line 1 a BOM is dropped.
+FUNCTION text_read_line$ (file_num, line_num)
+    DIM text$
+    LINE INPUT #file_num, text$
+    line_num = line_num + 1
+    IF line_num = 1 THEN
+        text$ = text_without_bom$(text$)
+    END IF
+    text_read_line$ = text_trim$(text$)
+END FUNCTION
+
+' Splits a line "key = value" at its first =. key$ is in lower case, and both are without the
+' spaces and tabs around them. FALSE, and key$ and value$ left alone, when the line has no =.
+FUNCTION text_key_value (text$, key$, value$)
+    DIM cut AS INTEGER
+    cut = INSTR(text$, "=")
+    text_key_value = (cut > 0)
+    IF cut > 0 THEN
+        key$ = LCASE$(text_trim$(LEFT$(text$, cut - 1)))
+        value$ = text_trim$(MID$(text$, cut + 1))
+    END IF
+END FUNCTION
+
+' The error of a data file's line, as "file, line 3: why".
+FUNCTION text_line_error$ (file$, line_num, why$)
+    text_line_error$ = file$ + ", line" + STR$(line_num) + ": " + why$
 END FUNCTION
 
 ' A text without the spaces and tabs at its start and end. _TRIM$ takes off spaces only.

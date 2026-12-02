@@ -349,6 +349,19 @@ SUB TestTextReplaceEveryPlace
     AssertEqualStr "none here", text_replace$("none here", "{side}", "Union"), "nothing to replace"
 END SUB
 
+' ------------------------------------------------------------ text_key_value
+
+SUB TestTextKeyValueSplitsAtTheFirstEquals
+    k$ = "old": v$ = "old"
+    AssertTrue text_key_value(" Cost_Fort" + CHR$(9) + "= a = b ", k$, v$), "a line with ="
+    AssertEqualStr "cost_fort", k$, "the key is trimmed and in lower case"
+    AssertEqualStr "a = b", v$, "the value is trimmed and keeps its case and later = signs"
+    AssertTrue NOT text_key_value("no equals here", k$, v$), "a line without ="
+    AssertEqualStr "cost_fort", k$, "the key is left alone"
+    AssertEqualStr "a = b", v$, "the value is left alone"
+    AssertEqualStr "f.dat, line 3: why", text_line_error$("f.dat", 3, "why"), "the error's wording"
+END SUB
+
 ' ------------------------------------------------------------------- battle
 ' The rules of a land battle, which calculate_battle shows. The numbers are
 ' those of the scenario: attack loss 11, defend loss 9, strength cap 20.
@@ -3330,6 +3343,9 @@ SUB TestTuningFileRefusesBadLines
     CALL tuning_read("bad.dat")
     AssertEqualStr "bad.dat, line 1: cost_fort needs a whole number", tuning_error$, "a fraction"
     AssertEqualInt 150, cost_fort, "a refused value leaves the knob as the first file set it"
+    f = FREEFILE: OPEN "bad.dat" FOR OUTPUT AS #f: PRINT #f, "; a comment": PRINT #f, "cost_fort 150 ; = in the comment": CLOSE #f
+    CALL tuning_read("bad.dat")
+    AssertEqualStr "bad.dat, line 2: the line has no =", tuning_error$, "an = only in the comment does not count"
 END SUB
 
 ' Tabs around a name, a value or a comment count as spaces.

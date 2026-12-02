@@ -11,7 +11,6 @@ SUB load_events (file$)
     DIM line_num AS INTEGER
     DIM row AS INTEGER
     DIM other AS INTEGER
-    DIM cut AS INTEGER
     DIM in_general AS INTEGER
     DIM general_read AS INTEGER
     DIM has_banner AS INTEGER
@@ -37,13 +36,7 @@ SUB load_events (file$)
     file_num = FREEFILE
     OPEN file$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND why$ = ""
-        LINE INPUT #file_num, text$
-        line_num = line_num + 1
-        IF line_num = 1 THEN
-            text$ = text_without_bom$(text$)
-        END IF
-        text$ = text_trim$(text$)
-        cut = INSTR(text$, "=")
+        text$ = text_read_line$(file_num, line_num)
         IF text$ = "" OR LEFT$(text$, 1) = ";" THEN
             ' A blank line or a comment.
         ELSEIF LEFT$(text$, 1) = "[" THEN
@@ -71,11 +64,9 @@ SUB load_events (file$)
                 instead_name$(row) = ""
                 then_name$(row) = ""
             END IF
-        ELSEIF cut = 0 THEN
+        ELSEIF NOT text_key_value(text$, key$, value$) THEN
             why$ = "the line has no ="
         ELSE
-            key$ = LCASE$(text_trim$(LEFT$(text$, cut - 1)))
-            value$ = text_trim$(MID$(text$, cut + 1))
             IF LEN(value$) >= 2 AND LEFT$(value$, 1) = CHR$(34) AND RIGHT$(value$, 1) = CHR$(34) THEN
                 value$ = MID$(value$, 2, LEN(value$) - 2)
             END IF
@@ -103,7 +94,7 @@ SUB load_events (file$)
     LOOP
     CLOSE #file_num
     IF why$ <> "" THEN
-        event_file_error$ = file$ + ", line" + STR$(line_num) + ": " + why$
+        event_file_error$ = text_line_error$(file$, line_num, why$)
         EXIT SUB
     END IF
     ' The events that "instead" and "then" name may come later in the file, so they are
