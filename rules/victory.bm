@@ -1,27 +1,16 @@
 ' The rules of victory and of the Hall of Fame. They draw nothing; the screens are in
 ' ui/victory.bm.
 
-' The troops in the field: union_troops the Union's and rebel_troops the Rebels', in hundreds.
-' An army on a train counts (army_in_field).
-SUB victory_forces (union_troops, rebel_troops)
-    union_troops = side_field_troops(SIDE_UNION)
-    rebel_troops = side_field_troops(SIDE_REBEL)
-END SUB
-
 ' The side's share of both sides' income, from 0 to 1. A DOUBLE, so that a comparison with a
 ' rule's limit comes out as it did when the division was written in the comparison.
 FUNCTION victory_income_share# (side)
     victory_income_share# = side_income(side) / (side_income(SIDE_UNION) + side_income(SIDE_REBEL))
 END FUNCTION
 
-' The side's troops divided by the other side's. union_troops and rebel_troops are the sides'
-' troops (victory_forces); the other side's must not be 0. A DOUBLE, as victory_income_share#.
-FUNCTION victory_troop_ratio# (side, union_troops, rebel_troops)
-    IF side = SIDE_UNION THEN
-        victory_troop_ratio# = union_troops / rebel_troops
-    ELSE
-        victory_troop_ratio# = rebel_troops / union_troops
-    END IF
+' A side's troops divided by the enemy's, which must not be 0. A DOUBLE, as
+' victory_income_share#.
+FUNCTION victory_troop_ratio# (own_troops, enemy_troops)
+    victory_troop_ratio# = own_troops / enemy_troops
 END FUNCTION
 
 ' Victory points below 0 become 0. Called where points are taken away. The original did this
@@ -54,12 +43,25 @@ FUNCTION victory_time_near
     victory_time_near = (victory_rule(VICTORY_YEAR) > 0 AND turn_year >= victory_rule(VICTORY_YEAR) AND NOT victory_time_up)
 END FUNCTION
 
+' Converts a percent of the map's cities to a number of cities, rounded. The scenario file gives
+' the cities rule as a percent, and load_scenario stores it as a count.
+FUNCTION victory_cities_of_percent (percent)
+    victory_cities_of_percent = percent * MAX_CITIES / 100
+END FUNCTION
+
+' Converts a number of cities to a percent of the map's cities, for the Victory menu and the
+' victory screen.
+FUNCTION victory_percent_of_cities# (cities)
+    victory_percent_of_cities# = cities * 100 / MAX_CITIES
+END FUNCTION
+
 ' The victory rule that the side has met, in rule: 2 time, 3 cities, 4 income, 5 the capital,
 ' 6 the strength ratio, 7 the enemy wiped out, which also gives 300 victory points. rule is 0
-' when it has met none. union_troops and rebel_troops are the sides' troops (victory_forces).
-SUB victory_rule_met (side, union_troops, rebel_troops, rule)
+' when it has met none. own_troops and enemy_troops are the troops in the field of the side and
+' of the enemy (side_field_troops).
+SUB victory_rule_met (side, own_troops, enemy_troops, rule)
     rule = 0
-    IF (side = SIDE_UNION AND rebel_troops = 0) OR (side = SIDE_REBEL AND union_troops = 0) THEN
+    IF enemy_troops = 0 THEN
         rule = VICTORY_WIPED_OUT
         side_victory_points(side) = side_victory_points(side) + wiped_out_points
         EXIT SUB
@@ -84,7 +86,7 @@ SUB victory_rule_met (side, union_troops, rebel_troops, rule)
 
     ' The enemy's troops are not 0 here: the wiped-out rule above took that case.
     IF victory_rule(VICTORY_FORCE_RATIO) > 0 THEN
-        IF victory_troop_ratio#(side, union_troops, rebel_troops) > victory_rule(VICTORY_FORCE_RATIO) THEN
+        IF victory_troop_ratio#(own_troops, enemy_troops) > victory_rule(VICTORY_FORCE_RATIO) THEN
             rule = VICTORY_FORCE_RATIO
         END IF
     END IF
@@ -100,12 +102,12 @@ FUNCTION victory_near_income (side)
     victory_near_income = (victory_rule(VICTORY_INCOME) > 0 AND victory_income_share#(side) >= .009 * victory_rule(VICTORY_INCOME))
 END FUNCTION
 
-' TRUE when the side has nine tenths of the strength ratio the ratio rule asks for. union_troops and
-' rebel_troops are the sides' troops.
-FUNCTION victory_near_force (side, union_troops, rebel_troops)
+' TRUE when the side has nine tenths of the strength ratio the ratio rule asks for. own_troops and
+' enemy_troops are the troops of the side and of the enemy.
+FUNCTION victory_near_force (own_troops, enemy_troops)
     victory_near_force = FALSE
-    IF victory_rule(VICTORY_FORCE_RATIO) > 0 AND union_troops > 0 AND rebel_troops > 0 THEN
-        IF victory_troop_ratio#(side, union_troops, rebel_troops) > .9 * victory_rule(VICTORY_FORCE_RATIO) THEN
+    IF victory_rule(VICTORY_FORCE_RATIO) > 0 AND own_troops > 0 AND enemy_troops > 0 THEN
+        IF victory_troop_ratio#(own_troops, enemy_troops) > .9 * victory_rule(VICTORY_FORCE_RATIO) THEN
             victory_near_force = TRUE
         END IF
     END IF

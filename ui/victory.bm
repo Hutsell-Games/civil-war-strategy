@@ -79,12 +79,11 @@ END SUB
 
 ' Checks both sides for victory, offers to end the game when a rule is met and warns about approaching limits.
 SUB check_victory_conditions
-    DIM union_troops AS INTEGER
+    DIM own_troops AS INTEGER
     DIM rule AS INTEGER
-    DIM rebel_troops AS INTEGER
+    DIM enemy_troops AS INTEGER
     DIM message$
     DIM side AS INTEGER
-    CALL victory_forces(union_troops, rebel_troops)
 
     CALL clear_bottom_line
     COLOR COLOR_YELLOW
@@ -93,18 +92,20 @@ SUB check_victory_conditions
         CALL show_message_box(message$, COLOR_RED)
     END IF
     FOR side = SIDE_UNION TO SIDE_REBEL
-        CALL victory_rule_met(side, union_troops, rebel_troops, rule)
+        own_troops = side_field_troops(side)
+        enemy_troops = side_field_troops(other_side(side))
+        CALL victory_rule_met(side, own_troops, enemy_troops, rule)
         IF rule > 0 THEN
             CALL end_game(victory_winner(side, rule), rule)
             EXIT SUB
         END IF
-        CALL victory_warnings(side, union_troops, rebel_troops)
+        CALL victory_warnings(side, own_troops, enemy_troops)
     NEXT side
 END SUB
 
-' Warns when a side is close to a victory rule: cities, income or army strength. union_troops is the
-' Union's troops and rebel_troops the Rebels'.
-SUB victory_warnings (side, union_troops, rebel_troops)
+' Warns when a side is close to a victory rule: cities, income or army strength. own_troops and
+' enemy_troops are the troops in the field of the side and of the enemy.
+SUB victory_warnings (side, own_troops, enemy_troops)
     DIM message$
     CALL clear_bottom_line
     COLOR COLOR_YELLOW
@@ -118,7 +119,7 @@ SUB victory_warnings (side, union_troops, rebel_troops)
         CALL show_message_box(message$, COLOR_RED)
     END IF
 
-    IF victory_near_force(side, union_troops, rebel_troops) THEN
+    IF victory_near_force(own_troops, enemy_troops) THEN
         message$ = side_name$(side) + " side close to" + STR$(victory_rule(VICTORY_FORCE_RATIO)) + ":1 strength ratio"
         CALL show_message_box(message$, COLOR_RED)
     END IF
@@ -138,7 +139,7 @@ SUB end_game (side, rule)
         CASE IS < VICTORY_CITIES
             reason$ = "TIME EXPIRED"
         CASE VICTORY_CITIES
-            reason$ = STR$(100 * victory_rule(VICTORY_CITIES) / MAX_CITIES) + "% CITIES CONTROLLED"
+            reason$ = STR$(victory_percent_of_cities#(victory_rule(VICTORY_CITIES))) + "% CITIES CONTROLLED"
         CASE VICTORY_INCOME
             reason$ = STR$(victory_rule(VICTORY_INCOME)) + " % OF TOTAL INCOME"
         CASE VICTORY_CAPITAL

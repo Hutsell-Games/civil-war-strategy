@@ -11,7 +11,7 @@ SUB menu_victory_conditions
     DIM ratio_text$
     DIM rule AS INTEGER
     DIM start_option AS INTEGER
-    cities_text$ = STR$(ABS(victory_rule(VICTORY_CITIES)) * 100 / MAX_CITIES) + "% Cities"
+    cities_text$ = STR$(victory_percent_of_cities#(ABS(victory_rule(VICTORY_CITIES)))) + "% Cities"
     income_text$ = STR$(ABS(victory_rule(VICTORY_INCOME))) + "% Total Income"
     time_text$ = "Time: " + month_name$(victory_rule(VICTORY_MONTH)) + STR$(ABS(victory_rule(VICTORY_YEAR)))
     ratio_text$ = RTRIM$(STR$(ABS(victory_rule(VICTORY_FORCE_RATIO)))) + ":1 Force Ratio"

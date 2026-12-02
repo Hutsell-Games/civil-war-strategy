@@ -975,8 +975,7 @@ SUB TestSideStrengthCountsTheTrain
     AssertTrue army_in_field(3), "the army on the train"
     AssertEqualInt 16, side_strength(SIDE_UNION), "and its troops"
     AssertTrue NOT army_in_field(0), "slot 0 is no army"
-    CALL victory_forces(union_troops, rebel_troops)
-    AssertEqualInt 157, union_troops, "victory counts the train too"
+    AssertEqualInt 157, side_field_troops(SIDE_UNION), "victory counts the train too"
 END SUB
 
 ' A leader taken from the list, and one put back on it.
@@ -2398,20 +2397,32 @@ END SUB
 
 ' ------------------------------------------------------------------ victory
 
-SUB TestVictoryForcesCountArmiesInTheField
+SUB TestSideFieldTroopsCountsArmiesInField
     army_city(1) = 5: army_size(1) = 100: army_size(2) = 70
     army_city(21) = 9: army_size(21) = 60
-    CALL victory_forces(x, y)
-    AssertEqualInt 100, x, "the Union's army in a city; not army 2, which has none"
-    AssertEqualInt 60, y, "the Rebels'"
+    AssertEqualInt 100, side_field_troops(SIDE_UNION), "the Union's army in a city; not army 2, which has none"
+    AssertEqualInt 60, side_field_troops(SIDE_REBEL), "the Rebels'"
 END SUB
 
 SUB TestVictoryRuleMetByCities
     victory_rule(VICTORY_CITIES) = 24: side_city_count(1) = 24
     CALL victory_rule_met(1, 100, 60, rule)
     AssertEqualInt 3, rule, "24 cities: the cities rule"
-    CALL victory_rule_met(2, 100, 60, rule)
+    CALL victory_rule_met(2, 60, 100, rule)
     AssertEqualInt 0, rule, "the Rebels have met none"
+END SUB
+
+' The scenario file gives the cities rule in percent of the 40 cities.
+SUB TestVictoryCitiesOfPercent
+    AssertEqualInt 24, victory_cities_of_percent(60), "60 percent is 24 cities"
+    AssertEqualInt 24, victory_cities_of_percent(61), "61 percent rounds to 24"
+    AssertEqualInt 26, victory_cities_of_percent(64), "64 percent rounds up to 26"
+END SUB
+
+' The menu and the victory screen print the percent: 25 cities, after playing on, is 62.5.
+SUB TestVictoryCitiesPercent
+    AssertEqualStr " 60", STR$(victory_percent_of_cities#(24)), "24 cities is 60 percent"
+    AssertEqualStr " 62.5", STR$(victory_percent_of_cities#(25)), "25 cities is 62.5 percent"
 END SUB
 
 SUB TestVictoryEnemyWipedOut
@@ -2450,9 +2461,9 @@ SUB TestVictoryNearRules
     side_city_count(1) = 17
     AssertEqualInt FALSE, victory_near_cities(1), "17: not yet"
     victory_rule(VICTORY_FORCE_RATIO) = 3
-    AssertEqualInt TRUE, victory_near_force(1, 280, 100), "2.8 to 1 against 3"
-    AssertEqualInt FALSE, victory_near_force(2, 280, 100), "the Rebels are outnumbered"
-    AssertEqualInt FALSE, victory_near_force(1, 280, 0), "no Rebel troops: no ratio"
+    AssertEqualInt TRUE, victory_near_force(280, 100), "2.8 to 1 against 3"
+    AssertEqualInt FALSE, victory_near_force(100, 280), "the Rebels are outnumbered"
+    AssertEqualInt FALSE, victory_near_force(280, 0), "no Rebel troops: no ratio"
 END SUB
 
 ' The ratio and the income share exactly at a rule's limit: the ratio rule asks for more than
@@ -2464,10 +2475,10 @@ SUB TestVictoryRatioAndShareAtTheLimit
     AssertEqualInt 0, rule, "3 to 1 is not more than 3"
     CALL victory_rule_met(1, 301, 100, rule)
     AssertEqualInt VICTORY_FORCE_RATIO, rule, "3.01 to 1 is"
-    CALL victory_rule_met(2, 100, 301, rule)
+    CALL victory_rule_met(2, 301, 100, rule)
     AssertEqualInt VICTORY_FORCE_RATIO, rule, "the Rebels' ratio is theirs over the Union's"
-    AssertEqualInt FALSE, victory_near_force(1, 270, 100), "2.7 to 1 is not more than .9 of 3"
-    AssertEqualInt TRUE, victory_near_force(1, 271, 100), "2.71 to 1 is"
+    AssertEqualInt FALSE, victory_near_force(270, 100), "2.7 to 1 is not more than .9 of 3"
+    AssertEqualInt TRUE, victory_near_force(271, 100), "2.71 to 1 is"
     victory_rule(VICTORY_FORCE_RATIO) = 0
     victory_rule(VICTORY_INCOME) = 60
     side_income(1) = 60: side_income(2) = 40

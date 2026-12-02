@@ -60,7 +60,7 @@ SUB load_scenario
     FOR rule = 1 TO 6
         INPUT #file_num, victory_rule(rule)
     NEXT rule
-    victory_rule(VICTORY_CITIES) = .4 * victory_rule(VICTORY_CITIES)
+    victory_rule(VICTORY_CITIES) = victory_cities_of_percent(victory_rule(VICTORY_CITIES))
     CALL load_scenario_armies(file_num, SIDE_UNION)
     CALL load_scenario_armies(file_num, SIDE_REBEL)
     FOR side = SIDE_UNION TO SIDE_REBEL
