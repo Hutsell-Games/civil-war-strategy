@@ -59,7 +59,7 @@ SUB menu_load_game
     END IF
     menu_text$(0) = "Load"
     menu_item_count = 0
-    FOR slot = 1 TO 9
+    FOR slot = 1 TO SAVE_SLOTS
         file$ = save_file_name$(slot)
         IF _FILEEXISTS(file$) THEN
             CALL menu_add_row(LTRIM$(STR$(slot)) + " " + file$, slot)
@@ -98,14 +98,14 @@ SUB menu_save_game
     DIM row AS INTEGER
     DIM slot AS INTEGER
     menu_text$(0) = "Save Game"
-    FOR row = 1 TO 9
+    FOR row = 1 TO SAVE_SLOTS
         menu_text$(row) = LTRIM$(STR$(row)) + " " + save_file_name$(row)
         IF _FILEEXISTS(save_file_name$(row)) THEN
             menu_text$(row) = menu_text$(row) + CHR$(251) ' Checkmark
         END IF
     NEXT row
     menu_col = PANEL_COL
-    menu_item_count = 9
+    menu_item_count = SAVE_SLOTS
     CALL menu_select(MENU_PLAIN, 1)
     IF menu_choice < 1 THEN
         CALL clear_right_panel

@@ -2587,8 +2587,8 @@ SUB TestVictoryWinner
 END SUB
 
 SUB TestHallOfFamePlaceAndInsert
-    DIM hall_name$(2, 5): DIM hall_score(2, 5)
-    FOR place = 1 TO 5: hall_name$(1, place) = "N" + LTRIM$(STR$(place)): hall_score(1, place) = 600 - 100 * place: NEXT place
+    DIM hall_name$(2, HALL_OF_FAME_PLACES): DIM hall_score(2, HALL_OF_FAME_PLACES)
+    FOR place = 1 TO HALL_OF_FAME_PLACES: hall_name$(1, place) = "N" + LTRIM$(STR$(place)): hall_score(1, place) = 600 - 100 * place: NEXT place
     side_victory_points(1) = 350
     AssertEqualInt 3, hall_of_fame_place(1, hall_score()), "350 reaches the third, 300"
     CALL hall_of_fame_insert(1, 3, "Grant", hall_name$(), hall_score())
@@ -2612,7 +2612,7 @@ END SUB
 ' hall_of_fame_load leaves the entries empty when HISCORE.CWS is missing, and those past the
 ' end of a short file.
 SUB TestHallOfFameLoadMissingOrShortFile
-    DIM hall_name$(2, 5): DIM hall_score(2, 5)
+    DIM hall_name$(2, HALL_OF_FAME_PLACES): DIM hall_score(2, HALL_OF_FAME_PLACES)
     CHDIR TestTempDir$
     IF _FILEEXISTS(HALL_OF_FAME_FILE) THEN KILL HALL_OF_FAME_FILE
     CALL hall_of_fame_load(hall_name$(), hall_score())
@@ -3665,7 +3665,7 @@ END SUB
 ' The game's files take their numbers from FREEFILE, so a file held open as #1 or #2 does not
 ' stop them. A fixed number would stop the program with "File already open".
 SUB TestFilesOpenWhileOthersAreOpen
-    DIM hall_name$(2, 5): DIM hall_score(2, 5)
+    DIM hall_name$(2, HALL_OF_FAME_PLACES): DIM hall_score(2, HALL_OF_FAME_PLACES)
     DIM side AS INTEGER
     CHDIR TestTempDir$
     OPEN "held1.txt" FOR OUTPUT AS #1

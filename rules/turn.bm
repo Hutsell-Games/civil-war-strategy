@@ -56,7 +56,7 @@ END SUB
 ' Whether winter stops a move into city: in January and February, without the January
 ' Campaigns setting, an army may not move into a city that is not its side's.
 FUNCTION winter_stops_move (side, city)
-    winter_stops_move = (turn_month <= winter_months AND opt_winter_campaigns = 0 AND city_owner(city) <> side)
+    winter_stops_move = (turn_month <= winter_months AND opt_winter_campaigns = WINTER_CAMPAIGNS_OFF AND city_owner(city) <> side)
 END FUNCTION
 
 ' Two months pass: December goes to February. The original went to January from November and
@@ -315,7 +315,7 @@ SUB sort_move_order (limit)
         FOR entry = 1 TO limit - 1
             IF move_order_key(entry) > move_order_key(entry + 1) THEN
                 SWAP move_order_key(entry), move_order_key(entry + 1)
-                swaps% = entry
+                swaps% = TRUE
             END IF
         NEXT entry
     LOOP WHILE swaps%

@@ -31,7 +31,7 @@ SUB menu_utility
         menu_text$(7) = "End Cond"
         menu_text$(8) = "Rndom Evt " + check_mark$(opt_event_balance <> EVENTS_OFF)
         menu_text$(9) = "Vary Start"
-        menu_text$(10) = "Jan Campgn" + check_mark$(opt_winter_campaigns = 1)
+        menu_text$(10) = "Jan Campgn" + check_mark$(opt_winter_campaigns = WINTER_CAMPAIGNS_ON)
         menu_text$(11) = "Realism " + check_mark$(opt_realism = REALISM_ON)
         menu_text$(12) = "Chk Links"
         menu_text$(13) = "History" + check_mark$(opt_history = HISTORY_ON)
@@ -180,7 +180,7 @@ SUB menu_option_display
     menu_text$(3) = "Slow"
     menu_text$(4) = "Very Slow"
     menu_text$(DISPLAY_SPEED_ROWS + 1) = "Reg Color"
-    IF opt_alt_colors > 0 THEN
+    IF opt_alt_colors = ALT_COLORS_ON THEN
         menu_text$(DISPLAY_SPEED_ROWS + 1) = "Alt Color"
     END IF
     menu_col = PANEL_COL
@@ -281,7 +281,7 @@ SUB menu_option_january
     DIM setting$
     CALL option_toggle_winter_campaigns
     setting$ = "PROHIBITED"
-    IF opt_winter_campaigns = 1 THEN
+    IF opt_winter_campaigns = WINTER_CAMPAIGNS_ON THEN
         setting$ = "ALLOWED"
     END IF
     CALL start_bottom_message

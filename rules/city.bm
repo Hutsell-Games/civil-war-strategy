@@ -11,7 +11,7 @@ SUB city_list_sort (cities(), count)
         FOR entry = 1 TO count - 1
             IF city_name$(cities(entry)) > city_name$(cities(entry + 1)) THEN
                 SWAP cities(entry), cities(entry + 1)
-                swaps% = entry
+                swaps% = TRUE
             END IF
         NEXT entry
     LOOP WHILE swaps%

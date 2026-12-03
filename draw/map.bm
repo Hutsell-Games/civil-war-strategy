@@ -361,10 +361,10 @@ SUB draw_fleets
             _CONTINUE
         END IF
         SELECT CASE fleet_city(side)
-            CASE 30
+            CASE MAP_PHILADELPHIA
                 x = 515
                 y = 268
-            CASE 28
+            CASE MAP_NORFOLK
                 x = 517
                 y = 172
             CASE FLEET_AT_SEA
@@ -373,7 +373,7 @@ SUB draw_fleets
             CASE ELSE
                 x = city_x(fleet_city(side)) + 25
                 y = city_y(fleet_city(side)) + 25
-                IF fleet_city(side) = 24 THEN
+                IF fleet_city(side) = MAP_MOBILE THEN
                     y = y + 5
                     x = x - 5
                 END IF
@@ -803,7 +803,7 @@ SUB draw_map_marks
     DIM side AS INTEGER
     CALL draw_cities
     PSET (493, 280), 1
-    IF fleet_city(SIDE_UNION) = 30 OR fleet_city(SIDE_REBEL) = 30 THEN
+    IF fleet_city(SIDE_UNION) = MAP_PHILADELPHIA OR fleet_city(SIDE_REBEL) = MAP_PHILADELPHIA THEN
         DRAW "C11U7R4D3L3BR6BU3D7BU4R3U3D7BR3U7BD4BR4BU4D7R4"
         LINE (485, 241)-(525, 270), 11, B
     END IF

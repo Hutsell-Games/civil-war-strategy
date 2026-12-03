@@ -155,7 +155,7 @@ END SUB
 FUNCTION hall_of_fame_place (side, hall_score())
     DIM place AS INTEGER
     hall_of_fame_place = 0
-    FOR place = 1 TO 5
+    FOR place = 1 TO HALL_OF_FAME_PLACES
         IF side_victory_points(side) >= hall_score(side, place) THEN
             hall_of_fame_place = place
             EXIT FUNCTION
@@ -167,7 +167,7 @@ END FUNCTION
 ' below move down one, and the last drops out.
 SUB hall_of_fame_insert (side, place, name$, hall_name$(), hall_score())
     DIM lower_place AS INTEGER
-    FOR lower_place = 5 TO place + 1 STEP -1
+    FOR lower_place = HALL_OF_FAME_PLACES TO place + 1 STEP -1
         hall_score(side, lower_place) = hall_score(side, lower_place - 1)
         hall_name$(side, lower_place) = hall_name$(side, lower_place - 1)
     NEXT lower_place
@@ -186,5 +186,5 @@ FUNCTION hall_of_fame_name$ (typed$)
             kept$ = kept$ + MID$(typed$, position, 1)
         END IF
     NEXT position
-    hall_of_fame_name$ = LEFT$(kept$, 12)
+    hall_of_fame_name$ = LEFT$(kept$, HALL_OF_FAME_NAME_LENGTH)
 END FUNCTION

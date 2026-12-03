@@ -357,7 +357,7 @@ END SUB
 FUNCTION any_saved_game
     DIM slot AS INTEGER
     any_saved_game = FALSE
-    FOR slot = 1 TO 9
+    FOR slot = 1 TO SAVE_SLOTS
         IF _FILEEXISTS(save_file_name$(slot)) THEN
             any_saved_game = TRUE
             EXIT FUNCTION
@@ -402,8 +402,8 @@ SUB config_read (side)
     END IF
     train_capacity(SIDE_UNION) = at_least(train_capacity(SIDE_UNION), 0)
     train_capacity(SIDE_REBEL) = at_least(train_capacity(SIDE_REBEL), 0)
-    IF opt_winter_campaigns <> 0 THEN
-        opt_winter_campaigns = 1
+    IF opt_winter_campaigns <> WINTER_CAMPAIGNS_OFF THEN
+        opt_winter_campaigns = WINTER_CAMPAIGNS_ON
     END IF
     opt_realism = kept_between(opt_realism, REALISM_OFF, REALISM_ON)
     IF opt_history <> HISTORY_OFF THEN
@@ -482,7 +482,7 @@ SUB hall_of_fame_load (names$(), scores())
     file_num = FREEFILE
     OPEN "I", file_num, HALL_OF_FAME_FILE
     FOR side = SIDE_UNION TO SIDE_REBEL
-        FOR place = 1 TO 5
+        FOR place = 1 TO HALL_OF_FAME_PLACES
             IF NOT EOF(file_num) THEN
                 INPUT #file_num, names$(side, place), scores(side, place)
             END IF
@@ -521,7 +521,7 @@ SUB hall_of_fame_save (names$(), scores())
     file_num = FREEFILE
     OPEN "O", file_num, HALL_OF_FAME_FILE
     FOR side = SIDE_UNION TO SIDE_REBEL
-        FOR place = 1 TO 5
+        FOR place = 1 TO HALL_OF_FAME_PLACES
             WRITE #file_num, names$(side, place), scores(side, place)
         NEXT place
     NEXT side

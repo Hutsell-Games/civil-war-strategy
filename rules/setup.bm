@@ -51,6 +51,7 @@ SUB vary_start_conditions
     DIM side AS INTEGER
     DIM ship_no AS INTEGER
     DIM ship$
+    DIM wooden_chance!
     DIM rules(6) AS INTEGER
     DIM event_balance AS INTEGER
     FOR rule = 1 TO 6
@@ -79,9 +80,13 @@ SUB vary_start_conditions
     ' original multiplied .45 by the player's side, so both fleets had the same chance (G42).
     FOR side = SIDE_UNION TO SIDE_REBEL
         fleet_ships$(side) = ""
+        wooden_chance! = .45
+        IF side = SIDE_REBEL THEN
+            wooden_chance! = .9
+        END IF
         FOR ship_no = 1 TO fleet_size(side)
             ship$ = SHIP_WOODEN$
-            IF RND > .45 * side THEN
+            IF RND > wooden_chance! THEN
                 ship$ = SHIP_IRONCLAD$
             END IF
             fleet_ships$(side) = fleet_ships$(side) + ship$
@@ -192,7 +197,11 @@ FUNCTION option_display_row
 END FUNCTION
 
 SUB option_toggle_alt_colors
-    opt_alt_colors = 1 - opt_alt_colors
+    IF opt_alt_colors = ALT_COLORS_ON THEN
+        opt_alt_colors = ALT_COLORS_OFF
+    ELSE
+        opt_alt_colors = ALT_COLORS_ON
+    END IF
 END SUB
 
 ' Balance: level is 1 (Rebel ++) to 5 (Union ++).
@@ -242,7 +251,11 @@ FUNCTION option_event_balance_row
 END FUNCTION
 
 SUB option_toggle_winter_campaigns
-    opt_winter_campaigns = 1 - opt_winter_campaigns
+    IF opt_winter_campaigns = WINTER_CAMPAIGNS_ON THEN
+        opt_winter_campaigns = WINTER_CAMPAIGNS_OFF
+    ELSE
+        opt_winter_campaigns = WINTER_CAMPAIGNS_ON
+    END IF
 END SUB
 
 ' Realism: off or on. Either way the Union's extra income is worked out again. The original
@@ -257,7 +270,11 @@ SUB option_toggle_realism
 END SUB
 
 SUB option_toggle_history
-    opt_history = 1 - opt_history
+    IF opt_history = HISTORY_ON THEN
+        opt_history = HISTORY_OFF
+    ELSE
+        opt_history = HISTORY_ON
+    END IF
 END SUB
 
 ' Aggress: the next level of the computer's boldness, 0 to 5, and after 5 again 0.

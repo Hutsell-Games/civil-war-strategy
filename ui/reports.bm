@@ -378,7 +378,7 @@ SUB report_recap
         IF INSTR(history_line$, "!") THEN
             COLOR COLOR_LIGHT_RED
         END IF
-        LOCATE 29, 1
+        LOCATE BOTTOM_ROW, 1
         PRINT history_line$
         line_count = line_count + 1
         IF line_count > 27 THEN
@@ -392,7 +392,7 @@ END SUB
 ' Prints the report's key prompt and waits at the script hook shared by report screens.
 SUB report_wait_key
     COLOR COLOR_YELLOW
-    LOCATE 29, 29
+    LOCATE BOTTOM_ROW, 29
     PRINT "press a key";
     CALL wait_key("F")
 END SUB

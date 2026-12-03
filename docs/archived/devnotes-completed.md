@@ -5418,12 +5418,46 @@ calls `menu_reset_style` as it closes, which also resets the color to red and th
 light cyan. The save and restore, the forced red and `menu_box_type` are gone. The item was
 found still listed as open on 2026-12-02, while looking into item 6 of the DRY review.
 
-### 17. Things that would break in another war (priority: medium), first bullet only
+### 11, 14, 15, 16: flags, constants, sides and settings (priority: low), in part
+
+Done on 2026-12-03 in one pass that changes no screen, uncommitted. 301 unit tests pass, all
+44 scripts match their recorded screens, and the 60 Python tests pass. What is left of each
+item is still open in the review.
+
+- **11, the flags.** The three bubble sorts (`city_list_sort`, `sort_move_order`,
+  `menu_bubble_sort`) set `swaps% = TRUE`, not the row number. `navy_can_attack`
+  (`rules\navy.bm`) starts at `FALSE`, not `0`. The three copies of the sort stay.
+- **14, constants**, in `cws.bi`:
+  - `SAVE_SLOTS` (9), in `menu_load_game`, `menu_save_game` and `any_saved_game`.
+  - `HALL_OF_FAME_PLACES` (5) and `HALL_OF_FAME_NAME_LENGTH` (12), in `rules\victory.bm`,
+    `io\files.bm`, `ui\victory.bm` and the three tests of `tests\rules_test.bas` that size the
+    tables.
+  - `BOTTOM_ROW` (29), in `clear_bottom_line`, `help_draw_page`'s two lines, `report_recap`
+    and `report_wait_key`.
+  - `MESSAGE_BOX_BUFFER_SIZE` (41100), beside the other GET buffers. The comment on its size
+    moved there from `show_message_box`.
+- **15, sides.** `draw_flag_icon` and `draw_large_flag` (`draw\icons.bm`) use `SIDE_UNION` and
+  `SIDE_REBEL`. `vary_start_conditions` (`rules\setup.bm`) sets `wooden_chance!` to .45 or .9
+  by side, in place of `.45 * side`. The same RND is drawn, and .9 is exactly twice .45 in
+  every precision, so no draw changes its outcome.
+- **16, settings.** `WINTER_CAMPAIGNS_OFF`/`_ON` and `ALT_COLORS_OFF`/`_ON` are new. The toggles
+  of Alt Color, January Campaigns and History use their constants, as Realism's did, and so do
+  the tests of the two new settings (`config_read`, `winter_stops_move`, `ui\options.bm`,
+  `ui\menu.bm`, `ui\screen.bm`). `opt_alt_colors > 0` became `= ALT_COLORS_ON`: nothing sets
+  it to anything but 0 or 1.
+
+### 17. Things that would break in another war (priority: medium), first and last bullets
 
 `load_scenario` turned the cities rule's percent into a count with `victory_rule(VICTORY_CITIES)
 = .4 * …`, where the .4 was `MAX_CITIES / 100`. Fixed in commit `26913d9` (2026-12-02, "Pass own
 and enemy troops to the victory rules"): `victory_cities_of_percent` (`rules\victory.bm`) does
-the conversion, and `victory_percent_of_cities#` the way back. The item's other bullets are open.
+the conversion, and `victory_percent_of_cities#` the way back.
+
+The last bullet was done on 2026-12-03, in the pass above. `draw_fleets` and `draw_map_marks`
+(`draw\map.bm`) name the cities they draw a fleet at by hand: `MAP_PHILADELPHIA` (30),
+`MAP_NORFOLK` (28) and `MAP_MOBILE` (24), in `cws.bi`. These are new constants, not
+`AI_UNION_FLEET_CITY`, since they place a picture, not a computer's choice. The item's other
+bullets are open.
 
 ### 19. Code that never runs or does nothing (priority: low)
 

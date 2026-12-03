@@ -9,8 +9,7 @@ SUB show_message_box (text$, box_color)
     DIM box_row AS INTEGER
     DIM box_width AS INTEGER
     DIM shown$
-    ' What GET took for the screen's full width and 65 rows, on the screen of twice the size (2026-11-28).
-    DIM saved_screen(1 TO 41100)
+    DIM saved_screen(1 TO MESSAGE_BOX_BUFFER_SIZE)
     shown$ = LEFT$(text$, 59)
     box_col = 32 - LEN(shown$) \ 2
     box_row = 10

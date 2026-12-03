@@ -87,7 +87,7 @@ END FUNCTION
 
 ' Whether the side's fleet can bombard: it lies off a city of the other side.
 FUNCTION navy_can_attack (side)
-    navy_can_attack = 0
+    navy_can_attack = FALSE
     IF fleet_exists(side) AND NOT fleet_is_at_sea(side) THEN
         navy_can_attack = (city_owner(fleet_city(side)) = other_side(side))
     END IF

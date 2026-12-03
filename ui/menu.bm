@@ -12,7 +12,7 @@ SUB menu_bubble_sort (limit)
             IF menu_text$(row) > menu_text$(row + 1) THEN
                 SWAP menu_text$(row), menu_text$(row + 1)
                 SWAP menu_value(row), menu_value(row + 1)
-                swaps% = row
+                swaps% = TRUE
             END IF
         NEXT row
     LOOP WHILE swaps%
@@ -233,7 +233,7 @@ SUB menu_show_selected (kind, row, menu_width)
         COLOR menu_highlight
         LOCATE menu_row + 2 + row, menu_col + 2
         PRINT menu_text$(row)
-        IF opt_alt_colors > 0 THEN
+        IF opt_alt_colors = ALT_COLORS_ON THEN
             LINE (8 * (menu_col + 1), 16 * (menu_row + row + 1))-(8 * (menu_col + LEN(menu_text$(row)) + 1) - 1, 16 * (menu_row + row + 2) - 1), menu_highlight, B
         END IF
     END IF

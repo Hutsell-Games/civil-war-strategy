@@ -25,6 +25,12 @@ CONST MAX_EXPERIENCE = 10
 CONST MAX_LEADER_RATING = 9
 CONST MAX_CASH = 19999
 CONST MAX_SCENARIOS = 9
+' The save slots, cws1.sav to cws9.sav (save_file_name$).
+CONST SAVE_SLOTS = 9
+' The Hall of Fame (HISCORE.CWS) keeps this many places for each side, and names of at most
+' HALL_OF_FAME_NAME_LENGTH characters, which fit the name's column of its table.
+CONST HALL_OF_FAME_PLACES = 5
+CONST HALL_OF_FAME_NAME_LENGTH = 12
 ' fleet_city(): the fleet is at sea, raiding commerce.
 CONST FLEET_AT_SEA = 99
 ' fleet_ships$(): a letter for each ship of the fleet.
@@ -205,7 +211,8 @@ ENUM EventRedraw
     Fleets
     Map
 END ENUM
-' Settings: opt_graphics, opt_sound, opt_realism, opt_history, opt_players.
+' Settings: opt_graphics, opt_sound, opt_realism, opt_history, opt_winter_campaigns,
+' opt_alt_colors, opt_players.
 CONST GRAPHICS_OFF = 0
 CONST GRAPHICS_BASIC = 1
 CONST GRAPHICS_NAMES = 2
@@ -217,6 +224,10 @@ CONST REALISM_OFF = 0
 CONST REALISM_ON = 1
 CONST HISTORY_OFF = 0
 CONST HISTORY_ON = 1
+CONST WINTER_CAMPAIGNS_OFF = 0
+CONST WINTER_CAMPAIGNS_ON = 1
+CONST ALT_COLORS_OFF = 0
+CONST ALT_COLORS_ON = 1
 CONST PLAYERS_ONE = 1
 CONST PLAYERS_TWO = 2
 ' opt_difficulty runs from 1 to 5; at 3 neither side gets help.
@@ -274,6 +285,11 @@ CONST VARY_REBEL_CAPITAL = 25
 ' there holds its place half the time (ai_pick_port).
 CONST AI_UNION_FLEET_CITY = 30
 CONST AI_REBEL_HOLD_CITY = 30
+' The map draws a fleet at Philadelphia or Norfolk in a place of its own off the coast, and one
+' at Mobile moved clear of the city (draw_fleets, draw_map_marks).
+CONST MAP_PHILADELPHIA = 30
+CONST MAP_NORFOLK = 28
+CONST MAP_MOBILE = 24
 ' Named colors for COLOR statements and the menu's colors. The pictures keep their numbers.
 CONST COLOR_BLACK = 0
 CONST COLOR_BLUE = 1
@@ -312,6 +328,8 @@ CONST HELP_PAGE_ROWS = 27
 CONST PAUSE_LONG = 9
 ' The column of the right panel, where most menus go.
 CONST PANEL_COL = 67
+' The text row of the bottom line, where the game's messages and key prompts go.
+CONST BOTTOM_ROW = 29
 ' The column where the right panel's own text starts: its titles, an army's numbers, a battle's.
 CONST PANEL_TEXT_COL = 68
 ' The map's right edge in pixels. The right panel starts after it.
@@ -321,10 +339,12 @@ CONST TRAIN_OUTLINE$ = "R9D4R6U3R3D3R7U5H3U2R9D3G2D6F1D3F5L10D1G1L4H2L7G2L3H2L3"
 ' The sizes of the GET buffers. saved_under_army() holds the 19-by-14 area under a city's flag
 ' (draw/icons.bm), saved_under_marker() a marker's area of at most 21 by 21 (ui/screen.bm), and
 ' pic_capital() the 13-by-13 star (draw/pictures.bm). The areas are twice as large on the screen
-' (screen_show).
+' (screen_show). show_message_box's buffer holds what GET takes for the screen's full width and
+' 65 rows on the screen of twice the size (ui/messages.bm).
 CONST FLAG_BUFFER_SIZE = 300
 CONST MARKER_BUFFER_SIZE = 500
 CONST CAPITAL_BUFFER_SIZE = 210
+CONST MESSAGE_BOX_BUFFER_SIZE = 41100
 '==========================================================================
 ' The menu that menu_select shows (ui/menu.bm).
 DIM SHARED menu_choice%, menu_col%, menu_row%, menu_item_count%, menu_color%, menu_highlight%, menu_key$

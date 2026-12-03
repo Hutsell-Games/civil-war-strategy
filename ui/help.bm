@@ -147,10 +147,10 @@ SUB help_draw_page (lines$(), first, last, top)
         PRINT lines$(line_no);
     NEXT line_no
     COLOR COLOR_LIGHT_CYAN
-    LOCATE 29, 2
+    LOCATE BOTTOM_ROW, 2
     PRINT "F1-F4 Topics   Up Down PgUp PgDn   F5 or Esc Back to the Game";
     IF last - first + 1 > HELP_PAGE_ROWS THEN
-        LOCATE 29, 66
+        LOCATE BOTTOM_ROW, 66
         PRINT "Line"; top - first + 1; "of"; last - first + 1;
     END IF
 END SUB

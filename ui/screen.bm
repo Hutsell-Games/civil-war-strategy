@@ -304,9 +304,9 @@ SUB print_centered (row, text$)
 END SUB
 
 SUB clear_bottom_line
-    LOCATE 29, 1
+    LOCATE BOTTOM_ROW, 1
     PRINT SPACE$(79);
-    LOCATE 29, 1
+    LOCATE BOTTOM_ROW, 1
 END SUB
 
 ' Clears the bottom line for a message in light cyan, the color of most of the game's messages.
@@ -430,7 +430,7 @@ SUB draw_top_bar
 
     CALL draw_large_flag(current_side, 0, 0)
     COLOR COLOR_RED
-    IF opt_alt_colors > 0 THEN
+    IF opt_alt_colors = ALT_COLORS_ON THEN
         COLOR COLOR_GRAY
     END IF
     LOCATE 6, PANEL_TEXT_COL
