@@ -87,7 +87,7 @@ DO
         ended = FALSE
         SELECT CASE menu_choice
             CASE MAIN_TROOPS
-                IF side_cash(current_side) < cost_recruit OR turn_recruit_count = RECRUIT_CLOSED THEN
+                IF turn_troops_closed THEN
                     CALL turn_close_recruiting
                 ELSE
                     CALL menu_army_recruit(current_side)
@@ -174,7 +174,7 @@ SUB window_open
     IF screen_font <= 0 OR map_name_font <= 0 THEN
         CALL stop_on_load_error("The font " + GFXDIR + SCREEN_FONT_FILE + " could not be loaded.")
     END IF
-    screen_image = _NEWIMAGE(1280, 960, 12)
+    screen_image = _NEWIMAGE(SCREEN_PIXEL_WIDTH, SCREEN_PIXEL_HEIGHT, 12)
     CALL screen_show
 END SUB
 

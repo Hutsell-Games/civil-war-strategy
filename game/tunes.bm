@@ -33,6 +33,18 @@ SUB play_side_tune (side)
     END IF
 END SUB
 
+' The tune of an army that surrenders. The caller tests the Noise setting: it plays with
+' music on (turn_army_surrenders).
+SUB play_surrender_tune
+    PLAY "MFMST220o3e4g8g2.g8g8g8o4c2"
+END SUB
+
+' The tune of raiders that sank commerce. The caller tests the Noise setting: it plays with
+' sound effects on, without music too (navy_commerce_raid).
+SUB play_raid_tune
+    PLAY "t210l8o4co3bo4l4co3ccL8gfego4co3bo4c"
+END SUB
+
 ' Plays tune$ one note at a time. Gives -1, with the rest of the tune not played, when a key is
 ' pressed (the key is used up), and 0 when the tune played to its end.
 FUNCTION play_until_key% (tune$)

@@ -67,6 +67,42 @@ CONST MAIN_INFORM = 6
 CONST MAIN_COMMANDS = 7
 CONST MAIN_UTILITY = 8
 CONST MAIN_FILES = 9
+' The rows of the Commands menu (menu_commands). MAIN MENU goes back like Esc.
+CONST COMMANDS_CANCEL = 1
+CONST COMMANDS_FORTIFY = 2
+CONST COMMANDS_JOIN = 3
+CONST COMMANDS_SUPPLY = 4
+CONST COMMANDS_CAPITAL = 5
+CONST COMMANDS_DETACH = 6
+CONST COMMANDS_DRILL = 7
+CONST COMMANDS_RELIEVE = 8
+CONST COMMANDS_MAIN_MENU = 9
+' The rows of the Utility menu (menu_utility). Aggress is shown only in a one-player game.
+CONST UTILITY_SIDE = 1
+CONST UTILITY_PLAYERS = 2
+CONST UTILITY_GRAPHICS = 3
+CONST UTILITY_NOISE = 4
+CONST UTILITY_DISPLAY = 5
+CONST UTILITY_BALANCE = 6
+CONST UTILITY_END_COND = 7
+CONST UTILITY_EVENTS = 8
+CONST UTILITY_VARY_START = 9
+CONST UTILITY_JANUARY = 10
+CONST UTILITY_REALISM = 11
+CONST UTILITY_CHECK_LINKS = 12
+CONST UTILITY_HISTORY = 13
+CONST UTILITY_AGGRESSION = 14
+' The rows of the Files menu (menu_files).
+CONST FILES_LOAD = 1
+CONST FILES_SAVE = 2
+CONST FILES_NEW_GAME = 3
+CONST FILES_QUIT = 4
+' The rows of the Ships menu (menu_navy_items). Invasion is shown only off a neutral city.
+CONST SHIPS_BUILD = 1
+CONST SHIPS_ATTACK = 2
+CONST SHIPS_SAIL = 3
+CONST SHIPS_RAID = 4
+CONST SHIPS_INVASION = 5
 ' draw_map_marker's mark: what it draws at a city, or from a city to another.
 ENUM MapMark
     MoveLine
@@ -328,6 +364,14 @@ CONST HELP_PAGE_ROWS = 27
 CONST PAUSE_LONG = 9
 ' The column of the right panel, where most menus go.
 CONST PANEL_COL = 67
+' The screen's size in pixels (window_open). They are LONG, so that a pixel's place in the
+' image, its row times the width, does not overflow.
+CONST SCREEN_PIXEL_WIDTH = 1280&
+CONST SCREEN_PIXEL_HEIGHT = 960&
+' The last column and row the game draws at. It draws in the DOS game's coordinates, 640 by
+' 480, which screen_show maps onto the screen at twice the size.
+CONST DRAW_RIGHT = 639
+CONST DRAW_BOTTOM = 479
 ' The text row of the bottom line, where the game's messages and key prompts go.
 CONST BOTTOM_ROW = 29
 ' The column where the right panel's own text starts: its titles, an army's numbers, a battle's.

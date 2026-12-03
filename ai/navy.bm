@@ -225,7 +225,7 @@ SUB ai_navy_sail (side, again)
     IF NOT sailed THEN
         EXIT SUB
     END IF
-    IF fleet_city(SIDE_UNION) = fleet_city(SIDE_REBEL) THEN
+    IF fleets_meet THEN
         CALL navy_combat_auto(side)
     END IF
     CALL navy_finish_move
@@ -244,7 +244,7 @@ SUB ai_navy_raid (side, again)
     END IF
 
     CALL navy_start_raid(side)
-    IF fleet_city(SIDE_UNION) = fleet_city(SIDE_REBEL) THEN
+    IF fleets_meet THEN
         CALL navy_combat_auto(side)
         CALL navy_finish_move
         EXIT SUB

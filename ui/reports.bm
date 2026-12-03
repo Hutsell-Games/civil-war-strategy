@@ -19,7 +19,7 @@ SUB menu_victory_conditions
     LOCATE 1, 1
     PRINT "Press ENTER to toggle ending conditions";
     COLOR COLOR_YELLOW
-    PRINT "				ESC when done"
+    PRINT TAB(65); "ESC when done"
     DO
         FOR rule = 2 TO 6
             IF victory_rule(rule) > 0 THEN
@@ -180,8 +180,8 @@ SUB report_armies (side)
             PRINT " to "; city_name$(army_order(train_army(side)));
         END IF
     END IF
-    LINE (0, 0)-(639, 449), 15, B
-    LINE (0, 62)-(639, 62), 15
+    LINE (0, 0)-(DRAW_RIGHT, 449), 15, B
+    LINE (0, 62)-(DRAW_RIGHT, 62), 15
     CALL report_wait_key
 END SUB
 

@@ -56,8 +56,8 @@ SUB draw_ironclad
     DIM x AS INTEGER
     DIM y AS INTEGER
     CALL screen_show
-    LINE (1, 240)-(639, 309), 3, BF
-    LINE (639, 309)-(1, 479), 1, BF
+    LINE (1, 240)-(DRAW_RIGHT, 309), 3, BF
+    LINE (DRAW_RIGHT, 309)-(1, DRAW_BOTTOM), 1, BF
 
     COLOR COLOR_GRAY
     LINE (478, 368)-(174, 389)
@@ -267,8 +267,8 @@ SUB draw_schooner
     DIM k AS INTEGER
     DIM x AS INTEGER
     CALL screen_show
-    LINE (1, 240)-(639, 309), 3, BF
-    LINE (639, 309)-(1, 479), 1, BF
+    LINE (1, 240)-(DRAW_RIGHT, 309), 3, BF
+    LINE (DRAW_RIGHT, 309)-(1, DRAW_BOTTOM), 1, BF
     COLOR COLOR_BROWN
     LINE (243, 241)-(247, 395), , BF
     LINE (369, 395)-(373, 241), , BF

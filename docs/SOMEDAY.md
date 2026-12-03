@@ -72,3 +72,45 @@ replay from a seed also needs the player's Sound and Graphics settings. Scripts 
 A random stream of its own for effects would fix it. It is a gameplay change: it needs a row in
 `rule-changes.md`, and every script whose run reaches an explosion or a schooner's picture needs
 `record` again.
+
+## A menu that returns a value, not a row
+
+The menu code (`ui\menu.bm`) has one global menu. A caller fills `menu_text$()` and
+`menu_item_count`, then calls `menu_select(kind, start_row)`, and reads the row chosen from the
+global `menu_choice`. There are 37 calls. The design below is Claude's, from a talk with the user
+on 2026-12-03 about item 8 of the code smells review of 2026-11-29. The user asked for it to be
+kept here (user, 2026-12-03). No screen and no key would change.
+
+```basic
+CALL menu_begin("Commands")
+CALL menu_add("Cancel", COMMANDS_CANCEL)
+CALL menu_add_if("Fortify", COMMANDS_FORTIFY, fort_affordable(current_side))
+picked = menu_pick(MenuPreview.None, MenuKeys.Map, start_on)
+```
+
+1. **A menu returns a value, never a row.** `menu_add` stores a value with each row, and
+   `menu_pick` is a FUNCTION that returns it. The row to start on is named by its value too. The
+   title menu already works so (`menu_add_row`, `menu_value()`). The row constants of `cws.bi`
+   (`COMMANDS_*`, `UTILITY_*`, `FILES_*`, `SHIPS_*`, `MAIN_*`) stay, but stop being positions. A
+   row can then be added, hidden or moved without a change to the code that handles the choice.
+2. **Closed is a flag on the row, not its text.** Today a closed row is one whose text is `"-"`
+   (`menu_entry$`, `menu_entry_closed`). With a flag, the menu draws the `"-"`, and "start on the
+   first open row" is one function. It is written by hand in `menu_main`, `menu_navy_items` and
+   `menu_files`. The menu can also say that a closed row was picked, so `menu_commands` need not
+   test `fort_affordable` once for the row and again to refuse it.
+3. **`kind` becomes two enums.** One says what is shown beside the highlighted row: a city's
+   box, an army's numbers, a pointer, the faces. The other says which keys work: F3 and F4, F7,
+   or none.
+4. **`MENU_RAW_KEYS` leaves the menu.** It picks no row. It is a pager for reports that uses the
+   menu's drawing, and would be a SUB of its own.
+
+Steps 1 and 2 give most of the gain, and can be built first.
+
+What stays: the menu is filled again on each pass of a menu's loop, the choice is handled by
+`SELECT CASE`, and a value is a number. One menu serves commands, cities and armies, so its value
+cannot be one enum.
+
+What needs care: some behavior is held in row numbers. The Commands menu comes back on row 2
+after Capital, as the DOS game did (`ui\orders.bm`). The Ships menu starts on Sail when Build and
+Attack are both closed (`menu_navy_items`). Each must be kept on purpose. The 44 scripts record
+them, so a mistake fails a script.

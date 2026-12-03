@@ -184,7 +184,7 @@ SUB navy_commerce_raid
                 PSET (500, 465), 0
                 CALL draw_ship_icon(raider, LEFT$(fleet_ships$(raider), 1))
                 IF opt_sound >= SOUND_EFFECTS THEN
-                    PLAY "t210l8o4co3bo4l4co3ccL8gfego4co3bo4c"
+                    CALL play_raid_tune
                 END IF
                 CALL wait_seconds(PAUSE_LONG)
             ELSE

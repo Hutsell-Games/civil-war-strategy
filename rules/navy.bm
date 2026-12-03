@@ -23,6 +23,12 @@ FUNCTION fleet_is_at_sea (side)
     fleet_is_at_sea = (fleet_city(side) = FLEET_AT_SEA)
 END FUNCTION
 
+' Whether the two fleets are in one place, off the same city or both at sea, so that they
+' fight. Asked after a fleet moved, so there is a fleet.
+FUNCTION fleets_meet
+    fleets_meet = (fleet_city(SIDE_UNION) = fleet_city(SIDE_REBEL))
+END FUNCTION
+
 ' TRUE when ironclads can be built: always without the Realism setting, and with it from March
 ' 1862.
 FUNCTION navy_has_ironclads

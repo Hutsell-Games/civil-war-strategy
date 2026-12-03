@@ -5418,6 +5418,71 @@ calls `menu_reset_style` as it closes, which also resets the color to red and th
 light cyan. The save and restore, the forced red and `menu_box_type` are gone. The item was
 found still listed as open on 2026-12-02, while looking into item 6 of the DRY review.
 
+### 8. Menu rows are picked by bare numbers (priority: medium)
+
+The Commands, Utility, Files and Ships menus filled their rows and picked the chosen one by
+bare numbers: 1 to 9, 1 to 14, 1 to 4 and 1 to 5. `menu_main` filled its rows by number,
+though the `MAIN_*` constants existed. The test for Troops being closed was written in both
+`menu_main` and `cws.bas`.
+
+Done on 2026-12-03, uncommitted. 302 unit tests pass, all 44 scripts match their recorded
+screens, and the 60 Python tests pass.
+
+- `cws.bi` has `COMMANDS_*`, `UTILITY_*`, `FILES_*` and `SHIPS_*` beside `MAIN_*`, one per
+  row. They are constants, as `MAIN_*` and `TITLE_*` are, not an enum: `menu_choice` is a
+  number, and an enum would need a conversion at each `SELECT CASE`.
+- `menu_commands` (`ui\orders.bm`), `menu_utility` (`ui\options.bm`), `menu_files`
+  (`ui\files.bm`), `menu_navy_commands` and `menu_navy_items` (`ui\navy.bm`) and `menu_main`
+  (`ui\main_menu.bm`) use them for each row's text, the row count, the start row and each
+  `CASE`.
+- `turn_troops_closed` (`rules\turn.bm`) is the one test for Troops being closed, used by
+  `menu_main` and `cws.bas`. `TestTroopsClosed`.
+- `menu_navy` tested `IF turn_navy_done AND menu_choice <> 1` and set its `quit` output. The
+  test never passed, so it was removed the same day, with `quit` (below, "10, 13, 14, 18").
+
+### 10, 13, 14, 18: fleets, the event's side, the screen's size, home files
+
+Done on 2026-12-03 in one pass that changes no screen, uncommitted. 303 unit tests pass, all
+44 scripts match their recorded screens, and the 60 Python tests pass.
+
+- **10, the third bullet.** `fleets_meet` (`rules\navy.bm`) is the test `fleet_city(SIDE_UNION)
+  = fleet_city(SIDE_REBEL)`, which was written 4 times: in `menu_navy_sail` and
+  `menu_navy_raid` (`ui\navy.bm`), and in `ai_navy_sail` and `ai_navy_raid` (`ai\navy.bm`).
+  `TestFleetsMeet`. The item's first two bullets, the player's and the computer's loops, are
+  left as they are: the pragmatic engineer's view of 2026-12-03 is that a merge risks the
+  order of the RND draws.
+- **13.** `event_roll` (`rules\events.bm`) gave `event_side`, the side the event was rolled
+  for, and the event was good for the other side. `special_events` (`ui\events.bm`) turned it
+  round at each of its three uses. It now gives `favored_side`, the side the event is good
+  for. The two script draws keep their order, and the same side is picked. The rest of
+  `rules\events.bm` called that side `good_side`, and the other `bad_side`. They are now
+  `favored_side` and `hurt_side` everywhere (user, 2026-12-03): "good side" read as a
+  judgment, and the events table already says an event "favors" a side (`event_favors()`).
+- **14.** `cws.bi` has `SCREEN_PIXEL_WIDTH` (1280) and `SCREEN_PIXEL_HEIGHT` (960), and
+  `DRAW_RIGHT` (639) and `DRAW_BOTTOM` (479), the last column and row of the DOS coordinates
+  the game draws in. They replace the numbers in 36 lines of `cws.bas`, `draw\map.bm`,
+  `draw\pictures.bm`, `draw\ships.bm`, `game\victory_screens.bm`, `ui\reports.bm`,
+  `ui\screen.bm` and `ui\victory.bm`. That includes `paint_fill`'s two queues, sized
+  640 × 480 − 1 by hand (307199). The two pixel sizes are LONG, as the code's `1280&` was,
+  so that a row times the width does not overflow. A 480 or 640 that is a place in a picture,
+  not the screen's size, stays (`CIRCLE (480, 315)`).
+- **18.**
+  - The two `PLAY` strings are `play_surrender_tune` and `play_raid_tune` in `game\tunes.bm`.
+    Each caller keeps its own test of the Noise setting: `turn_army_surrenders` needs music on,
+    `navy_commerce_raid` only sound effects.
+  - `text_replace$` moved from `ui\events.bm` to `io\text.bm`.
+  - The tab characters in two string literals are gone. `menu_option_events`
+    (`ui\options.bm`) prints "press a key" with `TAB(41)` after "OFF" and `TAB(49)` after a
+    balance. `menu_victory_conditions` (`ui\reports.bm`) prints "ESC when done" with
+    `TAB(65)`. Those are the columns the tabs gave: measured on 2026-12-03, a tab character
+    goes to the next of the stops 8 columns apart (9, 17, 25, …) and paints the cells it passes
+    black, as `TAB()` does. The script `options` shows both screens.
+- **A test that never passed, in `menu_navy` (`ui\navy.bm`).** It left the Ships menu when
+  `turn_navy_done` was set and `menu_choice` was not 1, and told `menu_navy_commands` so in
+  `quit`. Only Attack, Sail, Raid and Invasion set `turn_navy_done`, and after each the Ships
+  menu does not show again. The main menu opens Ships only when it is not set. The test and
+  `quit` are removed.
+
 ### 11, 14, 15, 16: flags, constants, sides and settings (priority: low), in part
 
 Done on 2026-12-03 in one pass that changes no screen, uncommitted. 301 unit tests pass, all

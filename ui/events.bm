@@ -4,11 +4,11 @@
 SUB special_events
     DIM event AS INTEGER
     DIM variant AS INTEGER
-    DIM event_side AS INTEGER
+    DIM favored_side AS INTEGER
     DIM k AS INTEGER
     DIM raid_before AS INTEGER
     raid_before = raiding_side
-    CALL event_roll(event, variant, event_side)
+    CALL event_roll(event, variant, favored_side)
     IF event = EVENT_NONE THEN
         EXIT SUB
     END IF
@@ -37,7 +37,7 @@ SUB special_events
     END IF
     ' The banner stays for an event good for the Union, and goes for one good for the South,
     ' as in the original.
-    IF event_side = SIDE_UNION THEN
+    IF favored_side = SIDE_REBEL THEN
         CALL clear_bottom_line
     END IF
     CALL scribe_message(event_message$(event_text$(event, variant)), MessageDisplay.Box)
@@ -45,8 +45,8 @@ SUB special_events
 
     ' The tune of the side the event is good for: the side whose events were tried. It stays
     ' so when a "for" line gives the effect to the other side.
-    CALL play_side_tune(other_side(event_side))
-    IF event_side = SIDE_UNION THEN
+    CALL play_side_tune(favored_side)
+    IF favored_side = SIDE_REBEL THEN
         CALL wait_key("S")
     ELSE
         CALL wait_key("N")
@@ -105,17 +105,4 @@ FUNCTION event_message$ (text$)
     message$ = text_replace$(message$, "{city}", city_name$(event_city))
     message$ = text_replace$(message$, "{army}", army_name$(event_army))
     event_message$ = message$
-END FUNCTION
-
-' text$ with with$ in place of every find$.
-FUNCTION text_replace$ (text$, find$, with$)
-    DIM at AS INTEGER
-    DIM result$
-    result$ = text$
-    at = INSTR(result$, find$)
-    DO WHILE at > 0
-        result$ = LEFT$(result$, at - 1) + with$ + MID$(result$, at + LEN(find$))
-        at = INSTR(at + LEN(with$), result$, find$)
-    LOOP
-    text_replace$ = result$
 END FUNCTION

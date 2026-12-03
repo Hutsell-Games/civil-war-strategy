@@ -9,38 +9,38 @@ SUB menu_files (action AS FilesAction)
     action = FilesAction.Back
     CALL saved_games_check
     DO
-        start_row = 2
+        start_row = FILES_SAVE
         IF turn_year = FIRST_YEAR THEN
-            start_row = 1
+            start_row = FILES_LOAD
         END IF
         menu_text$(0) = "Options"
-        menu_text$(1) = menu_entry$("Load", NOT saves_exist)
-        IF menu_entry_closed(1) THEN
-            start_row = 2
+        menu_text$(FILES_LOAD) = menu_entry$("Load", NOT saves_exist)
+        IF menu_entry_closed(FILES_LOAD) THEN
+            start_row = FILES_SAVE
         END IF
-        menu_text$(2) = "Save"
-        menu_text$(3) = "New Game"
-        menu_text$(4) = "Quit"
-        menu_item_count = 4
+        menu_text$(FILES_SAVE) = "Save"
+        menu_text$(FILES_NEW_GAME) = "New Game"
+        menu_text$(FILES_QUIT) = "Quit"
+        menu_item_count = FILES_QUIT
         menu_col = PANEL_COL
         menu_row = 15
         CALL menu_select(MENU_PLAIN, start_row)
         CALL clear_right_panel
         again = FALSE
         SELECT CASE menu_choice
-            CASE 1
+            CASE FILES_LOAD
                 IF saves_exist THEN
                     CALL menu_load_game
                 ELSE
                     again = TRUE
                 END IF
-            CASE 2
+            CASE FILES_SAVE
                 CALL menu_save_game
-            CASE 3
+            CASE FILES_NEW_GAME
                 CALL config_write(current_side)
                 CLS
                 action = FilesAction.NewGame
-            CASE 4
+            CASE FILES_QUIT
                 CALL menu_quit(action)
         END SELECT
     LOOP WHILE again

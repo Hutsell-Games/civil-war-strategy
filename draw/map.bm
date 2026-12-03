@@ -315,9 +315,9 @@ FUNCTION map_color_under (x1, y1, x2, y2)
         EXIT FUNCTION
     END IF
     image = _MEMIMAGE(map_base)
-    FOR y = _MAX(y1, 0) TO _MIN(y2, 479)
-        FOR x = _MAX(x1, 0) TO _MIN(x2, 639)
-            pixel = _MEMGET(image, image.OFFSET + (2 * y) * 1280& + 2 * x, _UNSIGNED _BYTE)
+    FOR y = _MAX(y1, 0) TO _MIN(y2, DRAW_BOTTOM)
+        FOR x = _MAX(x1, 0) TO _MIN(x2, DRAW_RIGHT)
+            pixel = _MEMGET(image, image.OFFSET + (2 * y) * SCREEN_PIXEL_WIDTH + 2 * x, _UNSIGNED _BYTE)
             IF pixel = 1 THEN
                 sea = sea + 1
             ELSEIF pixel = 2 THEN
@@ -497,7 +497,7 @@ SUB draw_map_put_bare
     source = _MEMIMAGE(map_base)
     target = _MEMIMAGE(0)
     FOR y = 2 * 16 TO 2 * 440
-        offset = y * 1280& + 2
+        offset = y * SCREEN_PIXEL_WIDTH + 2
         _MEMCOPY source, source.OFFSET + offset, 2 * MAP_RIGHT - 1 TO target, target.OFFSET + offset
     NEXT y
     _MEMFREE source

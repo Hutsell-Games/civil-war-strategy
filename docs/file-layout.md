@@ -74,10 +74,10 @@ A topic has a file of the same name in each folder that has a part of it: `army.
 | `draw\ships.bm` | The ships' icons and pictures |
 | `draw\pictures.bm` | The cannon, the Chesapeake's shore, the title screen, and `load_picture` |
 | `game\colors.bm` | The sides' colors |
-| `game\tunes.bm` | Shenandoah and the title's tune |
+| `game\tunes.bm` | Shenandoah, the title's tune, each side's tune, and the tunes of a surrender and a raid |
 | `game\victory_screens.bm` | The victory and surrender screens |
 | `io\files.bm` | The scenario list, a scenario, the map, saved games, `cws.cfg`, the battle summary, the Hall of Fame and the history file |
-| `io\text.bm` | Small text helpers that the data readers and `io\script.bm` share: trim, BOM strip, number test, list items |
+| `io\text.bm` | Small text helpers that the data readers and `io\script.bm` share: trim, BOM strip, number test, list items, replace |
 | `io\events_file.bm` | The reader of `scenarios\EVENTS.DAT` |
 | `io\tuning_file.bm` | The reader of the tuning files: `scenarios\TUNING.DAT`, a scenario's own, and the list a saved game holds |
 | `io\tuning_knobs.bm`, `io\tuning_knobs.bi` | The tuning knobs' variables, defaults, names and ranges. Written by `tools\tuning\make_knobs.py` from `tools\tuning\knobs.txt`; not edited by hand |

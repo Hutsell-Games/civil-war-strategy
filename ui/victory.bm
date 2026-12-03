@@ -151,7 +151,7 @@ SUB end_game (side, rule)
     END SELECT
     CLS
     side_color = side_panel_color(side)
-    LINE (0, 0)-(639, 479), 4, BF
+    LINE (0, 0)-(DRAW_RIGHT, DRAW_BOTTOM), 4, BF
     LINE (0, 40)-(550, 460), 0, BF
     CALL draw_map
     LINE (70, 140)-(485, 265), 0, BF

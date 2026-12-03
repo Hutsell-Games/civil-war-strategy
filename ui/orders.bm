@@ -8,7 +8,7 @@ SUB menu_commands
     DIM again AS INTEGER
     DIM picked AS INTEGER
     DIM found AS INTEGER
-    row = 1
+    row = COMMANDS_CANCEL
     DO
         menu_col = PANEL_COL
         menu_row = 13
@@ -18,24 +18,24 @@ SUB menu_commands
         menu_highlight = COLOR_WHITE
         menu_color = COLOR_CYAN
         menu_text$(0) = "Commands"
-        menu_text$(1) = "Cancel"
-        menu_text$(2) = menu_entry$("Fortify", NOT fort_affordable(current_side))
-        menu_text$(3) = "Join"
-        menu_text$(4) = menu_entry$("Supply", NOT side_can_supply(current_side))
-        menu_text$(5) = menu_entry$("Capital", NOT capital_can_move(current_side))
-        menu_text$(6) = menu_entry$("Detach", NOT side_can_detach(current_side))
-        menu_text$(7) = menu_entry$("Army Drill", NOT side_can_drill(current_side))
-        menu_text$(8) = "Relieve"
-        menu_text$(9) = "MAIN MENU"
-        menu_item_count = 9
+        menu_text$(COMMANDS_CANCEL) = "Cancel"
+        menu_text$(COMMANDS_FORTIFY) = menu_entry$("Fortify", NOT fort_affordable(current_side))
+        menu_text$(COMMANDS_JOIN) = "Join"
+        menu_text$(COMMANDS_SUPPLY) = menu_entry$("Supply", NOT side_can_supply(current_side))
+        menu_text$(COMMANDS_CAPITAL) = menu_entry$("Capital", NOT capital_can_move(current_side))
+        menu_text$(COMMANDS_DETACH) = menu_entry$("Detach", NOT side_can_detach(current_side))
+        menu_text$(COMMANDS_DRILL) = menu_entry$("Army Drill", NOT side_can_drill(current_side))
+        menu_text$(COMMANDS_RELIEVE) = "Relieve"
+        menu_text$(COMMANDS_MAIN_MENU) = "MAIN MENU"
+        menu_item_count = COMMANDS_MAIN_MENU
         CALL menu_select(MENU_PLAIN, row)
         CALL clear_right_panel
         row = menu_choice
         SELECT CASE row
-            CASE 1
+            CASE COMMANDS_CANCEL
                 CALL menu_army_cancel(current_side)
                 CALL turn_set_moves_done(FALSE)
-            CASE 2
+            CASE COMMANDS_FORTIFY
                 IF NOT fort_affordable(current_side) THEN
                     CALL start_bottom_message
                     PRINT "Not enough money for fort";
@@ -45,7 +45,7 @@ SUB menu_commands
                 IF NOT fort_affordable(current_side) THEN
                     EXIT SUB
                 END IF
-            CASE 3
+            CASE COMMANDS_JOIN
                 CALL menu_army_combine(current_side, found)
                 IF NOT found THEN
                     CALL start_bottom_message
@@ -53,7 +53,7 @@ SUB menu_commands
                     CALL draw_stack_markers(current_side)
                     EXIT SUB
                 END IF
-            CASE 4
+            CASE COMMANDS_SUPPLY
                 IF NOT side_can_supply(current_side) THEN
                     CALL start_bottom_message
                     IF side_needs_supply(current_side) THEN
@@ -70,25 +70,25 @@ SUB menu_commands
                 IF NOT side_can_supply(current_side) THEN
                     EXIT SUB
                 END IF
-            CASE 5
+            CASE COMMANDS_CAPITAL
                 CALL menu_move_capital(picked)
                 IF picked = 0 THEN
                     EXIT SUB
                 END IF
                 ' The menu comes back on Fortify: the Enter that picked the capital was row 2 of the
                 ' city picker (menu_city_select), and the original started this menu on that row.
-                row = 2
-            CASE 6
+                row = COMMANDS_FORTIFY
+            CASE COMMANDS_DETACH
                 CALL menu_army_detach(again)
                 IF NOT again THEN
                     EXIT SUB
                 END IF
-            CASE 7
+            CASE COMMANDS_DRILL
                 CALL menu_army_drill(again)
                 IF NOT again THEN
                     EXIT SUB
                 END IF
-            CASE 8
+            CASE COMMANDS_RELIEVE
                 CALL menu_army_relieve(current_side)
             CASE ELSE
                 EXIT SUB

@@ -290,7 +290,7 @@ SUB turn_army_surrenders (army, winner)
     END IF
     side = army_side(army)
     IF opt_sound >= SOUND_MUSIC AND (opt_players = PLAYERS_TWO OR side <> current_side) THEN
-        PLAY "MFMST220o3e4g8g2.g8g8g8o4c2"
+        CALL play_surrender_tune
     END IF
     IF army_has_move(army) THEN
         CALL draw_map_marker(army_city(army), army_order(army), MapMark.EraseArmy)

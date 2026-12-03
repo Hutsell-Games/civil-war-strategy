@@ -1086,6 +1086,16 @@ SUB TestClearOrders
     AssertEqualInt ORDER_NONE, army_order(4), "a busy army is free"
 END SUB
 
+' Troops is closed when it was closed for the month, or when the side cannot pay for a recruit.
+SUB TestTroopsClosed
+    current_side = 1: cost_recruit = 100: side_cash(1) = 100: turn_recruit_count = 0
+    AssertTrue NOT turn_troops_closed, "open with the money for a recruit"
+    side_cash(1) = 99
+    AssertTrue turn_troops_closed, "closed without the money"
+    side_cash(1) = 100: turn_recruit_count = RECRUIT_CLOSED
+    AssertTrue turn_troops_closed, "closed for the month"
+END SUB
+
 ' ------------------------- turn_set_move_order and turn_update_victory_points
 
 SUB TestMoveOrderPutsNoSuppliesLast
@@ -2124,7 +2134,7 @@ SUB TestEventAnnouncements
     script_dice$ = ".5"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("trafalgar"), event, "the announcement, with random events off"
-    AssertEqualInt 0, who, "rolled for no side"
+    AssertEqualInt 0, who, "good for no side"
     AssertEqualInt 45, side_victory_points(2), "the silent one first, then Trafalgar"
     script_dice$ = ".1"
     CALL event_roll(event, variant, who)
@@ -2170,7 +2180,7 @@ SUB TestEventLoanForTheSouth
     script_dice$ = "0,0,0,.5,.5,0"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("loan"), event, "no riot, no ships, no mercenaries: a loan"
-    AssertEqualInt SIDE_UNION, who, "an event rolled for the Union is good for the South"
+    AssertEqualInt SIDE_REBEL, who, "the side the event is good for: the South"
     AssertEqualInt 300, side_cash(2), "100 for each point of plus"
 END SUB
 
@@ -2353,7 +2363,7 @@ SUB TestEventShipworks
     script_dice$ = "0,.9,0,.5"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("shipworks"), event, "the Union has a fleet, and the draw passes"
-    AssertEqualInt SIDE_REBEL, who, "an event rolled for the Rebels is good for the Union"
+    AssertEqualInt SIDE_UNION, who, "the side the event is good for: the Union"
     AssertEqualInt 5, fleet_size(1), "a ship for each point of plus"
     AssertEqualStr "WIWWW", fleet_ships$(1), "wooden"
     AssertEqualInt 5, fleet_city(1), "the fleet stays where it is"
@@ -3247,6 +3257,17 @@ SUB TestFleetStateByName
     AssertEqualInt -1, fleet_exists(SIDE_UNION), "a fleet at sea exists"
     AssertEqualInt -1, fleet_is_at_sea(SIDE_UNION), "raiding"
     AssertEqualInt 0, fleet_exists(SIDE_REBEL), "the other side's is apart"
+END SUB
+
+SUB TestFleetsMeet
+    fleet_city(SIDE_UNION) = 30: fleet_city(SIDE_REBEL) = 28
+    AssertEqualInt 0, fleets_meet, "off two cities"
+    fleet_city(SIDE_REBEL) = 30
+    AssertEqualInt -1, fleets_meet, "off one city"
+    fleet_city(SIDE_UNION) = FLEET_AT_SEA
+    AssertEqualInt 0, fleets_meet, "one at sea, one off a city"
+    fleet_city(SIDE_REBEL) = FLEET_AT_SEA
+    AssertEqualInt -1, fleets_meet, "both at sea"
 END SUB
 
 ' --------------------------------------- the fleets' small rules (phase 9)

@@ -1,5 +1,6 @@
-' Small helpers for reading text, shared by the readers of the data files (io/events_file.bm,
-' io/tuning_file.bm) and by the script hooks (io/script.bm). The two readers read their lines,
+' Small text helpers, shared by the readers of the data files (io/events_file.bm,
+' io/tuning_file.bm), by the script hooks (io/script.bm), and by the events' messages
+' (ui/events.bm, text_replace$). The two readers read their lines,
 ' split them at = and word their errors with the same helpers, so the files behave alike.
 
 ' The first item of the list rest$: the text before the first sep$, which may be longer than one
@@ -108,4 +109,17 @@ FUNCTION text_last_space (text$)
             EXIT FUNCTION
         END IF
     NEXT position
+END FUNCTION
+
+' text$ with with$ in place of every find$.
+FUNCTION text_replace$ (text$, find$, with$)
+    DIM at AS INTEGER
+    DIM result$
+    result$ = text$
+    at = INSTR(result$, find$)
+    DO WHILE at > 0
+        result$ = LEFT$(result$, at - 1) + with$ + MID$(result$, at + LEN(find$))
+        at = INSTR(at + LEN(with$), result$, find$)
+    LOOP
+    text_replace$ = result$
 END FUNCTION

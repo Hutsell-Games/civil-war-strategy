@@ -35,6 +35,12 @@ SUB turn_close_recruiting
     turn_recruit_count = RECRUIT_CLOSED
 END SUB
 
+' Whether Troops is closed for the side playing: closed for the month, or the side cannot pay
+' for a recruit.
+FUNCTION turn_troops_closed
+    turn_troops_closed = (turn_recruit_count = RECRUIT_CLOSED OR side_cash(current_side) < cost_recruit)
+END FUNCTION
+
 ' After a turn ends. In a two-player game the Rebels' turn follows the Union's, and
 ' month_over is FALSE. Otherwise the month is played, month_over is TRUE, and the Union is next.
 ' Vary Start is no longer offered.

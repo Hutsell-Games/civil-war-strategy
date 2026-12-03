@@ -5,9 +5,9 @@ SUB draw_union_victory
     DIM i AS INTEGER
     CALL screen_show
     CLS
-    LINE (1, 1)-(639, 150), 4, BF
-    LINE (1, 150)-(639, 300), 15, BF
-    LINE (1, 300)-(639, 450), 1, BF
+    LINE (1, 1)-(DRAW_RIGHT, 150), 4, BF
+    LINE (1, 150)-(DRAW_RIGHT, 300), 15, BF
+    LINE (1, 300)-(DRAW_RIGHT, 450), 1, BF
     LINE (150, 190)-(500, 254), 7, B
     LINE (270, 190)-(370, 254), 7, B
     LINE (270, 185)-(370, 175), 7, B
