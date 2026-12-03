@@ -3,16 +3,16 @@
 
 ' Lets the player fortify an eligible occupied city, paying for the fort and making its army busy this turn.
 ' The caller has checked that the side can pay for a fort (menu_commands).
-SUB menu_city_fortify (city)
+SUB menu_city_fortify
     DIM candidate AS INTEGER
     DIM army AS INTEGER
-    city = 0
+    DIM city AS INTEGER
     menu_color = COLOR_CYAN
     menu_col = PANEL_COL
     menu_row = 2
     menu_item_count = 0
     FOR candidate = side_first_army(current_side) TO side_last_army(current_side)
-        IF army_exists(candidate) AND city_fort(army_city(candidate)) < MAX_FORT THEN
+        IF army_in_city(candidate) AND city_fort(army_city(candidate)) < MAX_FORT THEN
             ' A city with two armies gets one row; the original gave it a row for each (U22).
             IF NOT menu_has_value(army_city(candidate)) THEN
                 CALL menu_add_row(city_name$(army_city(candidate)), army_city(candidate))

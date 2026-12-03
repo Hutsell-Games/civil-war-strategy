@@ -41,7 +41,7 @@ SUB menu_commands
                     PRINT "Not enough money for fort";
                     EXIT SUB
                 END IF
-                CALL menu_city_fortify(picked)
+                CALL menu_city_fortify
                 IF NOT fort_affordable(current_side) THEN
                     EXIT SUB
                 END IF

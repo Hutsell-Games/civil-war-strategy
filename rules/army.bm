@@ -42,9 +42,11 @@ FUNCTION army_is_computers (army)
 END FUNCTION
 
 ' The state that army_city() and army_order() hold, by name. Each gives -1 or 0, as a comparison
-' does. An army exists while it holds a city; army_city() is 0 for an empty slot.
-FUNCTION army_exists (army)
-    army_exists = (army_city(army) > 0)
+' does. An army is in a city, on its side's train, or gone. army_city() is 0 for an empty slot
+' and for the army on the train, so army_in_city is FALSE for both; army_in_field tells them
+' apart.
+FUNCTION army_in_city (army)
+    army_in_city = (army_city(army) > 0)
 END FUNCTION
 
 ' The army's order is a city to move to, not ORDER_NONE, ORDER_BUSY or ORDER_DONE.
@@ -58,9 +60,9 @@ FUNCTION army_has_acted (army)
     army_has_acted = (army_order(army) < 0)
 END FUNCTION
 
-' The army exists and has no order this month: it may still be given one.
+' The army is in a city and has no order this month: it may still be given one.
 FUNCTION army_is_idle (army)
-    army_is_idle = (army_exists(army) AND army_order(army) = ORDER_NONE)
+    army_is_idle = (army_in_city(army) AND army_order(army) = ORDER_NONE)
 END FUNCTION
 
 ' Gives an army its order: a city to march to, or ORDER_NONE, ORDER_BUSY or ORDER_DONE.
@@ -93,19 +95,19 @@ END SUB
 
 ' Whether an army counts in its side's strength: it holds a city, or rides its side's train.
 FUNCTION army_in_field (army)
-    army_in_field = army_exists(army) OR (army > 0 AND train_army(army_side(army)) = army)
+    army_in_field = army_in_city(army) OR (army > 0 AND train_army(army_side(army)) = army)
 END FUNCTION
 
 ' A side's troops in hundreds: the armies that hold a city, as the army report counts them. The
 ' report's "Enemy Forces" is this for the other side. The original printed the computer's
-' strength ratio times the side's troops, which turn_update_victory_points raises by .7 when the
-' computer holds few cities.
+' strength ratio times the side's troops, which turn_boost_computer_short_of_cities raises by .7
+' when the computer holds few cities.
 FUNCTION side_troops (side)
     DIM army AS INTEGER
     DIM troops AS INTEGER
     troops = 0
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_exists(army) THEN
+        IF army_in_city(army) THEN
             troops = troops + army_size(army)
         END IF
     NEXT army
@@ -140,6 +142,19 @@ FUNCTION side_strength (side)
     side_strength = strength
 END FUNCTION
 
+' How many of a side's armies are in a city. The army on its train is not counted.
+FUNCTION side_armies_in_cities (side)
+    DIM army AS INTEGER
+    DIM army_count AS INTEGER
+    army_count = 0
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_in_city(army) THEN
+            army_count = army_count + 1
+        END IF
+    NEXT army
+    side_armies_in_cities = army_count
+END FUNCTION
+
 ' The army takes the free leader of slot leader: his name and rating, and he leaves the free
 ' leaders. A new army takes the leader of its own slot.
 SUB army_appoint (army, leader)
@@ -150,7 +165,8 @@ END SUB
 
 ' The army's leader goes back among the free leaders (leader_return). Relieve calls it first;
 ' a combine calls it for each army that joins, except the one whose leader takes command.
-SUB army_free_leader (army, slot)
+SUB army_free_leader (army)
+    DIM slot AS INTEGER
     CALL leader_return(army_name$(army), army_leader_rating(army), army_side(army), army, slot)
 END SUB
 
@@ -452,11 +468,11 @@ FUNCTION army_supply_days (army)
     army_supply_days = INT(days)
 END FUNCTION
 
-' Whether the Supply menu lists the army: it exists, it has a day of supplies or less, and
+' Whether the Supply menu lists the army: it is in a city, it has a day of supplies or less, and
 ' under the Realism setting it is not cut off.
 FUNCTION army_may_get_supply (army)
     army_may_get_supply = FALSE
-    IF NOT army_exists(army) OR army_supply(army) > 1 THEN
+    IF NOT army_in_city(army) OR army_supply(army) > 1 THEN
         EXIT FUNCTION
     END IF
     IF army_supply_cut_off(army) THEN
@@ -632,10 +648,9 @@ END SUB
 ' The army's supplies go to army 0, and its slot is emptied. Its leader goes back to the list,
 ' unless it is best, the army whose leader takes command so far (army_combine_add).
 SUB army_combine_absorb (army, best)
-    DIM slot AS INTEGER
     CALL army_take_supplies(0, army)
     IF army <> best THEN
-        CALL army_free_leader(army, slot)
+        CALL army_free_leader(army)
     END IF
     CALL army_remove(army)
 END SUB

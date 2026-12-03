@@ -324,8 +324,8 @@ END SUB
 ' After the scenario and the settings are read. Under the Realism setting a game that starts
 ' before 1862 has no ironclads. With two players the Union starts. The special events,
 ' unless off, favor the side left to the computer. The Balance setting
-' gives the computer's side cash. Each side's cash becomes its income, and it gets up to 50
-' more.
+' gives the computer's side cash. Each side's cash becomes its income, and it gets up to
+' start_cash_spread more.
 SUB game_apply_settings
     DIM side AS INTEGER
     DIM ships$

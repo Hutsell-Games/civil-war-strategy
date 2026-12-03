@@ -72,7 +72,8 @@ END SUB
 ' An army's supplies for the month. Its side pays for a day of supply if it can, and the army
 ' must be connected to it under the Realism setting. Outside the summer an army away from a sea
 ' port uses a day, and an army in a sea port blockaded by the other side's fleet uses one
-' (blockaded is TRUE). An army left without supplies may lose a tenth of its troops (starved is TRUE).
+' (blockaded is TRUE). An army left without supplies may lose troops, keeping starve_keep_share of
+' them (starved is TRUE).
 SUB turn_army_supply (army, blockaded, starved)
     DIM side AS INTEGER
     side = army_side(army)
@@ -135,7 +136,8 @@ SUB turn_withdraw (army)
 END SUB
 
 ' After the attacker withdrew, the defender loses its own order for the month (halted is TRUE)
-' unless its leader's rating beats a draw from 0 to 11. old_order is its order before.
+' unless its leader's rating beats a draw from 0 to defender_halt_roll. old_order is its order
+' before.
 SUB turn_defender_halts (army, halted, old_order)
     halted = FALSE
     old_order = army_order(army)
@@ -175,7 +177,7 @@ SUB turn_retreat_to (army, city)
     army_order(army) = ORDER_DONE
 END SUB
 
-' An army is crushed or surrenders to the army winner: winner's side gets 25 victory points,
+' An army is crushed or surrenders to the army winner: winner's side gets army_destroyed_points,
 ' winner takes its supplies, and its slot is cleared. The original gave the points to the
 ' loser's side, and cleared the supplies before winner took them. A free leader in the slot
 ' stays free: the army's commander is never on the list. The original cleared the slot's free
@@ -200,7 +202,8 @@ SUB turn_raze_fort (city)
     city_fort(city) = 0
 END SUB
 
-' An army in a city of its side gathers supplies: a day, and more with a chance of 2 in 10 each.
+' An army in a city of its side gathers supplies: a day, and one more each time a draw is above
+' forage_roll.
 SUB turn_army_forages (army)
     DO
         IF army_supply(army) >= MAX_SUPPLY THEN
@@ -211,11 +214,10 @@ SUB turn_army_forages (army)
 END SUB
 
 ' The month's income: each side gets its cities' values and its capital's income, and loses
-' what the other side's raiders took. Counts each side's cities and clears the orders.
+' what the other side's raiders took. Counts each side's cities.
 SUB turn_collect_income
     DIM side AS INTEGER
     DIM city AS INTEGER
-    DIM army AS INTEGER
     DIM owner AS INTEGER
     side_city_count(SIDE_UNION) = 0
     side_city_count(SIDE_REBEL) = 0
@@ -235,9 +237,6 @@ SUB turn_collect_income
             side_income(owner) = side_income(owner) + city_value(city)
         END IF
     NEXT city
-    FOR army = 1 TO MAX_ARMIES
-        army_order(army) = ORDER_NONE
-    NEXT army
 
     FOR side = SIDE_UNION TO SIDE_REBEL
         IF side_capital(side) > 0 THEN
@@ -251,6 +250,24 @@ SUB turn_collect_income
     total_income = side_income(SIDE_UNION) + side_income(SIDE_REBEL)
 END SUB
 
+' The month is over: every army is free for a new order.
+SUB turn_clear_orders
+    DIM army AS INTEGER
+    FOR army = 1 TO MAX_ARMIES
+        army_order(army) = ORDER_NONE
+    NEXT army
+END SUB
+
+' Before the month's moves, an army that has acted (army_has_acted) is free again.
+SUB turn_free_acted_armies
+    DIM army AS INTEGER
+    FOR army = 1 TO MAX_ARMIES
+        IF army_has_acted(army) THEN
+            army_order(army) = ORDER_NONE
+        END IF
+    NEXT army
+END SUB
+
 ' Gives each army with an order its place in the month's moves and sorts them. An army
 ' out of supplies moves last; a large one moves later; a good leader may move sooner.
 ' A key is the place times 100 plus the army's number, so MAX_ARMIES must stay below 100.
@@ -258,10 +275,7 @@ SUB turn_set_move_order
     DIM army AS INTEGER
     FOR army = 1 TO MAX_ARMIES
         move_order_key(army) = MOVE_KEY_NONE
-        IF army_has_acted(army) THEN
-            army_order(army) = ORDER_NONE
-        END IF
-        IF army_exists(army) AND army_has_move(army) THEN
+        IF army_in_city(army) AND army_has_move(army) THEN
             move_order_key(army) = INT(4 + 4 * RND) * 100 + army
         END IF
         IF army_supply(army) < 1 AND army_has_move(army) THEN
@@ -307,9 +321,8 @@ SUB sort_move_order (limit)
     LOOP WHILE swaps%
 END SUB
 
-' The month's victory points of one side: it keeps eight tenths and gains by its income and
-' cities. When side is the computer's and holds fewer than 11 cities, the computer's strength
-' ratio rises by .7. The points stop at 0; in the original only the Union's did.
+' The month's victory points of one side: it keeps points_kept of them and gains by its income and
+' cities. The points stop at 0; in the original only the Union's did.
 SUB turn_update_victory_points (side)
     side_victory_points(side) = points_kept# * side_victory_points(side) + points_per_income# * (side_income(side) + side_city_count(side))
     IF side_city_count(side) > cities_bonus_above THEN
@@ -318,8 +331,13 @@ SUB turn_update_victory_points (side)
             side_victory_points(side) = side_victory_points(side) + cities_big_bonus
         END IF
     END IF
+    CALL side_points_not_below_zero(side)
+END SUB
+
+' When side is the computer's and holds fewer than 11 cities, the computer's strength ratio
+' rises by .7.
+SUB turn_boost_computer_short_of_cities (side)
     IF current_side = other_side(side) AND side_city_count(side) < 11 THEN
         ai_strength_ratio! = ai_strength_ratio! + .7
     END IF
-    CALL side_points_not_below_zero(side)
 END SUB

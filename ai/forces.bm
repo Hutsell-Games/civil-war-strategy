@@ -5,14 +5,14 @@
 SUB ai_resupply (side)
     DIM army AS INTEGER
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_exists(army) AND army_supply(army) < 1 THEN
+        IF army_in_city(army) AND army_supply(army) < 1 THEN
             CALL army_resupply(army)
         END IF
     NEXT army
 END SUB
 
 ' The computer fortifies its capital, or a city of its own that the enemy near it outnumbers.
-' The Union without a fleet may stop when its cash is below 222. The original tested an
+' The Union without a fleet may stop when its cash is below ai_fortify_cash. The original tested an
 ' undeclared cash, always 0, so it stopped half the time whatever its cash
 ' (docs/rule-changes.md, G26).
 SUB ai_fortify (side)
@@ -48,7 +48,8 @@ SUB ai_fortify (side)
 END SUB
 
 ' Whether the Union's computer, with no fleet, stops fortifying after a fort: on an even
-' chance, when its cash is below 222. It draws its number for any side, as the original did.
+' chance, when its cash is below ai_fortify_cash. It draws its number for any side, as the
+' original did.
 FUNCTION ai_fortify_stops (side)
     ai_fortify_stops = (side = SIDE_UNION AND fleet_size(SIDE_UNION) < 1 AND RND > .5 AND side_cash(side) < ai_fortify_cash)
 END FUNCTION
@@ -83,15 +84,13 @@ END FUNCTION
 ' keeps the price of a ship back from the recruiting when its fleet is small and in port.
 SUB ai_raise_forces (side)
     DIM ship_reserve AS INTEGER
-    DIM army_count AS INTEGER
     IF side = SIDE_UNION AND fleet_size(SIDE_UNION) < 1 AND side_cash(SIDE_UNION) > cost_ship THEN
         CALL ai_navy_carry_out(SIDE_UNION, NavyOrder.Build)
         IF side_cash(side) < cost_recruit THEN
             EXIT SUB
         END IF
     END IF
-    army_count = ai_count_armies(side)
-    IF army_count > ai_armies_base + ai_armies_per_side * current_side + ai_armies_spread * RND THEN
+    IF ai_has_armies_enough(side) THEN
         EXIT SUB
     END IF
     IF fleet_size(side) < ai_fleet_wanted AND side_cash(side) > cost_ship AND NOT fleet_is_at_sea(side) THEN
@@ -105,29 +104,26 @@ SUB ai_raise_forces (side)
     side_cash(side) = side_cash(side) + ship_reserve
 END SUB
 
-' How many armies the computer's side has. Two fewer when the other side has more troops, and
-' none when it has more than twice as many, so that the computer recruits. The troops on a train
-' count (side_strength); the army on it does not count as one of its armies.
-FUNCTION ai_count_armies (side)
-    DIM army AS INTEGER
+' TRUE when the computer's side has armies enough and raises no more: its armies are more than
+' ai_armies_base, plus ai_armies_per_side times current_side, plus up to ai_armies_spread at
+' random. When the other side has more troops, two of its armies are not counted, and when it has
+' more than twice as many, none is, so that the computer recruits. The troops on a train count
+' (side_strength), but only the armies in cities are counted (side_armies_in_cities), as in the
+' original.
+FUNCTION ai_has_armies_enough (side)
     DIM army_count AS INTEGER
     DIM enemy_strength AS INTEGER
     DIM own_strength AS INTEGER
     enemy_strength = side_strength(other_side(side))
     own_strength = side_strength(side)
-    army_count = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_exists(army) THEN
-            army_count = army_count + 1
-        END IF
-    NEXT army
+    army_count = side_armies_in_cities(side)
     IF enemy_strength > own_strength THEN
         army_count = army_count - 2
     END IF
     IF enemy_strength > 2 * own_strength THEN
         army_count = 0
     END IF
-    ai_count_armies = army_count
+    ai_has_armies_enough = (army_count > ai_armies_base + ai_armies_per_side * current_side + ai_armies_spread * RND)
 END FUNCTION
 
 ' The computer recruits: it picks a city from its list and raises troops there, while the money
@@ -162,7 +158,8 @@ END SUB
 ' fewer than ai_reinforce_below troops, else one at random. The original's test,
 ' `x = 0 XOR armysize(x) < 155`, read army 0 for a city with no army: it holds the size of the
 ' last Join, so an empty city was picked only after a Join of 155 or more, and not after a Load.
-' The test is now that of an empty army 0: an empty city is never picked by it (G38).
+' The test is now that of an empty army 0: an empty city is never picked by it (G38). The
+' caller has checked that the side can pay cost_recruit (ai_recruit).
 FUNCTION ai_recruit_pick (side, cities(), count)
     DIM army AS INTEGER
     DIM best_score AS INTEGER
@@ -192,9 +189,6 @@ FUNCTION ai_recruit_pick (side, cities(), count)
                 choice = entry
             END IF
         NEXT entry
-    END IF
-    IF side_cash(side) < cost_recruit THEN
-        choice = count
     END IF
     ai_recruit_pick = cities(choice)
 END FUNCTION

@@ -252,7 +252,7 @@ SUB menu_army_cancel (side)
     CALL clear_right_panel
     menu_item_count = 0
     FOR listed_army = first_army TO last_army
-        IF army_exists(listed_army) AND army_has_move(listed_army) THEN
+        IF army_in_city(listed_army) AND army_has_move(listed_army) THEN
             CALL menu_add_row(cancel_short_name$(army_name$(listed_army)), army_city(listed_army))
         END IF
     NEXT listed_army
@@ -305,7 +305,6 @@ SUB menu_army_relieve (side)
     DIM army AS INTEGER
     DIM old_name$
     DIM new_name$
-    DIM slot AS INTEGER
     menu_color = COLOR_CYAN
     menu_col = PANEL_COL
     menu_row = 2
@@ -333,7 +332,7 @@ SUB menu_army_relieve (side)
     CALL draw_map_marker(army_city(army), 0, MapMark.Pointer)
 
     old_name$ = army_name$(army)
-    CALL army_free_leader(army, slot)
+    CALL army_free_leader(army)
 
     menu_item_count = 0
     FOR leader = first_army TO last_army
@@ -411,7 +410,7 @@ SUB menu_supply (picked)
     menu_highlight = COLOR_WHITE
     menu_item_count = 0
     FOR army = side_first_army(current_side) TO side_last_army(current_side)
-        IF NOT army_exists(army) OR army_supply(army) > 1 THEN
+        IF NOT army_in_city(army) OR army_supply(army) > 1 THEN
             _CONTINUE
         END IF
         IF army_supply_cut_off(army) THEN
@@ -429,13 +428,11 @@ SUB menu_supply (picked)
         EXIT SUB
     END IF
     picked = menu_value(menu_choice)
-    IF army_supply(picked) < 2 THEN
-        CALL army_resupply(picked)
-        CALL draw_army_flag(picked)
-    END IF
+    CALL army_resupply(picked)
+    CALL draw_army_flag(picked)
 END SUB
 
-' Commands, Detach: three tenths of a Rebel army become a new army in the same city. again
+' Commands, Detach: detach_share of a Rebel army becomes a new army in the same city. again
 ' is TRUE when an army was detached.
 SUB menu_army_detach (again)
     DIM army AS INTEGER

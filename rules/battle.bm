@@ -149,9 +149,9 @@ SUB battle_fight (attack_strength, defend_strength, attacker, defender, winner, 
     END IF
 END SUB
 
-' A loss rate for army's side, made smaller when army is large: by a tenth over 300 (30,000
-' troops), by a fifth over 800. The product is written as battle_losses wrote it, so it rounds
-' the same.
+' A loss rate for army's side, multiplied by large_army_loss when army is above large_army_size,
+' and by huge_army_loss above huge_army_size. The product is written as battle_losses wrote it,
+' so it rounds the same.
 FUNCTION battle_size_rate! (loss_rate!, army)
     battle_size_rate! = loss_rate!
     SELECT CASE army_size(army)

@@ -5354,6 +5354,58 @@ request. 289 unit tests pass and all 44 scripts match their recorded screens.
   when it drew the bar. Now the points become 0 where they are taken away. That is a rule
   change, G71 in `docs\rule-changes.md`.
 
+### 4. Procedure names hide side effects (priority: high)
+
+Five procedures did more than their names said. Fixed on 2026-12-02. 301 unit tests pass and
+all 44 scripts match their recorded screens.
+
+- **`turn_collect_income` (`rules\turn.bm`)** cleared every army's order. The loop is now
+  `turn_clear_orders`, which `cws.bas` calls right after it. `TestClearOrders`.
+- **`turn_set_move_order`** freed the armies that had acted, inside its loop over the armies.
+  That loop is now `turn_free_acted_armies`, which `turn_resolve` (`ui\turn.bm`) calls just
+  before it. An army is freed before its key is worked out, as before, and the RND draws keep
+  their order. `TestFreeActedArmies`.
+- **`turn_update_victory_points`** raised `ai_strength_ratio!` by .7 when the computer's side
+  held fewer than 11 cities. That is now `turn_boost_computer_short_of_cities`, which
+  `turn_resolve` calls after each side's points. `TestComputerShortOfCities`.
+- **`ai_count_armies` (`ai\forces.bm`)** returned the count adjusted for recruiting: two
+  fewer when the enemy had more troops, none when it had more than twice as many. It is split.
+  `side_armies_in_cities` (`rules\army.bm`) counts the side's armies in cities.
+  `ai_has_armies_enough` holds the adjustment beside the limit it is compared with, which was in
+  `ai_raise_forces`; the RND draw keeps its place. `TestSideArmiesInCities`,
+  `TestAiHasArmiesEnough`.
+- **`army_exists` (`rules\army.bm`) is renamed `army_in_city`**, since that is what it tests:
+  `army_city() > 0`. The army on a train has city 0, so the old name made it look as though it
+  did not exist. An army is in a city, on its side's train, or gone; `army_in_field` is TRUE for
+  the first two. The two tests in `turn_attack` (`ui\turn.bm`) of whether the attacker was just
+  removed now use `army_in_field`, which gives the same answer, since an attacking army is never
+  on the train. So the computer's army count leaves out its army on the train, as the original
+  did, and the code now says so. Nothing the game does changed.
+- **`victory_rule_met` (`rules\victory.bm`)** added `wiped_out_points` while it checked, and
+  `victory_won` added `victory_points_bonus` for the same win. Now `victory_won` adds both.
+  The game shows the same score: a wiped-out enemy cannot be played on, so `victory_won`
+  always follows, before the battle summary and the Hall of Fame. One output differs:
+  `autoplay.txt`, which `end_game` writes before `victory_won`, now has 300 fewer points for
+  the winner of a wiped-out game (`tests\autoplay.py`).
+
+### 6. About 20 comments quote knob defaults as fixed facts (priority: high)
+
+Comments gave a tuning knob's default as if it were a fixed rule: "an ironclad costs two wooden
+ships" (`ship_cost`), "3,500 troops" (`navy_landed`), "a draw from 0 to 11"
+(`turn_defender_halts`), "25 victory points" (`turn_army_lost`). Each was right at the default,
+but a scenario's `TUNING.DAT` can change it.
+
+Fixed on 2026-12-02, in comments only: 20 comments in 10 files now name the knob in place of its
+number, as some comments already did (`ai_capital_road_bonus`). The default is not repeated
+beside the name, so the comment stays right when `tools\tuning\knobs.txt` changes. The comment
+of `battle_size_rate!` said the loss rate is "made smaller"; it now says "multiplied", since
+`large_army_loss` and `huge_army_loss` may be set above 1.
+
+Left as they are: numbers that describe the original game's fixed code ("its 50" in
+`ai_beyond_score`, "155" in `ai_recruit_pick`, "the 70% of Realism" in
+`option_toggle_realism`), and numbers that are still literals in the code, not knobs ("fewer
+than 11 cities", "nine tenths" in the near-victory tests, the ironclad chances in setup).
+
 ### 7. The menu's settings carry over from one menu to the next (priority: medium)
 
 `menu_select` (`ui\menu.bm`) reset only `menu_col` and `menu_row` as a menu closed. So a menu
@@ -5365,6 +5417,35 @@ Fixed in commit `a5d95d8` (2026-12-01, "Reset menu colors after each menu"). `me
 calls `menu_reset_style` as it closes, which also resets the color to red and the highlight to
 light cyan. The save and restore, the forced red and `menu_box_type` are gone. The item was
 found still listed as open on 2026-12-02, while looking into item 6 of the DRY review.
+
+### 17. Things that would break in another war (priority: medium), first bullet only
+
+`load_scenario` turned the cities rule's percent into a count with `victory_rule(VICTORY_CITIES)
+= .4 * …`, where the .4 was `MAX_CITIES / 100`. Fixed in commit `26913d9` (2026-12-02, "Pass own
+and enemy troops to the victory rules"): `victory_cities_of_percent` (`rules\victory.bm`) does
+the conversion, and `victory_percent_of_cities#` the way back. The item's other bullets are open.
+
+### 19. Code that never runs or does nothing (priority: low)
+
+Removed on 2026-12-02, uncommitted. The game plays as before: 301 unit tests pass and all 44
+scripts match their recorded screens.
+
+- **`menu_railroad` (`ui\railroad.bm`) lost `IF route_city = 0` in its loop.** `route_city` is
+  the city of an army that `menu_army_select` picked, and a city 0 has no track, so the
+  "is blocked" test above the loop already left.
+- **`ai_railroad_city` (`ai\railroad.bm`) tests the fort alone.** The loop had already skipped
+  a city with an army, so `city_army(city) = 0` was always true there.
+- **`ai_recruit_pick` (`ai\forces.bm`) lost its cash test.** Its one caller, `ai_recruit`,
+  leaves before the call when the cash is under `cost_recruit`, and nothing in between spends.
+  The function's header now says the caller checks.
+- **`menu_supply` (`ui\army.bm`) no longer tests `army_supply < 2` again.** The menu lists only
+  armies with supply 1 or less, and the Commands menu opens it only when there is one.
+- **`menu_city_fortify` (`ui\city.bm`) lost its `city` output.** Its one caller,
+  `menu_commands` (`ui\orders.bm`), never read it. `city` is now a local.
+- **`army_free_leader` (`rules\army.bm`) lost its `slot` output.** Relieve and a combine never
+  read it. Three tests in `tests\rules_test.bas` did, but each also checked `leader_name$`. The
+  test where every slot is full now checks all 20 Union slots, so it still shows the leader was
+  not kept.
 
 ## Simplification review of 2026-11-30: completed items
 

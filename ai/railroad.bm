@@ -124,7 +124,7 @@ FUNCTION ai_railroad_city (side, spare_army)
         IF ai_toward_enemy(enemy_side, from_city, city) THEN
             to_city = city
         END IF
-        IF city_fort(city) > 0 AND city_army(city) = 0 THEN
+        IF city_fort(city) > 0 THEN
             to_city = city
             EXIT FOR
         END IF

@@ -390,7 +390,7 @@ SUB draw_stack_markers (side)
     DIM city AS INTEGER
     DIM x AS INTEGER
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_exists(army) AND army_size(army) > 0 AND city_army(army_city(army)) <> army THEN
+        IF army_in_city(army) AND army_size(army) > 0 AND city_army(army_city(army)) <> army THEN
             city = army_city(army)
             x = city_x(city) - 12
             y = city_y(city) - 12
@@ -431,7 +431,7 @@ END SUB
 SUB draw_army_flags
     DIM army AS INTEGER
     FOR army = 1 TO MAX_ARMIES
-        IF army_exists(army) THEN
+        IF army_in_city(army) THEN
             CALL draw_army_flag(army)
         END IF
     NEXT army
@@ -448,7 +448,7 @@ END SUB
 SUB draw_move_lines (side)
     DIM army AS INTEGER
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_exists(army) AND army_has_move(army) THEN
+        IF army_in_city(army) AND army_has_move(army) THEN
             CALL draw_map_marker(army_city(army), army_order(army), MapMark.MoveLine)
         END IF
     NEXT army

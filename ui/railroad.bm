@@ -37,9 +37,6 @@ SUB menu_railroad (side, army, city)
         PRINT "Select destination for "; army_name$(chosen_army); " from "; city_name$(route_city);
         menu_text$(0) = "To"
         to_city = route_city
-        IF route_city = 0 THEN
-            EXIT SUB
-        END IF
         CALL menu_city_select(to_city)
         IF to_city = route_city OR to_city = 0 THEN
             EXIT SUB

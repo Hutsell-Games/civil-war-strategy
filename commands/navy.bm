@@ -142,8 +142,8 @@ SUB navy_start_raid (side)
     CALL navy_go_raiding(side)
 END SUB
 
-' Invasion: a ship lands a new army of 3,500 in the neutral city the fleet lies off, and the
-' ship is lost. army_slot is the new army's, from army_get_commander.
+' Invasion: a ship lands a new army of invasion_army_size in the neutral city the fleet lies
+' off, and the ship is lost. army_slot is the new army's, from army_get_commander.
 SUB navy_land_army (side, army_slot)
     DIM city AS INTEGER
     CALL navy_remove_ship(side)

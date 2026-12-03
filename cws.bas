@@ -144,6 +144,7 @@ DO
                 CALL scribe_message(message$, MessageDisplay.HistoryOnly)
                 CALL turn_resolve
                 CALL turn_collect_income
+                CALL turn_clear_orders
                 main_menu_start = MAIN_TROOPS
                 IF opt_players = PLAYERS_TWO THEN
                     CALL draw_player_turn

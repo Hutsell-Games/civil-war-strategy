@@ -135,7 +135,7 @@ SUB navy_remove_ship (side)
     END IF
 END SUB
 
-' The price of a ship of kind ship$: an ironclad costs two wooden ships.
+' The price of a ship of kind ship$: an ironclad costs ironclad_cost_times wooden ships.
 FUNCTION ship_cost (ship$)
     ship_cost = cost_ship
     IF ship$ = SHIP_IRONCLAD$ THEN
@@ -199,7 +199,7 @@ SUB navy_shore_battery (side, city, damaged)
     CALL navy_remove_ship(side)
 END SUB
 
-' The shore battery sank the fleet's last ship. The other side gets 5 victory points.
+' The shore battery sank the fleet's last ship. The other side gets fleet_lost_points victory points.
 SUB navy_fleet_lost (side)
     CALL navy_clear_fleet(side)
     side_victory_points(other_side(side)) = side_victory_points(other_side(side)) + fleet_lost_points
@@ -237,8 +237,8 @@ SUB navy_go_raiding (side)
     raiding_side = side
 END SUB
 
-' Invasion: the new army that the ship landed is 3,500 troops, and its side gets back the 100
-' that army_new took for it.
+' Invasion: the new army that the ship landed is invasion_army_size, and its side gets back the
+' cost_recruit that army_new took for it.
 SUB navy_landed (side, army)
     side_cash(side) = side_cash(side) + cost_recruit 'compensate for cost of recruiting new army
     army_size(army) = invasion_army_size
@@ -291,7 +291,8 @@ SUB navy_raid_round (raider, sank)
     END IF
 END SUB
 
-' Naval combat: the hits the side's last ship can take, 20 for an ironclad and 10 for a wooden ship.
+' Naval combat: the hits the side's last ship can take, ironclad_hits for an ironclad and
+' wooden_ship_hits for a wooden ship.
 FUNCTION navy_ship_hits (side)
     navy_ship_hits = wooden_ship_hits
     IF RIGHT$(fleet_ships$(side), 1) = SHIP_IRONCLAD$ THEN
@@ -316,8 +317,9 @@ FUNCTION navy_shot_hits (side)
     navy_shot_hits = (RND <= ship_hit_chance# + ironclad_bonus!)
 END FUNCTION
 
-' Naval combat: the loser's fleet is sunk, and the winner's side gets 10 victory points (the
-' original gave them to the loser). The winner pursues when it is the side whose turn it is.
+' Naval combat: the loser's fleet is sunk, and the winner's side gets fleet_sunk_points victory
+' points (the original gave them to the loser). The winner pursues when it is the side whose
+' turn it is.
 SUB navy_fleet_defeated (loser)
     CALL navy_clear_fleet(loser)
     side_victory_points(other_side(loser)) = side_victory_points(other_side(loser)) + fleet_sunk_points

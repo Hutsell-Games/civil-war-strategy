@@ -1000,9 +1000,8 @@ SUB TestArmyAppointAndFreeLeader
     AssertEqualStr "Grant", army_name$(3), "the army takes the leader's name"
     AssertEqualInt 8, army_leader_rating(3), "and his rating"
     AssertEqualStr "", leader_name$(5), "he leaves the free leaders"
-    CALL army_free_leader(3, slot)
+    CALL army_free_leader(3)
     AssertEqualStr "Grant", leader_name$(3), "freed into the army's own slot"
-    AssertEqualInt 3, slot, "slot 3"
     AssertEqualInt 8, leader_rating(3), "with his rating"
 END SUB
 
@@ -1011,16 +1010,16 @@ END SUB
 SUB TestArmyFreeLeaderTakesAFreeSlot
     leader_name$(1) = "McDowell": leader_name$(3) = "Banks": leader_rating(3) = 3
     army_name$(3) = "Fremont": army_leader_rating(3) = 2
-    CALL army_free_leader(3, slot)
-    AssertEqualInt 2, slot, "the first Union slot without a free leader"
-    AssertEqualStr "Fremont", leader_name$(2), "Fremont is there"
+    CALL army_free_leader(3)
+    AssertEqualStr "Fremont", leader_name$(2), "Fremont is in the first Union slot without a free leader"
     AssertEqualInt 2, leader_rating(2), "with his own rating"
     AssertEqualStr "Banks", leader_name$(3), "Banks stays"
     AssertEqualInt 3, leader_rating(3), "with his"
     FOR leader = 1 TO 20: leader_name$(leader) = "Leader": NEXT leader
-    CALL army_free_leader(3, slot)
-    AssertEqualInt 0, slot, "every Union slot holds a free leader: he is not kept"
-    AssertEqualStr "Leader", leader_name$(3), "and no one is written over"
+    CALL army_free_leader(3)
+    FOR leader = 1 TO 20
+        AssertEqualStr "Leader", leader_name$(leader), "every Union slot holds a free leader: he is not kept, and no one is written over: slot" + STR$(leader)
+    NEXT leader
 END SUB
 
 SUB TestDrillAddsALevelAndBusiesTheArmy
@@ -1070,6 +1069,7 @@ SUB TestIncomeIsCitiesCapitalAndRaids
     raiding_side = 1: raid_loss = 5
     army_order(3) = 7
     CALL turn_collect_income
+    AssertEqualInt 7, army_order(3), "the orders are left as they are"
     AssertEqualInt 110, side_income(1), "a city and the capital"
     AssertEqualInt 110, side_cash(1), "the Union's cash"
     AssertEqualInt 20, side_income(2), "a city and no capital"
@@ -1077,7 +1077,13 @@ SUB TestIncomeIsCitiesCapitalAndRaids
     AssertEqualInt 1, side_city_count(1), "the Union's cities"
     AssertEqualInt 1, side_city_count(2), "the Rebels' cities"
     AssertEqualInt 130, total_income, "both incomes"
-    AssertEqualInt 0, army_order(3), "orders cleared"
+END SUB
+
+SUB TestClearOrders
+    army_order(3) = 7: army_order(4) = ORDER_BUSY
+    CALL turn_clear_orders
+    AssertEqualInt ORDER_NONE, army_order(3), "a move order is cleared"
+    AssertEqualInt ORDER_NONE, army_order(4), "a busy army is free"
 END SUB
 
 ' ------------------------- turn_set_move_order and turn_update_victory_points
@@ -1088,6 +1094,14 @@ SUB TestMoveOrderPutsNoSuppliesLast
     CALL turn_set_move_order
     AssertEqualInt 905, move_order_key(1), "army 5, out of supplies, is the only one that moves"
     AssertEqualInt MOVE_KEY_NONE, move_order_key(2), "the others do not move"
+    AssertEqualInt ORDER_BUSY, army_order(7), "a busy army is left as it is"
+END SUB
+
+SUB TestFreeActedArmies
+    army_order(5) = 4: army_order(6) = ORDER_DONE: army_order(7) = ORDER_BUSY
+    CALL turn_free_acted_armies
+    AssertEqualInt 4, army_order(5), "an army with a move keeps it"
+    AssertEqualInt ORDER_NONE, army_order(6), "an army that moved is free again"
     AssertEqualInt ORDER_NONE, army_order(7), "a busy army is free again"
 END SUB
 
@@ -1108,22 +1122,52 @@ SUB TestVictoryPointsStopAtZero
     CALL turn_update_victory_points(SIDE_REBEL)
     AssertEqualInt 0, side_victory_points(1), "the Union's -38 stops at 0"
     AssertEqualInt 0, side_victory_points(2), "the Rebels' -40 and 6 for their cities stops at 0 too"
-    AssertTrue ai_strength_ratio! = .7, "the Union holds 5 cities: the Rebel computer gains .7"
+    AssertTrue ai_strength_ratio! = 0, "the points leave the strength ratio as it is"
 END SUB
 
-' ---------------------------------------------------------- ai_count_armies
+SUB TestComputerShortOfCities
+    side_city_count(1) = 5: side_city_count(2) = 5
+    current_side = SIDE_REBEL
+    CALL turn_boost_computer_short_of_cities(SIDE_UNION)
+    AssertTrue ai_strength_ratio! = .7, "the Union holds 5 cities: the Rebel computer gains .7"
+    CALL turn_boost_computer_short_of_cities(SIDE_REBEL)
+    AssertTrue ai_strength_ratio! = .7, "the player's side gains nothing"
+    side_city_count(1) = 11
+    CALL turn_boost_computer_short_of_cities(SIDE_UNION)
+    AssertTrue ai_strength_ratio! = .7, "11 cities is not fewer than 11"
+END SUB
 
-SUB TestAiCountsItsArmies
+' ---------------------------------------- side_armies_in_cities and ai_has_armies_enough
+
+SUB TestSideArmiesInCities
     army_city(1) = 5: army_size(1) = 100
     army_city(21) = 25: army_size(21) = 100
     army_city(22) = 26: army_size(22) = 100
-    AssertEqualInt 2, ai_count_armies(2), "two armies, and more troops than the Union"
-    army_size(1) = 300
-    AssertEqualInt 0, ai_count_armies(2), "the Union has more troops: two fewer"
-    army_size(1) = 500
-    AssertEqualInt 0, ai_count_armies(2), "the Union has more than twice the troops: none"
-    army_size(22) = 250
-    AssertEqualInt 0, ai_count_armies(2), "500 against 350: two fewer"
+    AssertEqualInt 1, side_armies_in_cities(SIDE_UNION), "one Union army"
+    AssertEqualInt 2, side_armies_in_cities(SIDE_REBEL), "two Rebel armies"
+    army_size(23) = 100: train_army(SIDE_REBEL) = 23
+    AssertEqualInt 2, side_armies_in_cities(SIDE_REBEL), "the army on the train is not counted"
+    train_army(SIDE_REBEL) = 0
+END SUB
+
+' Three Rebel armies of 100 against one Union army. With no random spread, the computer has
+' armies enough when the armies it counts are more than the limit.
+SUB TestAiHasArmiesEnough
+    army_city(1) = 5: army_size(1) = 100
+    army_city(21) = 25: army_size(21) = 100
+    army_city(22) = 26: army_size(22) = 100
+    army_city(23) = 27: army_size(23) = 100
+    ai_armies_base = 0: ai_armies_per_side = 0: ai_armies_spread = 0: current_side = SIDE_UNION
+    AssertEqualInt TRUE, ai_has_armies_enough(SIDE_REBEL), "3 armies, more than 0"
+    army_size(1) = 400
+    AssertEqualInt TRUE, ai_has_armies_enough(SIDE_REBEL), "the Union has more troops: 1 counts"
+    army_size(1) = 700
+    AssertEqualInt FALSE, ai_has_armies_enough(SIDE_REBEL), "more than twice the troops: none counts"
+    AssertEqualInt 3, side_armies_in_cities(SIDE_REBEL), "all 3 armies are still in cities"
+    army_size(1) = 100: ai_armies_per_side = 1: current_side = SIDE_REBEL
+    AssertEqualInt TRUE, ai_has_armies_enough(SIDE_REBEL), "3 against a limit of 2"
+    ai_armies_per_side = 2
+    AssertEqualInt FALSE, ai_has_armies_enough(SIDE_REBEL), "3 against a limit of 4"
 END SUB
 
 ' ----------------------------------------------------- railroad_route_count
@@ -2444,7 +2488,7 @@ SUB TestVictoryEnemyWipedOut
     side_victory_points(1) = 50
     CALL victory_rule_met(1, 100, 0, rule)
     AssertEqualInt 7, rule, "the Rebels have no troops in the field"
-    AssertEqualInt 350, side_victory_points(1), "300 more points"
+    AssertEqualInt 50, side_victory_points(1), "the check gives no points: victory_won does"
 END SUB
 
 SUB TestVictoryTimeNear
@@ -2525,13 +2569,13 @@ END SUB
 SUB TestVictoryWonAndTechnical
     side_victory_points(2) = 100
     CALL victory_won(2, 7)
-    AssertEqualInt 200, side_victory_points(2), "100 more for wiping out the enemy"
+    AssertEqualInt 500, side_victory_points(2), "300 and 100 more for wiping out the enemy"
     AssertEqualInt 2, victory_side, "marked for the battle summary"
     AssertEqualInt TRUE, game_over, "the game is over"
     side_victory_points(1) = 100
     CALL victory_technical_points
     AssertEqualInt 70, side_victory_points(1), "seven tenths"
-    AssertEqualInt 140, side_victory_points(2), "for both sides"
+    AssertEqualInt 350, side_victory_points(2), "for both sides"
 END SUB
 
 ' When time runs out the Rebels win, though the Union is tested first. The original marked the
@@ -3081,7 +3125,7 @@ END SUB
 SUB TestArmyRelieveLeader
     army_name$(3) = "Fremont": army_leader_rating(3) = 2: army_experience(3) = 4
     leader_name$(7) = "Grant": leader_rating(7) = 9: leader_rating(3) = 6
-    CALL army_free_leader(3, slot)
+    CALL army_free_leader(3)
     AssertEqualStr "Fremont", leader_name$(3), "free again, in the army's slot"
     AssertEqualInt 2, leader_rating(3), "his own rating, not the slot's 6"
     CALL army_take_leader(3, 7)
@@ -3177,9 +3221,9 @@ END SUB
 
 SUB TestArmyStateByName
     army_city(1) = 0: army_order(1) = ORDER_NONE
-    AssertEqualInt 0, army_exists(1), "an empty slot"
+    AssertEqualInt 0, army_in_city(1), "an empty slot"
     army_city(1) = 7
-    AssertEqualInt -1, army_exists(1), "an army in city 7"
+    AssertEqualInt -1, army_in_city(1), "an army in city 7"
     AssertEqualInt 0, army_has_move(1), "ORDER_NONE is no move"
     AssertEqualInt 0, army_has_acted(1), "ORDER_NONE has not acted"
     army_order(1) = 12

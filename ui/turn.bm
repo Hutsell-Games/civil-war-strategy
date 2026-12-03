@@ -12,7 +12,7 @@ SUB turn_date_and_supply
     CALL turn_advance_month
 
     FOR army = 1 TO MAX_ARMIES
-        IF NOT army_exists(army) THEN
+        IF NOT army_in_city(army) THEN
             _CONTINUE
         END IF
         CALL turn_army_supply(army, blockaded, starved)
@@ -72,6 +72,7 @@ SUB turn_resolve
         END IF
     NEXT side
 
+    CALL turn_free_acted_armies
     CALL turn_set_move_order
 
     '                       Begin Main Loop
@@ -92,7 +93,9 @@ SUB turn_resolve
     LINE (390, 350)-(520, 400), 1, BF
     CALL draw_month_label
     CALL turn_update_victory_points(SIDE_UNION)
+    CALL turn_boost_computer_short_of_cities(SIDE_UNION)
     CALL turn_update_victory_points(SIDE_REBEL)
+    CALL turn_boost_computer_short_of_cities(SIDE_REBEL)
     IF opt_players = PLAYERS_TWO THEN
         CALL clear_bottom_line
         COLOR COLOR_YELLOW
@@ -179,7 +182,7 @@ SUB turn_attack (moving_army, city, fought, took)
             ELSE
                 CALL turn_army_surrenders(loser, moving_army)
             END IF
-            IF NOT army_exists(moving_army) THEN
+            IF NOT army_in_field(moving_army) THEN
                 EXIT SUB
             END IF
         ELSE
@@ -193,7 +196,7 @@ SUB turn_attack (moving_army, city, fought, took)
                 message$ = army_name$(defender) + " surrenders to " + army_name$(moving_army) + " in " + city_name$(army_city(defender))
                 CALL scribe_message(message$, MessageDisplay.Box)
                 CALL turn_army_surrenders(defender, moving_army)
-                IF NOT army_exists(moving_army) THEN
+                IF NOT army_in_field(moving_army) THEN
                     EXIT SUB
                 END IF
             END IF
@@ -273,7 +276,7 @@ SUB turn_defender_retreats (moving_army, city, defender, gone)
 END SUB
 
 ' An army is crushed or surrenders to winner: its slot is cleared, and winner's side gets
-' 25 victory points and the army's supplies. The tune plays for a person's win: against the
+' army_destroyed_points and the army's supplies. The tune plays for a person's win: against the
 ' computer's army in a one-player game, and for every surrender in a two-player game.
 SUB turn_army_surrenders (army, winner)
     DIM side AS INTEGER
