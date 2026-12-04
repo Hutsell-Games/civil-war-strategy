@@ -27,13 +27,15 @@ folder. It does not list the procedures: search for `SUB name` or `FUNCTION name
 others): a list is an array the caller passes, and a pick is a FUNCTION's result.
 
 A topic has a file of the same name in each folder that has a part of it: `army.bm` in `rules\`,
-`ai\`, `commands\` and `ui\`, for example.
+`ai\`, `commands\` and `ui\`, for example. A large topic may split into a subfolder of its name,
+such as `rules\army\` beside `rules\army.bm`. A subfolder keeps the rule of its folder.
 
 ## The files
 
 | File | What it holds |
 |------|---------------|
-| `rules\army.bm` | The armies: slots and sides, strength, leaders, raising and recruiting, supply, drill, detach and combining |
+| `rules\army.bm` | The armies: slots and sides, strength, leaders, raising and recruiting, supply, drill and detach |
+| `rules\army\combine.bm` | Combining armies (Join): which armies may join, the cities where they can, and army 0 gathering them |
 | `rules\city.bm` | The cities: roads, capture, forts, the capital, and the steps of the city picker |
 | `rules\battle.bm` | A land battle: the strengths, the fight and the losses |
 | `rules\navy.bm` | The fleets: building, sailing, raiding, bombarding and sea battles |

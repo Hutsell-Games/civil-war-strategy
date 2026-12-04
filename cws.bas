@@ -188,6 +188,7 @@ SUB stop_on_load_error (message$)
 END SUB
 
 ' $INCLUDE: 'rules/army.bm'
+' $INCLUDE: 'rules/army/combine.bm'
 ' $INCLUDE: 'rules/city.bm'
 ' $INCLUDE: 'rules/battle.bm'
 ' $INCLUDE: 'rules/navy.bm'

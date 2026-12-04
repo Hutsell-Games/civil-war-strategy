@@ -42,20 +42,16 @@ FUNCTION turn_troops_closed
 END FUNCTION
 
 ' After a turn ends. In a two-player game the Rebels' turn follows the Union's, and
-' month_over is FALSE. Otherwise the month is played, month_over is TRUE, and the Union is next.
-' Vary Start is no longer offered.
+' month_over is FALSE. Otherwise the month is played and month_over is TRUE: the Union is next in a
+' two-player game, and the player's side in a one-player game. Vary Start is no longer offered.
 SUB turn_next_player (month_over)
     vary_start_open = FALSE
     month_over = TRUE
     IF opt_players = PLAYERS_TWO THEN
-        current_side = current_side + 1
+        current_side = other_side(current_side)
         IF current_side = SIDE_REBEL THEN
             month_over = FALSE
-            EXIT SUB
         END IF
-    END IF
-    IF current_side > SIDE_REBEL THEN
-        current_side = SIDE_UNION
     END IF
 END SUB
 

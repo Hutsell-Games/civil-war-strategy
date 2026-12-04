@@ -43,6 +43,26 @@ simplification review of 2026-11-30, in `docs\archived\devnotes-completed.md`.
 - **Why not.** Each saved a few lines or none. Each loop needed an `IF` or a new variable for
   what differs between the halves, and read no clearer than the two plain blocks.
 
+## One loop for the player's and the computer's fleet orders
+
+Item 10 of `docs\code-smells-review.md` (2026-11-29), its first two bullets. Not built (user,
+2026-12-03: "put it in not doing").
+
+- **The change.** One loop for `menu_navy_commands` (`ui\navy.bm`) and `ai_navy_carry_out`
+  (`ai\navy.bm`), and one SUB each for the sail pair (`menu_navy_sail`, `ai_navy_sail`) and the
+  raid pair (`menu_navy_raid`, `ai_navy_raid`).
+- **Why not.** The loops choose the action in different ways. The player's shows a menu of
+  `SHIPS_*`. The computer's runs `ai_navy_adjust` before each action, which can change the
+  `NavyOrder` or quit. QB64 has no function pointers, so one loop needs an `IF` in each of its
+  five branches. The pairs already share their work (`navy_list_ports`, `navy_sail_to`,
+  `navy_start_raid`, `fleets_meet`, `navy_finish_move`). What is left differs on purpose: the
+  menu or `ai_pick_port`, `menu_navy_combat` or `navy_combat_auto`, and `turn_set_navy_done`.
+  A merge also risks the order of the RND draws.
+- **`again` differs on purpose.** For the player, `again` only shows the Ships menu again. For
+  the computer it runs the loop again with no one to stop it, so `ai_navy_sail` and
+  `ai_navy_raid` set it only while the side has ships. Matching them would risk an endless loop
+  on the computer's turn, or change the player's menu.
+
 ## Shorter forms that read worse
 
 Built and reverted on 2026-11-30 (user, 2026-11-30: no churn that is not an improvement).

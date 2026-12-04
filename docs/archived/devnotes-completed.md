@@ -5449,8 +5449,7 @@ Done on 2026-12-03 in one pass that changes no screen, uncommitted. 303 unit tes
   = fleet_city(SIDE_REBEL)`, which was written 4 times: in `menu_navy_sail` and
   `menu_navy_raid` (`ui\navy.bm`), and in `ai_navy_sail` and `ai_navy_raid` (`ai\navy.bm`).
   `TestFleetsMeet`. The item's first two bullets, the player's and the computer's loops, are
-  left as they are: the pragmatic engineer's view of 2026-12-03 is that a merge risks the
-  order of the RND draws.
+  not done (user, 2026-12-03). The entry in `docs\NOT-DOING.md` says why.
 - **13.** `event_roll` (`rules\events.bm`) gave `event_side`, the side the event was rolled
   for, and the event was good for the other side. `special_events` (`ui\events.bm`) turned it
   round at each of its three uses. It now gives `favored_side`, the side the event is good
@@ -5505,6 +5504,15 @@ item is still open in the review.
   `SIDE_REBEL`. `vary_start_conditions` (`rules\setup.bm`) sets `wooden_chance!` to .45 or .9
   by side, in place of `.45 * side`. The same RND is drawn, and .9 is exactly twice .45 in
   every precision, so no draw changes its outcome.
+
+  The rest was done later on 2026-12-03, uncommitted. All 44 scripts match, and 303 unit tests
+  and the 60 Python tests pass.
+  - `other_side` (`rules\army.bm`) names both sides, in place of `SIDE_UNION + SIDE_REBEL - side`.
+  - `turn_next_player` (`rules\turn.bm`) calls `other_side` in a two-player game, in place of
+    `current_side + 1` and a reset to the Union. A one-player game never reached that reset.
+  - Left as they are, at the user's word: the screen columns `30 * (side - 1)` in
+    `hall_of_fame` (`ui\victory.bm`) and `6 * (side - 1)` in `draw_train_box`
+    (`ui\screen.bm`). Naming the two columns took a variable and three more lines each.
 - **16, settings.** `WINTER_CAMPAIGNS_OFF`/`_ON` and `ALT_COLORS_OFF`/`_ON` are new. The toggles
   of Alt Color, January Campaigns and History use their constants, as Realism's did, and so do
   the tests of the two new settings (`config_read`, `winter_stops_move`, `ui\options.bm`,

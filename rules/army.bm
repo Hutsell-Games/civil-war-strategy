@@ -1,6 +1,7 @@
 ' The rules of the armies. They draw nothing. The screens of raising, supplying and combining
 ' armies are in commands/army.bm, and call these. In order: the slots and sides, the sides'
-' strength, the leaders, raising and recruiting, supply, drill and detach, and combining.
+' strength, the leaders, raising and recruiting, supply, drill and detach. Combining is in
+' rules/army/combine.bm.
 
 ' The first and last army slots of a side: 1 and 20 for the Union, 21 and 40 for the Rebels.
 FUNCTION side_first_army (side)
@@ -18,7 +19,7 @@ FUNCTION side_last_army (side)
     END IF
 END FUNCTION
 
-' The side an army slot belongs to. Slot 0, no army, counts as the Union's, as the old tests army < 21 did.
+' The side an army slot belongs to. Slot 0, no army, counts as the Union's.
 FUNCTION army_side (army)
     army_side = SIDE_UNION
     IF army > ARMIES_PER_SIDE THEN
@@ -26,8 +27,12 @@ FUNCTION army_side (army)
     END IF
 END FUNCTION
 
+' The Rebels for the Union, the Union for the Rebels.
 FUNCTION other_side (side)
-    other_side = SIDE_UNION + SIDE_REBEL - side
+    other_side = SIDE_UNION
+    IF side = SIDE_UNION THEN
+        other_side = SIDE_REBEL
+    END IF
 END FUNCTION
 
 ' The computer plays the side: a one-player game, and not the side whose turn it is. Gives -1
@@ -557,117 +562,4 @@ SUB army_detach (army, city, army_slot)
     army_experience(army_slot) = army_experience(army)
     army_order(army_slot) = ORDER_NONE
     CALL army_appoint(army_slot, army_slot)
-END SUB
-
-' Whether the army may join the others in city (Join): it is in the city, has no order and has
-' troops. army_list_combine_cities lists a city by it, and army_combine_add takes an army by it,
-' so that a city listed always has armies that join.
-FUNCTION army_may_join (army, city)
-    army_may_join = (army_city(army) = city AND army_order(army) = ORDER_NONE AND army_size(army) > 0)
-END FUNCTION
-
-' The side's cities where armies can combine, sorted by name: a city of the side with two armies
-' or more that army_combine_add takes (army_may_join). count is 0 when there is none.
-' The original asked for one such army besides the army that holds the city, whatever that
-' army's order. When the holder had acted, the one army joined alone and Join said "Only 1
-' eligible army" (G57).
-SUB army_list_combine_cities (side, cities(), count)
-    DIM last_army AS INTEGER
-    DIM first_army AS INTEGER
-    DIM city AS INTEGER
-    DIM army AS INTEGER
-    DIM free_armies AS INTEGER
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
-    count = 0
-    FOR city = 1 TO MAX_CITIES
-        IF city_owner(city) = side AND city_army(city) > 0 THEN
-            free_armies = 0
-            FOR army = first_army TO last_army
-                IF army_may_join(army, city) THEN
-                    free_armies = free_armies + 1
-                END IF
-            NEXT army
-            IF free_armies >= 2 THEN
-                count = count + 1
-                cities(count) = city
-            END IF
-        END IF
-    NEXT city
-
-    IF count = 0 THEN
-        EXIT SUB
-    END IF
-    CALL city_list_sort(cities(), count)
-END SUB
-
-' Combining armies. Army 0 gathers the armies of a city, and the army of the best leader among
-' them takes them over. army_combine_gather (commands/army.bm) calls army_combine_start, then
-' army_combine_add for each army of the side, army_combine_absorb for each that joins, and
-' army_combine_finish.
-SUB army_combine_start (city)
-    CALL army_clear(0)
-    army_city(0) = city
-    army_name$(0) = ""
-END SUB
-
-' army joins army 0 when it is in the city, has no order and has troops (CombineStatus.Joined).
-' Army 0 takes its leader when it is the first to join or he is better than any before (best is
-' then army, and the leader of the best before goes back to the free leaders), its troops and
-' their share of experience. status is CombineStatus.TooLarge when army 0 would have more than
-' max_army_size, and CombineStatus.Skipped when army does not join. The original took the first
-' leader only when his rating was above 0, so armies whose leaders all had 0 joined army 0 and
-' were lost (G35).
-SUB army_combine_add (army, city, best, status AS CombineStatus)
-    DIM share!
-    DIM slot AS INTEGER
-    status = CombineStatus.Skipped
-    IF NOT army_may_join(army, city) THEN
-        EXIT SUB
-    END IF
-    IF army_size(0) + army_size(army) > max_army_size THEN
-        status = CombineStatus.TooLarge
-        EXIT SUB
-    END IF
-
-    IF best = 0 OR army_leader_rating(army) > army_leader_rating(0) THEN
-        IF best > 0 THEN
-            CALL leader_return(army_name$(0), army_leader_rating(0), army_side(army), best, slot)
-        END IF
-        army_name$(0) = army_name$(army)
-        army_leader_rating(0) = army_leader_rating(army)
-        best = army
-    END IF
-
-    army_size(0) = army_size(0) + army_size(army)
-    share! = (army_size(army) / army_size(0))
-    army_experience(0) = (1 - share!) * army_experience(0) + share! * army_experience(army)
-    status = CombineStatus.Joined
-END SUB
-
-' The army's supplies go to army 0, and its slot is emptied. Its leader goes back to the list,
-' unless it is best, the army whose leader takes command so far (army_combine_add).
-SUB army_combine_absorb (army, best)
-    CALL army_take_supplies(0, army)
-    IF army <> best THEN
-        CALL army_free_leader(army)
-    END IF
-    CALL army_remove(army)
-END SUB
-
-' The combined army takes the slot of the best leader's army, in the city. When more than one
-' army joined, it can take no order this turn. The best leader never went back to the free
-' leaders; the original put him there and took him off again from the slot best, which could
-' remove another leader freed there before.
-SUB army_combine_finish (city, best, joined)
-    army_size(best) = army_size(0)
-    army_leader_rating(best) = army_leader_rating(0)
-    army_experience(best) = army_experience(0)
-    army_supply(best) = army_supply(0)
-    army_city(best) = city
-    army_name$(best) = army_name$(0)
-    IF joined > 1 THEN
-        army_order(best) = ORDER_BUSY
-    END IF
-    city_army(city) = best
 END SUB

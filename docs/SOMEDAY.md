@@ -34,6 +34,15 @@ plain message when one of them is missing.
    the game changes until the whole file is known to be good. The count also tells which format the
    save has. It replaces the `IF NOT EOF(1)` tests by which `load_game` now decides which fields
    a save holds. A save has no version number, and still writes a field named `unused`.
+   - The count is not one number. `done_count`, the count of events that have happened, comes in
+     the middle of the file, so the length of a save depends on a value read from it. The four
+     formats (none of the later fields; victory rules and events; then tuning; then battle
+     totals) are told apart by reading the fields in order. A version line after the scenario
+     line would end the guessing for new saves; old saves still need the walk.
+   - This also splits `load_game`: about 60 of its 130 lines read the file, and the rest set
+     things up after the load. Item 12 of `code-smells-review.md` (the field list written twice)
+     is folded into this step.
+   - `tests\make_save.py` writes a save by hand, so a change of the format changes it too.
 4. **Stop `load_game` working around `config_read`.** `load_game` keeps the battle totals of all
    games aside while it calls `config_read`, and puts them back after, because `config_read` reads
    more than this caller needs.

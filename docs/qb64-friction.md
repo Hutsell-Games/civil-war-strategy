@@ -77,8 +77,9 @@ compilation, a package manager or dynamic plugins.
 **Evidence.** Rules and computer decisions once used the menu's shared arrays
 and selection as scratch space and results. The completed structure review's
 "The menu's globals are a return channel" records the uses and their removal.
-Current [rules/army.bm](../rules/army.bm), `army_list_combine_cities` and
-`army_recruit_cities`, fill caller-provided arrays instead.
+Current [rules/army/combine.bm](../rules/army/combine.bm), `army_list_combine_cities`,
+and [rules/army.bm](../rules/army.bm), `army_recruit_cities`, fill caller-provided
+arrays instead.
 [tests/test_layers.py](../tests/test_layers.py) checks forbidden calls, screen
 statements and access to menu state. Its `ALLOWED` table is currently empty.
 
