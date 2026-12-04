@@ -1,6 +1,6 @@
 ' The armies' orders as they are carried out: combining, raising and supplying. Each calls
-' the rules (rules/army.bm, rules/army/combine.bm) and shows what happened. Nothing here opens
-' a menu or reads a key. The player's menus (ui/army.bm) and the computer (ai/army.bm,
+' the rules (rules/army.bm and the files of rules/army/) and shows what happened. Nothing here
+' opens a menu or reads a key. The player's menus (ui/army.bm) and the computer (ai/army.bm,
 ' ai/forces.bm) give them.
 
 ' Join, first part: each army in the city that can join the one that holds it does so. best

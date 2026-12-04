@@ -89,7 +89,7 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   - **Thresholds that give a formula its shape**: the size ratios of `battle_strengths` (.2, .5, 1.5, 3,
     10), the odds bands' edges of `ai_attack_score`, and the strength ratios of `ai_stay_weight` (1.5, 2,
     3). A file could set them out of order; a knob for each needs a check of the order.
-  - **The price of supply** (`army_buy_supply` and `army_supply_days`, `rules\army.bm`): one line
+  - **The price of supply** (`army_buy_supply` and `army_supply_days`, `rules\army\supply.bm`): one line
     multiplies by .1 and the other by 10, and one knob for both would not round as the two do now.
   - **The move order** (`turn_set_move_order`), the recruit menu's chances (`army_recruit_cities`),
     the fleets' chances in `ai\navy.bm`, the train's in `ai\railroad.bm`, the rest of Vary Start, and

@@ -1,0 +1,81 @@
+' Supply: buying supplies for an army, the days the cash buys, and which armies the Supply
+' menu lists. They draw nothing. The screens of Supply are in ui/army.bm and commands/army.bm,
+' and call these.
+
+' Buys supplies for an army, up to the resupply level, as far as the side's cash goes. result is
+' SupplyResult.Bought, SupplyResult.NoCash when the cash was not enough, or SupplyResult.CutOff
+' when the army is cut off under the Realism setting. army_resupply (commands/army.bm) shows it.
+SUB army_buy_supply (army, result AS SupplyResult)
+    DIM side AS INTEGER
+    DIM supply_added AS INTEGER
+    result = SupplyResult.CutOff
+    side = army_side(army)
+    IF army_supply_cut_off(army) THEN
+        EXIT SUB
+    END IF
+    result = SupplyResult.NoCash
+    supply_added = army_supply_days(army)
+    IF supply_added >= 1 THEN
+        army_supply(army) = army_supply(army) + supply_added
+        side_cash(side) = side_cash(side) - SUPPLY_PRICE * supply_added * army_size(army)
+        result = SupplyResult.Bought
+    END IF
+    side_cash(side) = at_least(side_cash(side), 0)
+END SUB
+
+' How many days of supplies the side's cash buys for the army, up to the resupply level.
+' army_buy_supply buys them when there is at least one. The days are capped before they are
+' rounded, so a large treasury and a small army cannot overflow an INTEGER (rule-changes.md,
+' G29). They are rounded down, so the cash pays for every day bought. The original rounded to
+' the nearest, and 0.6 of a day bought a whole one (G56).
+FUNCTION army_supply_days (army)
+    DIM days AS SINGLE
+    days = 0
+    IF army_size(army) > 0 THEN
+        days = side_cash(army_side(army)) / SUPPLY_PRICE / army_size(army)
+    END IF
+    IF days + army_supply(army) > resupply_level THEN
+        days = resupply_level - army_supply(army)
+    END IF
+    army_supply_days = INT(days)
+END FUNCTION
+
+' Whether the Supply menu lists the army: it is in a city, it has a day of supplies or less, and
+' under the Realism setting it is not cut off.
+FUNCTION army_may_get_supply (army)
+    army_may_get_supply = FALSE
+    IF NOT army_in_city(army) OR army_supply(army) > 1 THEN
+        EXIT FUNCTION
+    END IF
+    IF army_supply_cut_off(army) THEN
+        EXIT FUNCTION
+    END IF
+    army_may_get_supply = TRUE
+END FUNCTION
+
+' Whether the side has an army that the Supply menu lists.
+FUNCTION side_needs_supply (side)
+    DIM army AS INTEGER
+    side_needs_supply = FALSE
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_may_get_supply(army) THEN
+            side_needs_supply = TRUE
+            EXIT FUNCTION
+        END IF
+    NEXT army
+END FUNCTION
+
+' Whether Supply would give supplies: the side has an army that the Supply menu lists and
+' that its cash buys a day of supplies for. The Commands menu shows Supply as "-" otherwise.
+FUNCTION side_can_supply (side)
+    DIM army AS INTEGER
+    side_can_supply = FALSE
+    FOR army = side_first_army(side) TO side_last_army(side)
+        IF army_may_get_supply(army) THEN
+            IF army_supply_days(army) >= 1 THEN
+                side_can_supply = TRUE
+                EXIT FUNCTION
+            END IF
+        END IF
+    NEXT army
+END FUNCTION

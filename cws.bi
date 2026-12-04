@@ -19,7 +19,7 @@ CONST MAX_FLEET_SHIPS = 10
 CONST MAX_FORT = 2
 CONST MAX_SUPPLY = 10
 ' The cash that a day of supplies for 100 troops costs (army_buy_supply and army_supply_days,
-' rules/army.bm).
+' rules/army/supply.bm).
 CONST SUPPLY_PRICE = .1#
 CONST MAX_EXPERIENCE = 10
 CONST MAX_LEADER_RATING = 9

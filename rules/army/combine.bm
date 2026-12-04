@@ -1,6 +1,6 @@
 ' Combining armies (Join): which armies may join, the cities where they can, and army 0
 ' gathering them under the best leader. They draw nothing. The screens of Join are in
-' commands/army.bm, and call these.
+' ui/army.bm and commands/army.bm, and call these.
 
 ' Whether the army may join the others in city (Join): it is in the city, has no order and has
 ' troops. army_list_combine_cities lists a city by it, and army_combine_add takes an army by it,

@@ -78,7 +78,7 @@ compilation, a package manager or dynamic plugins.
 and selection as scratch space and results. The completed structure review's
 "The menu's globals are a return channel" records the uses and their removal.
 Current [rules/army/combine.bm](../rules/army/combine.bm), `army_list_combine_cities`,
-and [rules/army.bm](../rules/army.bm), `army_recruit_cities`, fill caller-provided
+and [rules/army/recruit.bm](../rules/army/recruit.bm), `army_recruit_cities`, fill caller-provided
 arrays instead.
 [tests/test_layers.py](../tests/test_layers.py) checks forbidden calls, screen
 statements and access to menu state. Its `ALLOWED` table is currently empty.
@@ -135,7 +135,7 @@ alone would not model their full range.
 
 **Evidence.** [rules/battle.bm](../rules/battle.bm), `battle_fight`, returns
 `winner`, `loser` and `rounds` through parameters; `battle_strengths` fills two
-arrays. [rules/army.bm](../rules/army.bm), `army_generate_name`, changed both its
+arrays. [rules/army/leaders.bm](../rules/army/leaders.bm), `army_generate_name`, changed both its
 army argument and its name result until 2026-11-27. It now works on a local copy,
 and `TestRomanLeavesItsTarget` in the rule suite checks that. Calls such as
 `menu_army_recruit((current_side))` in `cws.bas` use an expression to pass a copy

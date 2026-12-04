@@ -218,7 +218,7 @@ SUB draw_recruit_funds (side)
     menu_color = COLOR_CYAN
 END SUB
 
-' The cities where a side may recruit (rules/army.bm), in the menu's color.
+' The cities where a side may recruit (rules/army/recruit.bm), in the menu's color.
 SUB menu_recruit_cities (side)
     DIM cities(MAX_CITIES) AS INTEGER
     DIM count AS INTEGER

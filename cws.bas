@@ -189,6 +189,9 @@ END SUB
 
 ' $INCLUDE: 'rules/army.bm'
 ' $INCLUDE: 'rules/army/combine.bm'
+' $INCLUDE: 'rules/army/leaders.bm'
+' $INCLUDE: 'rules/army/recruit.bm'
+' $INCLUDE: 'rules/army/supply.bm'
 ' $INCLUDE: 'rules/city.bm'
 ' $INCLUDE: 'rules/battle.bm'
 ' $INCLUDE: 'rules/navy.bm'

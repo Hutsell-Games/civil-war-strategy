@@ -34,8 +34,11 @@ such as `rules\army\` beside `rules\army.bm`. A subfolder keeps the rule of its 
 
 | File | What it holds |
 |------|---------------|
-| `rules\army.bm` | The armies: slots and sides, strength, leaders, raising and recruiting, supply, drill and detach |
+| `rules\army.bm` | The armies: slots and sides, strength, drill and detach |
 | `rules\army\combine.bm` | Combining armies (Join): which armies may join, the cities where they can, and army 0 gathering them |
+| `rules\army\leaders.bm` | The leaders: appointing and freeing them, Relieve's new leader, a side's next commander and made-up names |
+| `rules\army\recruit.bm` | Raising and recruiting: a new army, the cities where a side may recruit, more troops for an army and the troops a city gives |
+| `rules\army\supply.bm` | Supply: buying supplies for an army, the days the cash buys, and which armies the Supply menu lists |
 | `rules\city.bm` | The cities: roads, capture, forts, the capital, and the steps of the city picker |
 | `rules\battle.bm` | A land battle: the strengths, the fight and the losses |
 | `rules\navy.bm` | The fleets: building, sailing, raiding, bombarding and sea battles |
