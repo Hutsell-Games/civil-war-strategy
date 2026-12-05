@@ -1,0 +1,31 @@
+' Small helpers for INTEGER values: holding one within limits, and stepping through a range.
+' A SINGLE passed to them is rounded, so a SINGLE value keeps its own comparison.
+
+' value, or lowest when value is below it.
+FUNCTION at_least (value, lowest)
+    at_least = value
+    IF value < lowest THEN
+        at_least = lowest
+    END IF
+END FUNCTION
+
+' value, or highest when value is above it.
+FUNCTION at_most (value, highest)
+    at_most = value
+    IF value > highest THEN
+        at_most = highest
+    END IF
+END FUNCTION
+
+' value held between lowest and highest. When lowest is above highest, the result is lowest.
+FUNCTION kept_between (value, lowest, highest)
+    kept_between = at_least(at_most(value, highest), lowest)
+END FUNCTION
+
+' The value after value, and lowest again after highest.
+FUNCTION cycle_next (value, lowest, highest)
+    cycle_next = value + 1
+    IF value + 1 > highest THEN
+        cycle_next = lowest
+    END IF
+END FUNCTION

@@ -4,36 +4,52 @@
 
 ' Sorts the first limit menu rows alphabetically while keeping each row paired with its value.
 SUB menu_bubble_sort (limit)
-    DIM i AS INTEGER
+    DIM row AS INTEGER
     DIM swaps%
     DO
         swaps% = FALSE
-        FOR i = 1 TO limit - 1
-            IF menu_text$(i) > menu_text$(i + 1) THEN
-                SWAP menu_text$(i), menu_text$(i + 1)
-                SWAP menu_value(i), menu_value(i + 1)
-                swaps% = i
+        FOR row = 1 TO limit - 1
+            IF menu_text$(row) > menu_text$(row + 1) THEN
+                SWAP menu_text$(row), menu_text$(row + 1)
+                SWAP menu_value(row), menu_value(row + 1)
+                swaps% = TRUE
             END IF
-        NEXT i
+        NEXT row
     LOOP WHILE swaps%
 END SUB
 
 ' Makes a list of cities the menu's rows: each city's name, with its number in menu_value().
+' Cities past the menu's MENU_MAX_ROWS rows are left out.
 SUB menu_set_cities (cities(), count)
-    DIM i AS INTEGER
-    menu_item_count = count
-    FOR i = 1 TO count
-        menu_text$(i) = city_name$(cities(i))
-        menu_value(i) = cities(i)
-    NEXT i
+    DIM entry AS INTEGER
+    menu_item_count = 0
+    FOR entry = 1 TO count
+        CALL menu_add_row(city_name$(cities(entry)), cities(entry))
+    NEXT entry
 END SUB
 
-' Adds a row to the end of the menu: its text, and its number in menu_value().
+' Adds a row to the end of the menu: its text, and its number in menu_value(). A menu that
+' has its MENU_MAX_ROWS rows already is left as it is.
 SUB menu_add_row (text$, value)
+    IF menu_item_count >= MENU_MAX_ROWS THEN
+        EXIT SUB
+    END IF
     menu_item_count = menu_item_count + 1
     menu_text$(menu_item_count) = text$
     menu_value(menu_item_count) = value
 END SUB
+
+' Whether a row of the menu already holds the value. Gives -1 or 0, as a comparison does.
+FUNCTION menu_has_value (value)
+    DIM row AS INTEGER
+    menu_has_value = FALSE
+    FOR row = 1 TO menu_item_count
+        IF menu_value(row) = value THEN
+            menu_has_value = TRUE
+            EXIT FUNCTION
+        END IF
+    NEXT row
+END FUNCTION
 
 ' A name cut to the 11 characters a menu of armies or leaders shows.
 FUNCTION menu_short_name$ (name$)
@@ -48,46 +64,31 @@ SUB menu_set_two (heading$, first$, second$)
     menu_item_count = 2
 END SUB
 
-'============================================================================
-'                GENmenu 3.05 : Generic Menu Main Module Level  12/91
-'                Updated to Use Graphic Screens 8, 9, 12
-'============================================================================
-'       tlx  = top left x  (if zero, automatically centered)
-'       tly = top left y   (if zero, automatically centered)
-'       size = # rows (current maximum=20)
-'       mtx$() = text for menu
-'                mtx$(0) = heading (blank defaults to M E N U)
-'                mtx$(1-size) are options
-'       choose = option selected (row #)
-'            -1 indicates ESC key pressed
-'            entering with choose+21 causes choose to be default entry
-'       wtype = window type (0 = no line; 1=single line;
-'                            2=double line
-
+' Draws the menu's double box at menu_col and menu_row, with its heading and its rows in menu_color.
 SUB draw_menu (title_col, menu_width)
-    DIM i AS INTEGER
-    VIEW (8 * menu_col - 6, 16 * menu_row - 11)-(8 * (menu_col + menu_width + 1) + 7, 16 * (menu_row + menu_item_count + 2) + 8)
-    CLS 1
-    VIEW
+    DIM row AS INTEGER
+    CALL clear_area(8 * menu_col - 6, 16 * menu_row - 11, 8 * (menu_col + menu_width + 1) + 7, 16 * (menu_row + menu_item_count + 2) + 8)
     LINE (8 * menu_col - 6, 16 * menu_row - 11)-(8 * (menu_col + menu_width + 1) + 7, 16 * (menu_row + menu_item_count + 2) + 8), menu_color, B
     LINE (8 * menu_col - 2, 16 * (menu_row + 1) + 3)-(8 * (menu_col + menu_width + 1) + 3, 16 * (menu_row + 1) + 6), menu_color, B
-    IF ABS(menu_box_type) = BOX_DOUBLE THEN
-        LINE (8 * menu_col - 2, 16 * menu_row - 8)-(8 * (menu_col + menu_width + 1) + 3, 16 * (menu_row + menu_item_count + 2) + 4), menu_color, B
-    END IF
+    LINE (8 * menu_col - 2, 16 * menu_row - 8)-(8 * (menu_col + menu_width + 1) + 3, 16 * (menu_row + menu_item_count + 2) + 4), menu_color, B
     COLOR menu_color
 
     LOCATE menu_row + 1, menu_col + title_col
     PRINT menu_text$(0)
-    FOR i = 1 TO menu_item_count
-        LOCATE menu_row + 2 + i, menu_col + 2
-        PRINT menu_text$(i);
-    NEXT i
+    FOR row = 1 TO menu_item_count
+        LOCATE menu_row + 2 + row, menu_col + 2
+        PRINT menu_text$(row);
+    NEXT row
 END SUB
 
 ' Shows the menu of menu_text$() and waits for the player's choice, left in menu_choice: a row,
-' MENU_ESCAPED for Esc, or what menu_arrow_key gives. menu_item_show_beside is the menu's kind
-' (MENU_PLAIN and the others): what it shows beside the highlighted row, and which keys it takes.
-SUB menu_select (menu_item_show_beside%)
+' MENU_ESCAPED for Esc, or what menu_arrow_key gives. kind is one of MENU_PLAIN and the
+' others: what the menu shows beside the highlighted row, and which keys it takes. start_row
+' is the row the menu starts on; a number that is no row of the menu starts it on row 1.
+' At MENU_RAW_KEYS the player chooses no row: the menu closes at Up, Down or a key of one
+' byte, and leaves that key in menu_key$. That is the key's one byte, a letter in upper case,
+' or CHR$(0) and KEY_UP$ or KEY_DOWN$. menu_choice is no choice then.
+SUB menu_select (kind, start_row)
     DIM previous_row AS INTEGER
     DIM done AS INTEGER
     DIM pressed$
@@ -95,16 +96,13 @@ SUB menu_select (menu_item_show_beside%)
     DIM row AS INTEGER
     DIM title_col AS INTEGER
     DIM letter_row AS INTEGER
-    IF menu_color = 0 THEN
-        menu_color = COLOR_GRAY
-    END IF
     LOCATE 1, 1, 0
     IF menu_text$(0) = "" THEN
         menu_text$(0) = "M E N U"
     END IF
     menu_width = menu_measure_width
     CALL menu_place(menu_width)
-    row = menu_start_row
+    row = menu_start_row(start_row)
     menu_choice = row
     previous_row = row
 
@@ -112,73 +110,72 @@ SUB menu_select (menu_item_show_beside%)
 
     CALL draw_menu(title_col, menu_width)
     DO
-        CALL menu_show_selected(menu_item_show_beside, row, menu_width)
+        CALL menu_show_selected(kind, row, menu_width)
 
         ' Wait for a key that does something. A letter that starts no row is ignored.
-        done = 0
+        done = FALSE
         DO
-            pressed$ = menu_wait_key$
+            pressed$ = key_wait$(2, menu_text$(0))
             IF ASC(pressed$) = KEY_ENTER THEN
+                IF kind = MENU_RAW_KEYS THEN
+                    menu_key$ = pressed$
+                END IF
+                done = TRUE
                 EXIT DO
             END IF
             IF LEN(pressed$) = 2 THEN
                 pressed$ = RIGHT$(pressed$, 1)
                 previous_row = row
-                CALL menu_arrow_key(menu_item_show_beside, pressed$, row, title_col, menu_width, done)
+                CALL menu_arrow_key(kind, pressed$, row, title_col, menu_width, done)
                 EXIT DO
             END IF
-            IF menu_item_show_beside = MENU_RAW_KEYS THEN
-                menu_choice = -ASC(UCASE$(pressed$))
-                done = 1
+            IF kind = MENU_RAW_KEYS THEN
+                menu_key$ = UCASE$(pressed$)
+                done = TRUE
                 EXIT DO
             END IF
             IF ASC(pressed$) = KEY_ESC THEN
                 menu_choice = MENU_ESCAPED
-                done = 1
+                done = TRUE
                 EXIT DO
             END IF
-            previous_row = row
             letter_row = menu_letter_row(pressed$)
             IF letter_row > 0 THEN
                 menu_choice = letter_row
-                done = 1
+                done = TRUE
             END IF
-        LOOP UNTIL done = 1
-        IF done = 1 THEN
+        LOOP UNTIL done
+        IF done THEN
             EXIT DO
         END IF
 
-        IF menu_item_show_beside = MENU_RAW_KEYS THEN
-            IF pressed$ = KEY_UP$ THEN
-                menu_choice = 1
+        IF kind = MENU_RAW_KEYS THEN
+            IF pressed$ = KEY_UP$ OR pressed$ = KEY_DOWN$ THEN
+                menu_key$ = CHR$(0) + pressed$
                 EXIT DO
             END IF
-            IF ASC(pressed$) = KEY_ENTER THEN
-                menu_choice = 2
-                EXIT DO
-            END IF
-            IF pressed$ = KEY_DOWN$ THEN
-                menu_choice = 3
-                EXIT DO
-            END IF
-        END IF
-        IF ASC(pressed$) = KEY_ENTER THEN
-            EXIT DO
         END IF
 
         ' Another row: the old one is shown plain again.
-        CALL menu_show_plain(menu_item_show_beside, previous_row, menu_width)
+        CALL menu_show_plain(kind, previous_row, menu_width)
         menu_choice = row
     LOOP
 
-    IF opt_sound >= SOUND_EFFECTS THEN
-        SOUND 700, .5
-    END IF
+    CALL sound_effect(700, .5)
     COLOR menu_color
+    CALL menu_unmark_row(kind, row)
+    VIEW
+    CALL menu_reset_style
+END SUB
+
+' The place and colors of the next menu, until its caller sets them: placed by menu_place, in
+' the main menu's red with a light cyan highlight. menu_select calls this as a menu closes, so
+' no menu takes the settings of the one before it.
+SUB menu_reset_style
     menu_col = 0
     menu_row = 0
-    CALL menu_unmark_row(menu_item_show_beside, row)
-    VIEW
+    menu_color = COLOR_RED
+    menu_highlight = COLOR_LIGHT_CYAN
 END SUB
 
 ' Where the menu's box goes, when menu_col or menu_row is 0: centered across the screen, and
@@ -195,61 +192,48 @@ SUB menu_place (menu_width)
     END IF
 END SUB
 
-' The row a menu starts on, from menu_choice: MENU_START + row, or row 1 for anything that is
-' not a row of the menu.
-FUNCTION menu_start_row
-    DIM row AS INTEGER
-    row = menu_choice
-    IF row < MENU_START THEN
-        row = 1
+' The row a menu starts on: start_row, or row 1 when that is no row of the menu.
+FUNCTION menu_start_row (start_row)
+    menu_start_row = start_row
+    IF start_row < 1 OR start_row > menu_item_count THEN
+        menu_start_row = 1
     END IF
-    IF row > MENU_START THEN
-        row = row - MENU_START
-    END IF
-    IF row > 21 THEN
-        row = 1
-    END IF
-    IF row < 1 THEN
-        row = 1
-    END IF
-    IF row > menu_item_count THEN
-        row = 1
-    END IF
-    menu_start_row = row
 END FUNCTION
 
-' Waits for a key at a menu, and gives it. A script is told that the menu waits.
-FUNCTION menu_wait_key$
-    DIM pressed$
-    CALL script_mark_key_wait(2, menu_text$(0))
-    DO
-        _LIMIT 60
-        pressed$ = INKEY$
-    LOOP WHILE pressed$ = ""
-    menu_wait_key$ = pressed$
+' A menu entry's text: text$, or "-" when closed, the entry cannot be chosen now.
+FUNCTION menu_entry$ (text$, closed)
+    menu_entry$ = text$
+    IF closed THEN
+        menu_entry$ = "-"
+    END IF
+END FUNCTION
+
+' Whether a menu row is closed: menu_entry$ gave it "-".
+FUNCTION menu_entry_closed (row)
+    menu_entry_closed = (menu_text$(row) = "-")
 END FUNCTION
 
 ' The first row whose text starts with the letter pressed$, in either case; 0 when none does.
 FUNCTION menu_letter_row (pressed$)
-    DIM k AS INTEGER
+    DIM row AS INTEGER
     menu_letter_row = 0
-    FOR k = 1 TO menu_item_count
-        IF UCASE$(LEFT$(LTRIM$(menu_text$(k)), 1)) = UCASE$(pressed$) THEN
-            menu_letter_row = k
+    FOR row = 1 TO menu_item_count
+        IF UCASE$(LEFT$(LTRIM$(menu_text$(row)), 1)) = UCASE$(pressed$) THEN
+            menu_letter_row = row
             EXIT FUNCTION
         END IF
-    NEXT k
+    NEXT row
 END FUNCTION
 
 ' Shows a row highlighted, with what the menu's kind shows beside it (menu_mark_row).
 SUB menu_show_selected (kind, row, menu_width)
     DIM row_shown AS INTEGER
     CALL menu_mark_row(kind, row, menu_width, row_shown)
-    IF row_shown = 0 THEN
+    IF NOT row_shown THEN
         COLOR menu_highlight
         LOCATE menu_row + 2 + row, menu_col + 2
         PRINT menu_text$(row)
-        IF opt_alt_colors > 0 THEN
+        IF opt_alt_colors = ALT_COLORS_ON THEN
             LINE (8 * (menu_col + 1), 16 * (menu_row + row + 1))-(8 * (menu_col + LEN(menu_text$(row)) + 1) - 1, 16 * (menu_row + row + 2) - 1), menu_highlight, B
         END IF
     END IF
@@ -278,10 +262,13 @@ END SUB
 
 ' A key of two bytes at a menu, given by its second byte. Up, Down, PgUp and PgDn move the row,
 ' round from one end to the other. At a plain menu (MENU_PLAIN) and the main menu
-' (MENU_MAIN_KEYS), F3 draws the screen again and F4 shows the force report. F7 ends the turn
-' (done = 1) at the main menu only: the original took it at every plain menu, where the 99
+' (MENU_MAIN_KEYS), F1 shows the help, F3 draws the screen again and F4 shows the force
+' report. F7 ends the turn
+' (done = TRUE) at the main menu only: the original took it at every plain menu, where the 99
 ' it gives back was read as a row.
 SUB menu_arrow_key (kind, pressed$, row, title_col, menu_width, done)
+    DIM takes_keys AS INTEGER
+    takes_keys = (kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS)
     SELECT CASE pressed$
         CASE KEY_UP$
             row = row - 1
@@ -291,17 +278,22 @@ SUB menu_arrow_key (kind, pressed$, row, title_col, menu_width, done)
             row = row + 1
         CASE KEY_PAGE_DOWN$
             row = menu_item_count
+        CASE KEY_F1$
+            IF takes_keys THEN
+                CALL help_show
+                CALL menu_redraw(title_col, menu_width)
+            END IF
         CASE KEY_F3$
-            IF kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS THEN
+            IF takes_keys THEN
                 CALL menu_redraw(title_col, menu_width)
             END IF
         CASE KEY_F7$
             IF kind = MENU_MAIN_KEYS THEN
                 menu_choice = MENU_END_TURN_KEY
-                done = 1
+                done = TRUE
             END IF
         CASE KEY_F4$
-            IF kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS THEN
+            IF takes_keys THEN
                 CALL report_force_summary
                 CALL menu_redraw(title_col, menu_width)
             END IF
@@ -316,7 +308,7 @@ END SUB
 
 ' What a menu shows beside its highlighted row, by the menu's kind: a marker on the map at
 ' the row's city or army, the army's numbers, or a face. For a city with an army, the row
-' shows the army's name and row_shown is 1, so that menu_select does not print the row again.
+' shows the army's name and row_shown is TRUE, so that menu_select does not print the row again.
 SUB menu_mark_row (kind, row, menu_width, row_shown)
     DIM army AS INTEGER
     DIM short_name$
@@ -324,12 +316,12 @@ SUB menu_mark_row (kind, row, menu_width, row_shown)
     DIM face_pic AS INTEGER
     SELECT CASE kind
         CASE MENU_CITY_BOX
-            CALL draw_map_marker(menu_value(row), 0, MARK_BOX)
+            CALL draw_map_marker(menu_value(row), 0, MapMark.Box)
         CASE MENU_CITY_ARMY
-            CALL draw_map_marker(menu_value(row), 0, MARK_POINTER)
+            CALL draw_map_marker(menu_value(row), 0, MapMark.Pointer)
             army = city_army(menu_value(row))
             IF army > 0 THEN
-                row_shown = 1
+                row_shown = TRUE
                 short_name$ = LEFT$(army_name$(army), menu_width)
                 COLOR COLOR_LIGHT_RED
                 LOCATE menu_row + 2 + row, menu_col + 2
@@ -341,14 +333,14 @@ SUB menu_mark_row (kind, row, menu_width, row_shown)
                 LOCATE menu_row + 4 + menu_item_count, menu_col + 1
                 PRINT "Size "; troops_text$(army_size(army));
             ELSE
-                row_shown = 0
+                row_shown = FALSE
                 LOCATE menu_row + 4 + menu_item_count, menu_col + 1
                 PRINT SPACE$(12);
             END IF
         CASE MENU_ARMY_STATS
             CALL draw_army_stats(menu_value(row))
         CASE MENU_ARMY_POINTER
-            CALL draw_map_marker(army_city(menu_value(row)), 0, MARK_POINTER)
+            CALL draw_map_marker(army_city(menu_value(row)), 0, MapMark.Pointer)
         CASE MENU_FACES
             IF opt_graphics >= GRAPHICS_FULL AND row > 0 THEN
                 LINE (548, 148)-(592, 216), 15, B
@@ -360,13 +352,13 @@ SUB menu_mark_row (kind, row, menu_width, row_shown)
                 IF _FILEEXISTS(file$) THEN
                     CALL draw_picture(550, 150, file$)
                     IF current_side = SIDE_REBEL THEN
-                        PAINT (560, 160), 8, 0
-                        PAINT (570, 155), 7, 0
+                        CALL paint_fill(560, 160, 8, 0)
+                        CALL paint_fill(570, 155, 7, 0)
                     END IF
                 END IF
             END IF
         CASE MENU_CITY_POINTER
-            CALL draw_map_marker(menu_value(row), 0, MARK_POINTER)
+            CALL draw_map_marker(menu_value(row), 0, MapMark.Pointer)
     END SELECT
 END SUB
 
@@ -374,23 +366,23 @@ END SUB
 SUB menu_unmark_row (kind, row)
     SELECT CASE kind
         CASE MENU_CITY_BOX, MENU_CITY_ARMY, MENU_CITY_POINTER
-            CALL draw_map_marker(menu_value(row), 0, MARK_RESTORE)
+            CALL draw_map_marker(menu_value(row), 0, MapMark.Restore)
         CASE MENU_ARMY_POINTER
-            CALL draw_map_marker(army_city(menu_value(row)), 0, MARK_RESTORE)
+            CALL draw_map_marker(army_city(menu_value(row)), 0, MapMark.Restore)
     END SELECT
 END SUB
 
 ' The width a menu needs: its longest option, or its title and a space.
 FUNCTION menu_measure_width
-    DIM i AS INTEGER
+    DIM row AS INTEGER
     DIM menu_option_length AS INTEGER
     DIM menu_width AS INTEGER
     menu_width = LEN(menu_text$(0)) + 1
-    FOR i = 1 TO menu_item_count
-        menu_option_length = LEN(menu_text$(i))
+    FOR row = 1 TO menu_item_count
+        menu_option_length = LEN(menu_text$(row))
         IF menu_option_length > menu_width THEN
             menu_width = menu_option_length
         END IF
-    NEXT i
+    NEXT row
     menu_measure_width = menu_width
 END FUNCTION

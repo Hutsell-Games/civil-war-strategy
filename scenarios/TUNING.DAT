@@ -38,7 +38,7 @@ union_bonus_two_players = 50        ; in a two-player game (worked out, but not 
 union_bonus_realism_share = .7      ; the share kept with Realism on
 
 ; Armies: sizes are in hundreds of troops.
-max_army_size = 1250                ; the most troops Join can put in one army (recruiting and the events add troops without this limit), at most 1600 so that a side's 20 armies sum below 32767
+max_army_size = 1250                ; the most troops Join or a reinforcement can put in one army (a new army and the events add troops without this limit), at most 1600 so that a side's 20 armies sum below 32767
 small_army_size = 15                ; an army below this fights at reduced strength
 min_detach_size = 65                ; an army needs this many troops to detach a part
 detach_share = .3                   ; the share of troops and supply a detached army takes
@@ -81,11 +81,16 @@ battle_experience_weight = .3       ; strength for each point of experience
 veteran_experience = 8              ; experience above this gives 1 more strength
 small_army_strength = .5            ; a small army keeps this share of its strength
 no_supply_strength = .5             ; an army without supply keeps this share
-attack_outnumbered_penalty = 2      ; an attacker with half the defender's troops or fewer loses this
-attack_outnumbering_bonus = 2       ; an attacker with over 3 times the defender's troops gains this
-defend_outnumbering_bonus = 2       ; a defender with over 1.5 times the attacker's troops gains this
-defend_outnumbered = .8             ; a defender with under half the attacker's troops keeps this share
-defend_badly_outnumbered = .5       ; a defender with under a fifth keeps this share
+badly_outnumbered_ratio = .2        ; an army with this share of the enemy's troops or fewer gains nothing from its leader and experience, and an attacker so outnumbered fights at 1
+outnumbered_ratio = .5              ; the share of the enemy's troops below which an army counts as outnumbered (an attacker at this share counts too)
+attack_outnumbering_ratio = 3.0     ; an attacker with over this many times the defender's troops gains attack_outnumbering_bonus
+defend_outnumbering_ratio = 1.5     ; a defender with over this many times the attacker's troops gains defend_outnumbering_bonus
+overwhelming_ratio = 10.0           ; an army with over this many times the enemy's troops fights at the strength cap
+attack_outnumbered_penalty = 2      ; an outnumbered attacker loses this
+attack_outnumbering_bonus = 2       ; see attack_outnumbering_ratio
+defend_outnumbering_bonus = 2       ; see defend_outnumbering_ratio
+defend_outnumbered = .8             ; an outnumbered defender keeps this share
+defend_badly_outnumbered = .5       ; a defender with under badly_outnumbered_ratio of the attacker's troops keeps this share instead
 defender_halt_roll = 11             ; after an attacker withdraws, the defender loses its own order when this times a roll is above its leader's rating
 
 ; Battles: the losses.
@@ -97,7 +102,7 @@ large_army_size = 300               ; against an army above this size, the losse
 large_army_loss = .9                ; see large_army_size
 huge_army_size = 800                ; against an army above this size, by huge_army_loss (keep it above large_army_size)
 huge_army_loss = .8                 ; see huge_army_size
-loss_own_share = .8                 ; the loser's final losses: this share of its own
+loss_own_share = .8                 ; each side's final losses: this share of its own
 loss_other_share = .2               ; plus this share of the other side's
 attacker_loss_most_times = 9        ; the attacker loses at most this many times the defender's losses
 defender_loss_most_times = 5        ; the defender loses at most this many times the attacker's losses
@@ -115,7 +120,7 @@ army_destroyed_points = 25          ; an army that surrenders or is crushed give
 fleet_sunk_points = 10              ; a fleet lost in a sea battle gives the winner this
 fleet_lost_points = 5               ; a fleet lost outside a sea battle gives the enemy this
 wiped_out_points = 300              ; the winner's points when the enemy has no troops left
-victory_points_bonus = 100          ; the winner's points for any other victory
+victory_points_bonus = 100          ; added to wiped_out_points, and given for no other victory
 time_limit_points_share = .7        ; at the time limit both sides keep this share of their points
 
 ; The navy.
@@ -143,6 +148,15 @@ rail_per_city = 5                   ; by this many hundred troops for each city
 rail_most_times = 2                 ; capacity is at most this many times the setting
 rail_least_divisor = 4              ; and at least that most divided by this
 
+; The railroad: where a train may go, by the pieces of the side's track out of a city (railroad_route_count).
+rail_departure_routes = 2           ; the player's train leaves only from a city with at least this many
+ai_rail_departure_routes = 2        ; the computer's train leaves only from a city with at least this many
+rail_destination_routes = 2         ; the player's train goes only to a city with at least this many
+ai_rail_destination_routes = 1      ; the computer's train goes only to a city with at least this many (the original asked the player for 2 and the computer for 1)
+
+; The railroad: what the other side sees.
+train_destination_hidden = 1        ; in a two-player game, 1 hides where the other side's train is going (the train box and the Enemy Armies report), and 0 shows it, as the original did
+
 ; The computer: where its armies move.
 ai_move_spread = 30                 ; a random part of every move's score, up to this
 ai_leave_fort_penalty = 25          ; leaving a fort it garrisons
@@ -163,6 +177,9 @@ ai_aggression_strength = 20         ; added to an army's strength for each level
 
 ; The computer: whether it attacks. Larger penalties make it more cautious.
 ai_small_army_penalty = 300         ; an army under the small-army size attacking
+ai_cautious_aggression = 3          ; below this level of aggression, an army under ai_cautious_army_size does not attack at odds under ai_cautious_odds
+ai_cautious_army_size = 40          ; see ai_cautious_aggression
+ai_cautious_odds = .8               ; see ai_cautious_aggression
 ai_poor_odds_penalty = 200          ; odds below 1 to 2
 ai_realism_penalty = 15             ; any attack with Realism on
 ai_no_supply_penalty = 100          ; attacking without supply
@@ -180,13 +197,22 @@ ai_fleet_wanted = 5                 ; it builds ships while its fleet is smaller
 ai_reinforce_below = 155            ; it reinforces an army smaller than this
 ai_fortify_cash = 222               ; the Union computer without a fleet stops fortifying below this cash
 
+; The map's look: no rule reads these.
+map_name_style = 2                  ; how the cities' names are drawn: 1 black letters in a white outline, 2 white letters in a black outline, 3 black letters on cleared land with no outline
+
 ; Rules between knobs, checked when every file has been read:
 ;   huge_army_size must be above large_army_size
 ;   cities_big_bonus_above must be above cities_bonus_above
 ;   new_army_supply, new_army_supply_spread and union_new_army_supply may add up to 10 at most
 ;   small_army_size must be below max_army_size
+;   badly_outnumbered_ratio must be below outnumbered_ratio
+;   attack_outnumbering_ratio must be below overwhelming_ratio
+;   defend_outnumbering_ratio must be below overwhelming_ratio
 ;   min_detach_size may not be above max_army_size
 ;   new_army_size may not be above max_army_size
+;   new_army_size plus 2 times balance_recruits may not be above max_army_size
+;   min_detach_size times detach_share must be 1 or more
+;   min_detach_size times 1 minus detach_share must be 1 or more
 ;   reinforce_size may not be above max_army_size
 ;   invasion_army_size may not be above max_army_size
 ;   a side's victory points may grow to 15000 at most: lower points_per_income, the bonuses or points_kept

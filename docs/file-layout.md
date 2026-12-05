@@ -7,7 +7,7 @@ below, which `cws.bas` and `tests\rules_test.bas` include.
 Each file says at its top what it holds. This page gives that in one line, and the rule of each
 folder. It does not list the procedures: search for `SUB name` or `FUNCTION name` to find one. Until
 2026-11-14 it did, and the tables, with where each procedure came from, are in
-[archived/file-layout-completed.md](archived/file-layout-completed.md).
+[the archive](archived/devnotes-completed.md#done-where-each-sub-goes-phase-6).
 
 ## The folders and their rules
 
@@ -27,13 +27,18 @@ folder. It does not list the procedures: search for `SUB name` or `FUNCTION name
 others): a list is an array the caller passes, and a pick is a FUNCTION's result.
 
 A topic has a file of the same name in each folder that has a part of it: `army.bm` in `rules\`,
-`ai\`, `commands\` and `ui\`, for example.
+`ai\`, `commands\` and `ui\`, for example. A large topic may split into a subfolder of its name,
+such as `rules\army\` beside `rules\army.bm`. A subfolder keeps the rule of its folder.
 
 ## The files
 
 | File | What it holds |
 |------|---------------|
-| `rules\army.bm` | The armies: slots and sides, strength, leaders, raising and recruiting, supply, drill, detach and combining |
+| `rules\army.bm` | The armies: slots and sides, strength, drill and detach |
+| `rules\army\combine.bm` | Combining armies (Join): which armies may join, the cities where they can, and army 0 gathering them |
+| `rules\army\leaders.bm` | The leaders: appointing and freeing them, Relieve's new leader, a side's next commander and made-up names |
+| `rules\army\recruit.bm` | Raising and recruiting: a new army, the cities where a side may recruit, more troops for an army and the troops a city gives |
+| `rules\army\supply.bm` | Supply: buying supplies for an army, the days the cash buys, and which armies the Supply menu lists |
 | `rules\city.bm` | The cities: roads, capture, forts, the capital, and the steps of the city picker |
 | `rules\battle.bm` | A land battle: the strengths, the fight and the losses |
 | `rules\navy.bm` | The fleets: building, sailing, raiding, bombarding and sea battles |
@@ -42,6 +47,7 @@ A topic has a file of the same name in each folder that has a part of it: `army.
 | `rules\events.bm` | The special events: which one happens and what it does |
 | `rules\turn.bm` | The month: the moves, supply, retreats, income and victory points |
 | `rules\victory.bm` | Victory and the Hall of Fame |
+| `rules\numbers.bm` | Holding an INTEGER within limits (`at_least`, `at_most`, `kept_between`) and stepping through a range (`cycle_next`) |
 | `ai\forces.bm` | The computer's first decisions of its turn: supply, forts, recruits and new armies |
 | `ai\army.bm` | Where each of the computer's armies moves, drill, Join, and razing a fort |
 | `ai\navy.bm` | The computer's fleet |
@@ -60,26 +66,28 @@ A topic has a file of the same name in each folder that has a part of it: `army.
 | `ui\files.bm` | The Files menu and the menus of saved games |
 | `ui\options.bm` | The Utility menu and the menus of its settings |
 | `ui\reports.bm` | The Inform menu's reports, the Victory Conditions menu, and Chk Links |
-| `ui\screen.bm` | Parts of the screen that many procedures share, and the waits for a time or a key |
+| `ui\screen.bm` | Parts of the screen that many procedures share, the waits for a time or a key, and the sound effects and music that the Noise setting allows |
 | `ui\messages.bm` | A message in a box, and a message written to the history file |
 | `ui\battle.bm` | A land battle as the player sees it |
 | `ui\turn.bm` | The month's moves as the player sees them, and the computer's turn (`ai_turn`) |
 | `ui\ai.bm` | The computer's messages |
 | `ui\events.bm` | The special events' messages and tunes |
 | `ui\victory.bm` | The warnings, the end of the game and the Hall of Fame |
+| `ui\help.bm` | The help that F1 shows: the topics of `docs\CWSDOC.TXT` |
 | `draw\map.bm` | The map's line work, the cities, the fleets and the markers |
 | `draw\icons.bm` | The flags of armies and trains, and the large flags |
 | `draw\ships.bm` | The ships' icons and pictures |
 | `draw\pictures.bm` | The cannon, the Chesapeake's shore, the title screen, and `load_picture` |
 | `game\colors.bm` | The sides' colors |
-| `game\tunes.bm` | Shenandoah and the title's tune |
+| `game\tunes.bm` | Shenandoah, the title's tune, each side's tune, and the tunes of a surrender and a raid |
 | `game\victory_screens.bm` | The victory and surrender screens |
 | `io\files.bm` | The scenario list, a scenario, the map, saved games, `cws.cfg`, the battle summary, the Hall of Fame and the history file |
+| `io\text.bm` | Small text helpers that the data readers and `io\script.bm` share: trim, BOM strip, number test, list items, replace |
 | `io\events_file.bm` | The reader of `scenarios\EVENTS.DAT` |
 | `io\tuning_file.bm` | The reader of the tuning files: `scenarios\TUNING.DAT`, a scenario's own, and the list a saved game holds |
 | `io\tuning_knobs.bm`, `io\tuning_knobs.bi` | The tuning knobs' variables, defaults, names and ranges. Written by `tools\tuning\make_knobs.py` from `tools\tuning\knobs.txt`; not edited by hand |
 | `io\script.bm` | The hooks for `tests\play.py`: the seed, forced dice, the key waits and the fixed date |
-| `io\folders.bi` | The data folders, `GFXDIR` and `SCNDIR` |
+| `io\folders.bi` | The data folders, `GFXDIR` and `SCNDIR`, and the names of the settings, Hall of Fame and history files |
 
 Inside a file, a topic's procedures are together, and a procedure that is the way in comes before its
 parts (`ai_evaluate_move`, `menu_select`).

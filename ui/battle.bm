@@ -8,16 +8,17 @@ SUB calculate_battle (attacker, defender, winner, loser)
     DIM rounds AS INTEGER
     DIM attacker_losses AS INTEGER
     DIM defender_losses AS INTEGER
+    CALL battle_armies_ready(attacker, defender)
     CALL battle_strengths(attacker, defender, attack_steps(), defend_steps())
     attack_strength = attack_steps(7)
     defend_strength = defend_steps(8)
 
-    CALL draw_map_marker(army_city(defender), 0, MARK_POINTER)
+    CALL draw_map_marker(army_city(defender), 0, MapMark.Pointer)
     LOCATE 1, 1
     PRINT SPACE$(80)
     CALL clear_right_panel
     CALL draw_battle_attacker(attacker, attack_steps())
-    CALL draw_battle_defender(attacker, defender, defend_steps())
+    CALL draw_battle_defender(defender, defend_steps())
     CALL draw_battle_odds(attack_strength, defend_strength)
     CALL wait_key("P")
     CALL draw_battle_fort(defender)
@@ -26,9 +27,9 @@ SUB calculate_battle (attacker, defender, winner, loser)
     CALL draw_battle_winner(defender, winner, loser)
     CALL battle_losses(attacker, defender, winner, attacker_losses, defender_losses)
     CALL draw_battle_losses(attacker, defender, attacker_losses, defender_losses)
-    CALL scribe_message(battle_history_line$(attacker, defender, winner, loser, attacker_losses, defender_losses), SHOW_HISTORY_ONLY)
+    CALL scribe_message(battle_history_line$(attacker, defender, winner, loser, attacker_losses, defender_losses), MessageDisplay.HistoryOnly)
 
-    IF opt_players = PLAYERS_ONE AND (current_side = SIDE_UNION AND army_side(attacker) = SIDE_REBEL) OR (current_side = SIDE_REBEL AND army_side(attacker) = SIDE_UNION) THEN
+    IF army_is_computers(attacker) THEN
         COLOR COLOR_YELLOW
         CALL clear_bottom_line
         PRINT "hit any key to continue";
@@ -36,14 +37,14 @@ SUB calculate_battle (attacker, defender, winner, loser)
     END IF
 
     CALL battle_apply_losses(attacker, defender, winner, attacker_losses, defender_losses)
-    CALL draw_map_marker(army_city(defender), 0, MARK_RESTORE)
+    CALL draw_map_marker(army_city(defender), 0, MapMark.Restore)
 END SUB
 
 ' The attacker's half of the right panel: its name, its size and each step of its strength.
 SUB draw_battle_attacker (attacker, attack_steps())
     DIM col AS INTEGER
     DIM side_color AS INTEGER
-    col = 68
+    col = PANEL_TEXT_COL
     COLOR COLOR_LIGHT_CYAN
     LOCATE 1, col
     PRINT "Attacker"
@@ -55,20 +56,7 @@ SUB draw_battle_attacker (attacker, attack_steps())
     CALL print_army_size(attacker)
     LOCATE 4, col
     PRINT "Base    "; attack_steps(1)
-    LOCATE 5, col
-    PRINT "Ldr/Exp "; attack_steps(2)
-    LOCATE 6, col
-    PRINT "Small   "; attack_steps(3)
-    LOCATE 7, col
-    PRINT "Outman  "; attack_steps(4)
-    IF army_supply(attacker) < 1 THEN
-        COLOR COLOR_LIGHT_MAGENTA
-    END IF
-    LOCATE 8, col
-    PRINT "Supply  "; attack_steps(5)
-    COLOR side_color
-    LOCATE 9, col
-    PRINT "Difclt  "; attack_steps(6)
+    CALL draw_battle_steps(attacker, attack_steps(), 5, col, side_color)
     COLOR COLOR_LIGHT_CYAN
     LOCATE 11, col
     PRINT "Attack  "; attack_steps(7)
@@ -76,38 +64,25 @@ SUB draw_battle_attacker (attacker, attack_steps())
 END SUB
 
 ' The defender's half of the right panel, below the attacker's, in the other side's color.
-SUB draw_battle_defender (attacker, defender, defend_steps())
+SUB draw_battle_defender (defender, defend_steps())
     DIM col AS INTEGER
     DIM side_color AS INTEGER
     DIM fort_label$
-    col = 68
-    side_color = side_color_of(army_side(attacker))
+    col = PANEL_TEXT_COL
+    side_color = side_color_of(army_side(defender))
     COLOR COLOR_LIGHT_CYAN
     LOCATE 13, col
     PRINT "Defender"
-    COLOR 16 - side_color
+    COLOR side_color
     LOCATE 14, col
     PRINT army_name$(defender)
     LOCATE 15, col
     CALL print_army_size(defender)
     LOCATE 16, col
-    PRINT "Base    "; INT(.01 * army_size(defender))
+    PRINT "Base    "; INT(attack_per_size# * army_size(defender))
     LOCATE 17, col
     PRINT "Defense "; defend_steps(1)
-    LOCATE 18, col
-    PRINT "Ldr/Exp "; defend_steps(2)
-    LOCATE 19, col
-    PRINT "Small   "; defend_steps(3)
-    LOCATE 20, col
-    PRINT "Outman  "; defend_steps(4)
-    IF army_supply(defender) < 1 THEN
-        COLOR COLOR_LIGHT_MAGENTA
-    END IF
-    LOCATE 21, col
-    PRINT "Supply  "; defend_steps(5)
-    COLOR 16 - side_color
-    LOCATE 22, col
-    PRINT "Difclt  "; defend_steps(6)
+    CALL draw_battle_steps(defender, defend_steps(), 18, col, side_color)
     fort_label$ = "Fort"
     IF city_fort(army_city(defender)) > 0 AND army_order(defender) = ORDER_NONE THEN
         COLOR COLOR_LIGHT_MAGENTA
@@ -124,22 +99,41 @@ SUB draw_battle_defender (attacker, defender, defend_steps())
     LINE (530, 380)-(635, 400), 11, B
 END SUB
 
-' The attacker's chance of winning, in whole percent and at least 1, such as "62%".
+' The steps that both armies' halves of the panel show, steps(2) to steps(6), on five rows from
+' top_row down: leader and experience, small army, outmanned, supply and difficulty. Supply is in
+' magenta when the army has none. The color is side_color after it.
+SUB draw_battle_steps (army, steps(), top_row, col, side_color)
+    LOCATE top_row, col
+    PRINT "Ldr/Exp "; steps(2)
+    LOCATE top_row + 1, col
+    PRINT "Small   "; steps(3)
+    LOCATE top_row + 2, col
+    PRINT "Outman  "; steps(4)
+    IF army_supply(army) < 1 THEN
+        COLOR COLOR_LIGHT_MAGENTA
+    END IF
+    LOCATE top_row + 3, col
+    PRINT "Supply  "; steps(5)
+    COLOR side_color
+    LOCATE top_row + 4, col
+    PRINT "Difclt  "; steps(6)
+END SUB
+
+' The attacker's share of the two strengths, a / (a + d), in whole percent and at least 1, such as
+' "62%". It is not the chance of winning, which is higher for the stronger side (TODO.md).
 FUNCTION battle_odds_text$ (attack_strength, defend_strength)
     DIM odds!
     DIM odds_pct AS INTEGER
     odds! = attack_strength / (attack_strength + defend_strength)
     odds_pct = INT(100 * odds!)
-    IF odds_pct < 1 THEN
-        odds_pct = 1
-    END IF
+    odds_pct = at_least(odds_pct, 1)
     battle_odds_text$ = _TRIM$(STR$(odds_pct)) + "%"
 END FUNCTION
 
 ' The odds, boxed at the foot of the right panel.
 SUB draw_battle_odds (attack_strength, defend_strength)
     DIM col AS INTEGER
-    col = 68
+    col = PANEL_TEXT_COL
     COLOR COLOR_YELLOW
     LOCATE 27, col
     PRINT "Odds:  "; battle_odds_text$(attack_strength, defend_strength);
@@ -165,10 +159,10 @@ END SUB
 
 ' Two notes of cannon fire for each round of the battle, when sound effects are on.
 SUB battle_cannon_sound (rounds)
-    DIM k AS INTEGER
-    FOR k = 1 TO rounds
+    DIM shot AS INTEGER
+    FOR shot = 1 TO rounds
         CALL cannon_shot(.1)
-    NEXT k
+    NEXT shot
 END SUB
 
 ' A shot of a cannon or a ship's gun, two low notes, when sound effects are on. A gap above 0
@@ -192,7 +186,7 @@ SUB draw_battle_winner (defender, winner, loser)
         winner_label$ = "REBEL"
     END IF
     COLOR COLOR_YELLOW
-    LOCATE 3, 68
+    LOCATE 3, PANEL_TEXT_COL
     PRINT winner_label$; " VICTORY"
     LOCATE 4, 71
     PRINT "in"
@@ -200,13 +194,10 @@ SUB draw_battle_winner (defender, winner, loser)
     PRINT city_name$(army_city(defender))
     winner_side = army_side(winner)
     CALL draw_large_flag(winner_side, 0, 0)
-    CALL clear_bottom_line
-    COLOR COLOR_LIGHT_CYAN
-    PRINT army_name$(winner); " defeats "; army_name$(loser); " in "; city_name$(army_city(defender));
-    CALL wait_seconds(PAUSE_LONG)
+    CALL say(army_name$(winner) + " defeats " + army_name$(loser) + " in " + city_name$(army_city(defender)), PAUSE_LONG)
 END SUB
 
-' Both sides' losses on the top line, in hundreds and as a percentage of each army.
+' Both sides' losses on the top line, in troops and as a percentage of each army.
 SUB draw_battle_losses (attacker, defender, attacker_losses, defender_losses)
     DIM side_color AS INTEGER
     side_color = side_color_of(army_side(attacker))
@@ -215,9 +206,9 @@ SUB draw_battle_losses (attacker, defender, attacker_losses, defender_losses)
     PRINT "Attack Loss: ";
     PRINT troops_text$(attacker_losses); "/";
     CALL print_army_size(attacker)
-    PRINT " ("; _TRIM$(STR$(INT(100 * (attacker_losses / army_size(attacker))))); "%) ²";
-    COLOR 16 - side_color
-    PRINT "² Defend Loss: ";
+    PRINT " ("; _TRIM$(STR$(INT(100 * (attacker_losses / army_size(attacker))))); "%) "; CHR$(178);
+    COLOR side_color_of(army_side(defender))
+    PRINT CHR$(178); " Defend Loss: ";
     PRINT troops_text$(defender_losses); "/";
     CALL print_army_size(defender)
     PRINT " ("; _TRIM$(STR$(INT(100 * (defender_losses / army_size(defender))))); "%)"

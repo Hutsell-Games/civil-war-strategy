@@ -36,7 +36,7 @@ ALLOWED = {
 # The menu's shared variables (cws.bi).
 MENU_SHARED = {
     "menu_choice", "menu_col", "menu_row", "menu_item_count", "menu_text$", "menu_value",
-    "menu_box_type", "menu_color", "menu_highlight",
+    "menu_color", "menu_highlight", "menu_key$",
 }
 
 TOKEN = re.compile(r'"[^"]*"?|\'.*|[A-Za-z_][A-Za-z0-9_.]*[$!%&#]?')
@@ -62,9 +62,9 @@ def words(line):
 def read_source():
     """Each procedure's folder, and the words of its body: {name: (folder, [(line number, words)])}."""
     procs = {}
-    for path in sorted(ROOT.glob("*/*.bm")):
-        folder = path.parent.name
-        if folder in ("tests", "tools"):
+    for path in sorted(ROOT.glob("*/**/*.bm")):
+        folder = path.relative_to(ROOT).parts[0]
+        if folder in ("tests", "tools", "build"):
             continue
         name = None
         for n, line in enumerate(path.read_text(encoding="cp437").splitlines(), 1):

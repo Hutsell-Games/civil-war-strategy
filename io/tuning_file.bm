@@ -43,22 +43,17 @@ SUB tuning_read (file$)
     file_num = FREEFILE
     OPEN file$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND why$ = ""
-        LINE INPUT #file_num, text$
-        line_num = line_num + 1
+        text$ = text_read_line$(file_num, line_num)
         cut = INSTR(text$, ";")
         IF cut > 0 THEN
             text$ = LEFT$(text$, cut - 1)
         END IF
-        text$ = _TRIM$(text$)
-        cut = INSTR(text$, "=")
         IF text$ = "" THEN
             ' A blank line or a comment.
-        ELSEIF cut = 0 THEN
+        ELSEIF NOT text_key_value(text$, key$, value$) THEN
             why$ = "the line has no ="
         ELSE
-            key$ = LCASE$(_TRIM$(LEFT$(text$, cut - 1)))
-            value$ = _TRIM$(MID$(text$, cut + 1))
-            IF text_is_number(value$) = 0 THEN
+            IF NOT text_is_number(value$) THEN
                 why$ = key$ + " needs a number"
             ELSE
                 CALL tuning_set(key$, VAL(value$), why$)
@@ -67,17 +62,17 @@ SUB tuning_read (file$)
     LOOP
     CLOSE #file_num
     IF why$ <> "" THEN
-        tuning_error$ = file$ + ", line" + STR$(line_num) + ": " + why$
+        tuning_error$ = text_line_error$(file$, line_num, why$)
     END IF
 END SUB
 
 ' tuning_set's check of a value: "" when value# is from least# to most#, and a whole number when
-' whole is 1; otherwise why not.
+' whole is TRUE; otherwise why not.
 FUNCTION tuning_check$ (key$, value#, least#, most#, whole)
     tuning_check$ = ""
     IF value# < least# OR value# > most# THEN
         tuning_check$ = key$ + " must be from" + STR$(least#) + " to" + STR$(most#)
-    ELSEIF whole = 1 AND value# <> INT(value#) THEN
+    ELSEIF whole AND value# <> INT(value#) THEN
         tuning_check$ = key$ + " needs a whole number"
     END IF
 END FUNCTION
@@ -101,14 +96,7 @@ SUB tuning_apply_list (list$)
     CALL tuning_defaults
     rest$ = list$
     DO WHILE rest$ <> ""
-        cut = INSTR(rest$, ";")
-        IF cut = 0 THEN
-            item$ = rest$
-            rest$ = ""
-        ELSE
-            item$ = LEFT$(rest$, cut - 1)
-            rest$ = MID$(rest$, cut + 1)
-        END IF
+        item$ = text_take_item$(rest$, ";")
         cut = INSTR(item$, "=")
         IF cut > 0 THEN
             CALL tuning_set(LEFT$(item$, cut - 1), VAL(MID$(item$, cut + 1)), why$)

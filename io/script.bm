@@ -18,28 +18,36 @@
 ' A program started without it plays as before: script_mark_key_wait does nothing.
 ' ===========================================================================
 
-' Seeds the random numbers, from CWS_SEED when it is set, else from TIMER.
-SUB script_start
+' Seeds the random numbers, from CWS_SEED when it is set, else from TIMER. It runs before
+' each new game in the same run, before game_new draws the starting cash (cws.bas). So under a
+' script a second game gets the same seed. The original seeded after its first game's setup,
+' so that game's cash was the same in every session (G65).
+SUB script_seed
     DIM seed$
     seed$ = ENVIRON$("CWS_SEED")
     IF seed$ = "" THEN
         RANDOMIZE TIMER
+    ELSE
+        RANDOMIZE VAL(seed$)
+    END IF
+END SUB
+
+' Notes whether a script runs the program, after the title. It runs again before each new game
+' in the same run, so CWS_DICE's groups start again from the first.
+SUB script_start
+    IF ENVIRON$("CWS_SEED") = "" THEN
         EXIT SUB
     END IF
-    scripted = 1
-    RANDOMIZE VAL(seed$)
+    scripted = TRUE
     script_dice$ = ENVIRON$("CWS_DICE")
-    autoplay = 0
-    IF ENVIRON$("CWS_AUTOPLAY") = "1" THEN
-        autoplay = 1
-    END IF
+    autoplay = (ENVIRON$("CWS_AUTOPLAY") = "1")
 END SUB
 
 ' The end of an autoplayed game (end_game, ui/victory.bm): writes autoplay.txt and ends the
 ' program before the end screens. Its one line holds the side that end_game names, the rule
 ' that ended the game (VICTORY_MONTH to VICTORY_WIPED_OUT), the month and year, and each side's
-' victory points and cities. A time limit names the Rebels, who win a technical victory
-' (victory_winner, rules/victory.bm).
+' final victory points, as the victory screen shows them, and cities. A time limit names the
+' Rebels, who win a technical victory (victory_winner, rules/victory.bm).
 SUB script_autoplay_end (side, rule)
     DIM file_num AS INTEGER
     file_num = FREEFILE
@@ -50,7 +58,9 @@ SUB script_autoplay_end (side, rule)
 END SUB
 
 ' Makes PLAY and SOUND silent when the program is scripted. Called once, before the title
-' tune, which plays before script_start seeds the random numbers.
+' tune, which plays before script_start.
+' It reads CWS_SEED itself and leaves scripted at 0 until script_start. Setting scripted here
+' would make the title's 9-second pause for a missing MTN.PNG return at once (bad-files.keys).
 SUB script_mute
     IF ENVIRON$("CWS_SEED") <> "" THEN
         PLAY "V0"
@@ -65,37 +75,18 @@ END SUB
 ' is a real RND. Without CWS_DICE every draw is RND, in the same order as
 ' before, so a normal game and a script without dice play as they did.
 SUB script_dice_next
-    DIM cut AS INTEGER
-    script_dice_now$ = ""
-    IF script_dice$ = "" THEN
-        EXIT SUB
-    END IF
-    cut = INSTR(script_dice$, ";")
-    IF cut = 0 THEN
-        script_dice_now$ = script_dice$
-        script_dice$ = ""
-        EXIT SUB
-    END IF
-    script_dice_now$ = LEFT$(script_dice$, cut - 1)
-    script_dice$ = MID$(script_dice$, cut + 1)
+    script_dice_now$ = text_take_item$(script_dice$, ";")
 END SUB
 
 ' Returns the next forced die value, or RND when the script gives r or has no values left.
+' tests/play.py checks the values when it reads a script's "#! dice" line (dice_error).
 FUNCTION script_rnd!
-    DIM cut AS INTEGER
     DIM item$
     IF script_dice_now$ = "" THEN
         script_rnd! = RND
         EXIT FUNCTION
     END IF
-    cut = INSTR(script_dice_now$, ",")
-    IF cut = 0 THEN
-        item$ = script_dice_now$
-        script_dice_now$ = ""
-    ELSE
-        item$ = LEFT$(script_dice_now$, cut - 1)
-        script_dice_now$ = MID$(script_dice_now$, cut + 1)
-    END IF
+    item$ = text_take_item$(script_dice_now$, ",")
     IF item$ = "r" THEN
         script_rnd! = RND
     ELSE
@@ -118,18 +109,15 @@ END FUNCTION
 ' says "press a key" (the map's links, "There are still defenders"), so a
 ' script waits there for a key; a shorter one returns at once.
 FUNCTION script_tick% (seconds!)
-    script_tick% = 0
-    IF scripted = 0 THEN
+    script_tick% = FALSE
+    IF NOT scripted THEN
         EXIT FUNCTION
     END IF
-    script_tick% = -1
+    script_tick% = TRUE
     IF seconds! < 99 THEN
         EXIT FUNCTION
     END IF
-    CALL script_mark_key_wait(1, "L")
-    DO WHILE INKEY$ = ""
-        _LIMIT 60
-    LOOP
+    CALL wait_key("L")
 END FUNCTION
 
 ' Says that the program is about to wait for a key. place names the kind of
@@ -149,11 +137,12 @@ END FUNCTION
 '        F  a report: "press a key" (report_wait_key)
 '        L  wait_seconds of 99 seconds or more
 '   2  a menu; letter$ is the first letter of the menu's title
+'   3  a page of the help (help_show); letter$ is 0 for the list of topics, 1 to 4 for a topic
 '   4  a line of text: the name of the commander for the Hall of Fame
 ' Byte &H4F1 holds the place, &H4F2 the letter, and &H4F0 counts the waits.
 SUB script_mark_key_wait (place, letter$)
     DIM code AS INTEGER
-    IF scripted = 0 THEN
+    IF NOT scripted THEN
         EXIT SUB
     END IF
     code = 0

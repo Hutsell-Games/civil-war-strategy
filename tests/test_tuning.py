@@ -21,8 +21,8 @@ class KnobsTest(unittest.TestCase):
         self.assertEqual({k.name: k.default for k in knobs}, found)
 
     def test_every_knob_is_used_in_the_code(self):
-        source = "\n".join(p.read_text(encoding="latin-1") for folder in ("rules", "ai", "ui", "commands")
-                           for p in (ROOT / folder).glob("*.bm")) + (ROOT / "cws.bas").read_text(encoding="latin-1")
+        source = "\n".join(p.read_text(encoding="latin-1") for folder in ("rules", "ai", "ui", "commands", "draw", "game")
+                           for p in (ROOT / folder).rglob("*.bm")) + (ROOT / "cws.bas").read_text(encoding="latin-1")
         unused = [k.name for k in make_knobs.read_table()
                   if not re.search(r"(?<![A-Za-z0-9_])" + re.escape(k.var) + r"(?![A-Za-z0-9_#!])", source)]
         self.assertEqual([], unused)

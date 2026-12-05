@@ -4,12 +4,13 @@
 ' Reads the events table from a file written like scenarios/EVENTS.DAT, whose head says what
 ' each line means. The sides' names must be read first (load_scenario). Every scenario uses
 ' the same file. A line that cannot be read ends the reading: event_file_error$ then names the
-' file and the line and says why. It is "" when the whole file was read.
+' file and the line and says why. It is "" when the whole file was read. A file that is not
+' there is an error too.
 SUB load_events (file$)
     DIM file_num AS INTEGER
     DIM line_num AS INTEGER
     DIM row AS INTEGER
-    DIM cut AS INTEGER
+    DIM other AS INTEGER
     DIM in_general AS INTEGER
     DIM general_read AS INTEGER
     DIM has_banner AS INTEGER
@@ -27,29 +28,30 @@ SUB load_events (file$)
     chance_count = 0
     chance_plus# = 0
     chance_most# = 0
-    chance_has_most = 0
+    chance_has_most = FALSE
+    IF NOT _FILEEXISTS(file$) THEN
+        event_file_error$ = file$ + ": the file is not there"
+        EXIT SUB
+    END IF
     file_num = FREEFILE
     OPEN file$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND why$ = ""
-        LINE INPUT #file_num, text$
-        line_num = line_num + 1
-        text$ = _TRIM$(text$)
-        cut = INSTR(text$, "=")
+        text$ = text_read_line$(file_num, line_num)
         IF text$ = "" OR LEFT$(text$, 1) = ";" THEN
             ' A blank line or a comment.
         ELSEIF LEFT$(text$, 1) = "[" THEN
-            key$ = LCASE$(_TRIM$(MID$(text$, 2, LEN(text$) - 2)))
-            in_general = 0
+            key$ = LCASE$(text_trim$(MID$(text$, 2, LEN(text$) - 2)))
+            in_general = FALSE
             row = 0
             seen$ = ""
             IF RIGHT$(text$, 1) <> "]" THEN
                 why$ = "a name in brackets needs its ]"
             ELSEIF key$ = "events" THEN
-                IF general_read <> 0 THEN
+                IF general_read THEN
                     why$ = "a second [events]"
                 END IF
-                in_general = 1
-                general_read = 1
+                in_general = TRUE
+                general_read = TRUE
             ELSEIF event_find(key$) > 0 THEN
                 why$ = "a second event named " + key$
             ELSEIF event_count = MAX_EVENTS THEN
@@ -62,25 +64,23 @@ SUB load_events (file$)
                 instead_name$(row) = ""
                 then_name$(row) = ""
             END IF
-        ELSEIF cut = 0 THEN
+        ELSEIF NOT text_key_value(text$, key$, value$) THEN
             why$ = "the line has no ="
         ELSE
-            key$ = LCASE$(RTRIM$(LEFT$(text$, cut - 1)))
-            value$ = LTRIM$(MID$(text$, cut + 1))
             IF LEN(value$) >= 2 AND LEFT$(value$, 1) = CHR$(34) AND RIGHT$(value$, 1) = CHR$(34) THEN
                 value$ = MID$(value$, 2, LEN(value$) - 2)
             END IF
             IF key$ <> "text" AND INSTR(seen$, "|" + key$ + "|") > 0 THEN
                 why$ = "a second " + key$ + " line"
-            ELSEIF in_general <> 0 THEN
+            ELSEIF in_general THEN
                 seen$ = seen$ + "|" + key$ + "|"
                 SELECT CASE key$
                     CASE "banner"
                         event_banner$ = value$
-                        has_banner = 1
+                        has_banner = TRUE
                     CASE "chance"
                         CALL event_read_chance(value$, why$)
-                        has_chance = 1
+                        has_chance = TRUE
                     CASE ELSE
                         why$ = "unknown line in [events]: " + key$
                 END SELECT
@@ -94,7 +94,7 @@ SUB load_events (file$)
     LOOP
     CLOSE #file_num
     IF why$ <> "" THEN
-        event_file_error$ = file$ + ", line" + STR$(line_num) + ": " + why$
+        event_file_error$ = text_line_error$(file$, line_num, why$)
         EXIT SUB
     END IF
     ' The events that "instead" and "then" name may come later in the file, so they are
@@ -106,6 +106,17 @@ SUB load_events (file$)
             EXIT SUB
         END IF
     NEXT row
+    ' The event taken "instead" brings its own "then" event, for this event's side. That one
+    ' is checked here, when every "then" is looked up.
+    FOR row = 1 TO event_count
+        IF event_instead(row) <> 0 THEN
+            other = event_then(event_instead(row))
+            IF other <> 0 AND event_lacks_side(row, other) THEN
+                event_file_error$ = file$ + ", [" + event_name$(row) + "]: has no side for the effect of " + event_name$(other) + ": it needs a favors line"
+                EXIT SUB
+            END IF
+        END IF
+    NEXT row
     why$ = event_general_problem$(has_banner, has_chance)
     IF why$ <> "" THEN
         event_file_error$ = file$ + ": " + why$
@@ -115,37 +126,67 @@ END SUB
 ' The checks of one event once the whole file is read, which also look up the events that its
 ' "instead" and "then" lines name. "" when the event is right; otherwise why it is not. When
 ' several checks fail, the last one is given.
+' An announcement may favor no side. Then nothing of it may need one: not its own effect, not
+' a "cities" condition, and not the effect of an event it names, which takes this event's side.
 FUNCTION event_row_problem$ (row, instead_name$, then_name$)
     DIM why$
-    IF event_before(row) = 0 AND event_favors(row) = SIDE_NONE THEN
+    IF NOT event_before(row) AND event_favors(row) = SIDE_NONE THEN
         why$ = "has no favors line"
     END IF
-    IF event_effect(row) <> EFFECT_NONE AND event_favors(row) = SIDE_NONE AND event_for(row) = SIDE_NONE THEN
+    IF event_effect(row) <> EventEffect.None AND event_favors(row) = SIDE_NONE AND event_for(row) = SIDE_NONE THEN
         why$ = "has an effect but no side: it needs a favors or a for line"
+    END IF
+    IF event_favors(row) = SIDE_NONE THEN
+        IF event_tests_cities(event_if_first(row), event_if_count(row)) OR event_tests_cities(event_instead_first(row), event_instead_count(row)) THEN
+            why$ = "has a cities condition but no side: it needs a favors line"
+        END IF
     END IF
     IF instead_name$ <> "" THEN
         event_instead(row) = event_find(instead_name$)
         IF event_instead(row) = 0 THEN
             why$ = "names an event that is not there: " + instead_name$
+        ELSEIF event_lacks_side(row, event_instead(row)) THEN
+            why$ = "has no side for the effect of " + instead_name$ + ": it needs a favors line"
         END IF
     END IF
     IF then_name$ <> "" THEN
         event_then(row) = event_find(then_name$)
         IF event_then(row) = 0 THEN
             why$ = "names an event that is not there: " + then_name$
+        ELSEIF event_text_count(event_then(row)) = 0 THEN
+            why$ = "then names an event without a text: " + then_name$
+        ELSEIF event_lacks_side(row, event_then(row)) THEN
+            why$ = "has no side for the effect of " + then_name$ + ": it needs a favors line"
         END IF
     END IF
     event_row_problem$ = why$
+END FUNCTION
+
+' Whether a run of conditions, count of them from first, has one on "cities".
+FUNCTION event_tests_cities (first, count)
+    DIM condition AS INTEGER
+    event_tests_cities = FALSE
+    FOR condition = first TO first + count - 1
+        IF condition_subject(condition) = ConditionSubject.Cities THEN
+            event_tests_cities = TRUE
+        END IF
+    NEXT condition
+END FUNCTION
+
+' Whether the event other, named by an "instead" or a "then" line of the event row, would be
+' carried out for no side: row favors none, and other has an effect and no "for" line.
+FUNCTION event_lacks_side (row, other)
+    event_lacks_side = (event_favors(row) = SIDE_NONE AND event_effect(other) <> EventEffect.None AND event_for(other) = SIDE_NONE)
 END FUNCTION
 
 ' The checks of [events] once the whole file is read: "" when it has its banner and chance
 ' lines; otherwise the last one missing.
 FUNCTION event_general_problem$ (has_banner, has_chance)
     DIM why$
-    IF has_banner = 0 THEN
+    IF NOT has_banner THEN
         why$ = "[events] needs a banner line"
     END IF
-    IF has_chance = 0 THEN
+    IF NOT has_chance THEN
         why$ = "[events] needs a chance line"
     END IF
     event_general_problem$ = why$
@@ -153,21 +194,21 @@ END FUNCTION
 
 ' Empties a row of the events table before its lines are read.
 SUB event_clear_row (row)
-    DIM k AS INTEGER
+    DIM text_no AS INTEGER
     event_favors(row) = SIDE_NONE
     event_for(row) = SIDE_NONE
-    event_listed(row) = 1
-    event_done(row) = 0
-    event_before(row) = 0
-    event_effect(row) = EFFECT_NONE
+    event_listed(row) = TRUE
+    event_done(row) = FALSE
+    event_before(row) = FALSE
+    event_effect(row) = EventEffect.None
     event_amount!(row, 0) = 0
     event_amount!(row, 1) = 0
-    event_redraw(row) = REDRAW_NONE
+    event_redraw(row) = EventRedraw.None
     event_text_count(row) = 0
     event_outcome$(row) = ""
-    FOR k = 0 TO MAX_EVENT_TEXTS
-        event_text$(row, k) = ""
-    NEXT k
+    FOR text_no = 0 TO MAX_EVENT_TEXTS
+        event_text$(row, text_no) = ""
+    NEXT text_no
     event_instead(row) = 0
     event_then(row) = 0
     event_if_first(row) = 0
@@ -195,18 +236,18 @@ SUB event_read_line (row, key$, value$, instead_name$, then_name$, why$)
         CASE "when"
             SELECT CASE LCASE$(value$)
                 CASE "before"
-                    event_before(row) = 1
+                    event_before(row) = TRUE
                 CASE "roll"
-                    event_before(row) = 0
+                    event_before(row) = FALSE
                 CASE ELSE
                     why$ = "when needs before or roll"
             END SELECT
         CASE "listed"
             SELECT CASE LCASE$(value$)
                 CASE "yes"
-                    event_listed(row) = 1
+                    event_listed(row) = TRUE
                 CASE "no"
-                    event_listed(row) = 0
+                    event_listed(row) = FALSE
                 CASE ELSE
                     why$ = "listed needs yes or no"
             END SELECT
@@ -230,7 +271,7 @@ SUB event_read_line (row, key$, value$, instead_name$, then_name$, why$)
             IF cut = 0 THEN
                 why$ = "instead needs an event, the word if and a condition"
             ELSE
-                instead_name$ = LCASE$(RTRIM$(LEFT$(value$, cut - 1)))
+                instead_name$ = LCASE$(text_trim$(LEFT$(value$, cut - 1)))
                 event_instead_first(row) = condition_count + 1
                 CALL event_read_conditions(MID$(value$, cut + 4), why$)
                 event_instead_count(row) = condition_count + 1 - event_instead_first(row)
@@ -240,9 +281,9 @@ SUB event_read_line (row, key$, value$, instead_name$, then_name$, why$)
         CASE "redraw"
             SELECT CASE LCASE$(value$)
                 CASE "fleets"
-                    event_redraw(row) = REDRAW_FLEETS
+                    event_redraw(row) = EventRedraw.Fleets
                 CASE "map"
-                    event_redraw(row) = REDRAW_MAP
+                    event_redraw(row) = EventRedraw.Map
                 CASE ELSE
                     why$ = "redraw needs fleets or map"
             END SELECT
@@ -266,63 +307,54 @@ END FUNCTION
 ' Reads conditions parted by commas, as in "roll at most .1, cities at least 30", onto the
 ' end of the condition arrays.
 SUB event_read_conditions (list$, why$)
-    DIM cut AS INTEGER
     DIM first_space AS INTEGER
     DIM last_space AS INTEGER
     DIM rest$
     DIM item$
     rest$ = LCASE$(list$)
     DO WHILE rest$ <> "" AND why$ = ""
-        cut = INSTR(rest$, ",")
-        IF cut = 0 THEN
-            item$ = rest$
-            rest$ = ""
-        ELSE
-            item$ = LEFT$(rest$, cut - 1)
-            rest$ = MID$(rest$, cut + 1)
-        END IF
-        item$ = _TRIM$(item$)
+        item$ = text_trim$(text_take_item$(rest$, ","))
         first_space = INSTR(item$, " ")
         last_space = text_last_space(item$)
         IF condition_count = MAX_EVENT_CONDITIONS THEN
             why$ = "too many conditions"
         ELSEIF item$ = "once" THEN
             condition_count = condition_count + 1
-            condition_subject(condition_count) = SUBJECT_ONCE
-            condition_relation(condition_count) = 0
+            condition_subject(condition_count) = ConditionSubject.Once
+            condition_relation(condition_count) = ConditionRelation.None
             condition_value!(condition_count) = 0
         ELSEIF first_space = last_space THEN
             why$ = "cannot read the condition: " + item$
-        ELSEIF text_is_number(MID$(item$, last_space + 1)) = 0 THEN
+        ELSEIF NOT text_is_number(MID$(item$, last_space + 1)) THEN
             why$ = "cannot read the condition: " + item$
         ELSE
             condition_count = condition_count + 1
             condition_value!(condition_count) = VAL(MID$(item$, last_space + 1))
             SELECT CASE LEFT$(item$, first_space - 1)
                 CASE "roll"
-                    condition_subject(condition_count) = SUBJECT_ROLL
+                    condition_subject(condition_count) = ConditionSubject.Roll
                 CASE "year"
-                    condition_subject(condition_count) = SUBJECT_YEAR
+                    condition_subject(condition_count) = ConditionSubject.Year
                 CASE "month"
-                    condition_subject(condition_count) = SUBJECT_MONTH
+                    condition_subject(condition_count) = ConditionSubject.Month
                 CASE "cities"
-                    condition_subject(condition_count) = SUBJECT_CITIES
+                    condition_subject(condition_count) = ConditionSubject.Cities
                 CASE "realism"
-                    condition_subject(condition_count) = SUBJECT_REALISM
+                    condition_subject(condition_count) = ConditionSubject.Realism
                 CASE ELSE
                     why$ = "cannot read the condition: " + item$
             END SELECT
-            SELECT CASE _TRIM$(MID$(item$, first_space + 1, last_space - first_space - 1))
+            SELECT CASE text_trim$(MID$(item$, first_space + 1, last_space - first_space - 1))
                 CASE "is"
-                    condition_relation(condition_count) = RELATION_IS
+                    condition_relation(condition_count) = ConditionRelation.Is
                 CASE "above"
-                    condition_relation(condition_count) = RELATION_ABOVE
+                    condition_relation(condition_count) = ConditionRelation.Above
                 CASE "below"
-                    condition_relation(condition_count) = RELATION_BELOW
+                    condition_relation(condition_count) = ConditionRelation.Below
                 CASE "at least"
-                    condition_relation(condition_count) = RELATION_AT_LEAST
+                    condition_relation(condition_count) = ConditionRelation.AtLeast
                 CASE "at most"
-                    condition_relation(condition_count) = RELATION_AT_MOST
+                    condition_relation(condition_count) = ConditionRelation.AtMost
                 CASE ELSE
                     why$ = "cannot read the condition: " + item$
             END SELECT
@@ -339,11 +371,11 @@ SUB event_read_effect (row, value$, why$)
     DIM rest$
     DIM word$
     DIM need$
-    rest$ = LCASE$(_TRIM$(value$))
+    rest$ = LCASE$(text_trim$(value$))
     DO
         last_space = text_last_space(rest$)
         word$ = MID$(rest$, last_space + 1)
-        IF last_space = 0 OR text_is_number(word$) = 0 THEN
+        IF last_space = 0 OR NOT text_is_number(word$) THEN
             EXIT DO
         END IF
         IF numbers = 2 THEN
@@ -359,28 +391,28 @@ SUB event_read_effect (row, value$, why$)
     most = 1
     SELECT CASE rest$
         CASE "points"
-            event_effect(row) = EFFECT_POINTS
+            event_effect(row) = EventEffect.Points
             most = 2
         CASE "enemy points times"
-            event_effect(row) = EFFECT_ENEMY_POINTS_TIMES
+            event_effect(row) = EventEffect.EnemyPointsTimes
         CASE "cash"
-            event_effect(row) = EFFECT_CASH
+            event_effect(row) = EventEffect.Cash
         CASE "ships"
-            event_effect(row) = EFFECT_SHIPS
+            event_effect(row) = EventEffect.Ships
         CASE "ships to port"
-            event_effect(row) = EFFECT_SHIPS_TO_PORT
+            event_effect(row) = EventEffect.ShipsToPort
         CASE "reinforce"
-            event_effect(row) = EFFECT_REINFORCE
+            event_effect(row) = EventEffect.Reinforce
         CASE "armies grow"
-            event_effect(row) = EFFECT_ARMIES_GROW
+            event_effect(row) = EventEffect.ArmiesGrow
             least = 2
             most = 2
         CASE "enemy armies times"
-            event_effect(row) = EFFECT_ENEMY_ARMIES_TIMES
+            event_effect(row) = EventEffect.EnemyArmiesTimes
         CASE "experience"
-            event_effect(row) = EFFECT_EXPERIENCE
+            event_effect(row) = EventEffect.Experience
         CASE "city neutral"
-            event_effect(row) = EFFECT_CITY_NEUTRAL
+            event_effect(row) = EventEffect.CityNeutral
             least = 0
             most = 0
         CASE ELSE
@@ -406,7 +438,6 @@ END SUB
 ' Reads the chance line, as in ".005 x (year - 1860) x weight x weight, at most .9": factors
 ' parted by " x ", then "plus" a number and "at most" a number, parted by commas.
 SUB event_read_chance (value$, why$)
-    DIM cut AS INTEGER
     DIM rest$
     DIM factors$
     DIM item$
@@ -414,13 +445,9 @@ SUB event_read_chance (value$, why$)
     DIM name$
     DIM number$
     rest$ = LCASE$(value$) + ","
-    cut = INSTR(rest$, ",")
-    factors$ = LEFT$(rest$, cut - 1) + " x "
-    rest$ = MID$(rest$, cut + 1)
+    factors$ = text_take_item$(rest$, ",") + " x "
     DO WHILE factors$ <> "" AND why$ = ""
-        cut = INSTR(factors$, " x ")
-        item$ = _TRIM$(LEFT$(factors$, cut - 1))
-        factors$ = MID$(factors$, cut + 3)
+        item$ = text_trim$(text_take_item$(factors$, " x "))
         IF chance_count = MAX_CHANCE_FACTORS THEN
             why$ = "too many factors in the chance"
             EXIT SUB
@@ -431,21 +458,21 @@ SUB event_read_chance (value$, why$)
         number$ = "0"
         IF LEFT$(item$, 1) = "(" AND RIGHT$(item$, 1) = ")" AND INSTR(item$, "-") > 0 THEN
             inner$ = MID$(item$, 2, LEN(item$) - 2)
-            name$ = _TRIM$(LEFT$(inner$, INSTR(inner$, "-") - 1))
-            number$ = _TRIM$(MID$(inner$, INSTR(inner$, "-") + 1))
+            name$ = text_trim$(LEFT$(inner$, INSTR(inner$, "-") - 1))
+            number$ = text_trim$(MID$(inner$, INSTR(inner$, "-") + 1))
             IF name$ <> "year" AND name$ <> "difficulty" THEN
                 name$ = "?"
             END IF
         END IF
         IF text_is_number(name$) THEN
-            chance_kind(chance_count) = CHANCE_NUMBER
+            chance_kind(chance_count) = ChanceKind.Number
             chance_value#(chance_count) = VAL(name$)
         ELSEIF name$ = "weight" THEN
-            chance_kind(chance_count) = CHANCE_WEIGHT
+            chance_kind(chance_count) = ChanceKind.Weight
         ELSEIF (name$ = "year" OR name$ = "difficulty") AND text_is_number(number$) <> 0 THEN
-            chance_kind(chance_count) = CHANCE_YEAR
+            chance_kind(chance_count) = ChanceKind.Year
             IF name$ = "difficulty" THEN
-                chance_kind(chance_count) = CHANCE_DIFFICULTY
+                chance_kind(chance_count) = ChanceKind.Difficulty
             END IF
             chance_value#(chance_count) = VAL(number$)
         ELSE
@@ -453,51 +480,14 @@ SUB event_read_chance (value$, why$)
         END IF
     LOOP
     DO WHILE rest$ <> "" AND why$ = ""
-        cut = INSTR(rest$, ",")
-        item$ = _TRIM$(LEFT$(rest$, cut - 1))
-        rest$ = MID$(rest$, cut + 1)
+        item$ = text_trim$(text_take_item$(rest$, ","))
         IF LEFT$(item$, 5) = "plus " AND text_is_number(LTRIM$(MID$(item$, 6))) <> 0 THEN
             chance_plus# = VAL(MID$(item$, 6))
         ELSEIF LEFT$(item$, 8) = "at most " AND text_is_number(LTRIM$(MID$(item$, 9))) <> 0 THEN
             chance_most# = VAL(MID$(item$, 9))
-            chance_has_most = 1
+            chance_has_most = TRUE
         ELSE
             why$ = "cannot read the chance: " + item$
         END IF
     LOOP
 END SUB
-
-' Whether a text is a number as the file writes one: digits, at most one point, and a minus
-' sign only at the start.
-FUNCTION text_is_number (text$)
-    DIM k AS INTEGER
-    DIM digits AS INTEGER
-    DIM points AS INTEGER
-    DIM c$
-    text_is_number = 0
-    FOR k = 1 TO LEN(text$)
-        c$ = MID$(text$, k, 1)
-        IF c$ >= "0" AND c$ <= "9" THEN
-            digits = digits + 1
-        ELSEIF c$ = "." THEN
-            points = points + 1
-        ELSEIF c$ <> "-" OR k > 1 THEN
-            EXIT FUNCTION
-        END IF
-    NEXT k
-    IF digits > 0 AND points <= 1 THEN
-        text_is_number = 1
-    END IF
-END FUNCTION
-
-' The place of the last space in a text. 0 when it has none.
-FUNCTION text_last_space (text$)
-    DIM k AS INTEGER
-    text_last_space = 0
-    FOR k = LEN(text$) TO 1 STEP -1
-        IF MID$(text$, k, 1) = " " THEN
-            text_last_space = k
-            EXIT FUNCTION
-        END IF
-    NEXT k
-END FUNCTION

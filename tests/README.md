@@ -15,30 +15,34 @@ adapted from the Civil War Battleset port (`Hutsell-Games/civil-war-battleset`, 
 
 ## Running them
 
-From the repo's folder, with QB64Rust's repo beside it (`..\QB64Rust`, built in release) and QB64pe beside
-that (`..\QB64pe\qb64pe.exe`):
+From the repo's folder, with QB64Rust's repo beside it (`..\QB64Rust`, built in release). QB64pe cannot
+build the game, since it uses QB64Rust's `ENUM` (`qb64rust.toml`):
 
 ```
 python tests\play.py check                       # every script with the QB64Rust build, against the recorded screens
 python tests\play.py check union-manassas        # one script
-python tests\play.py compare                     # the QB64pe and QB64Rust builds against each other
-python tests\play.py record [script ...]         # both builds, twice each; writes scripts\<name>.screen
+python tests\play.py record [script ...]         # the QB64Rust build, four runs; writes scripts\<name>.screen
 python tests\play.py coverage                    # the lines and the SUBs the scripts and unit tests reach
 python tests\play.py explore <keys file>         # one run, a PNG of every screen; for writing a script
+python tests\play.py seeds rebel 1 12            # the seeds from 1 to 12 that play a script to its end (below)
 python tests\make_scripts.py                     # writes the generated scripts again (below)
 python tests\make_save.py <description> <out>    # writes a saved game from a description (below)
-python -m unittest discover -s tests -p "test_*.py"   # the tests of play.py and make_scripts.py, and the folder rules (test_layers.py)
+python -m unittest discover -s tests -p "test_*.py"   # the tests of play.py and make_scripts.py, the folder rules (test_layers.py), ASCII-only source (test_ascii.py), and comparisons in parentheses (test_style.py)
 ```
 
 `--jobs N` (before the command) sets how many runs go at once (default 4 on Windows, 1 on Linux).
 On Windows, `CWS_SHOW_WINDOWS=1` shows the program's window. Otherwise it runs on a desktop of its own
 that is never shown, and your keys and mouse cannot reach it. Everything a run makes goes into
 `tests\out\`, which git ignores. A build is made again only when a
-source file, the compiler or the screen hook changed. What a command prints also goes to
-`tests\out\last-<command>.txt`. All 41 scripts take about half a minute with four jobs on Windows.
+source file, the compiler or the screen hook changed. Each run prints a line such as
+`[57/172] navy-build [rust 2]` as it ends, and the results follow once all have ended. What a
+command prints also goes to `tests\out\last-<command>.txt`. All 44 scripts take about half a
+minute with four jobs on Windows. Only one of `play.py`, `make_scripts.py` and `autoplay.py run`
+plays games at a time: a second one refuses to start (`tests\out\play.lock`), since games that
+share the machine wait too long and fail with "no prompt in time".
 
 Each run starts in a fresh copy of the game's data files in `tests\out\run\`, so the files in the repo are never
-changed. The copy takes the top-level files that are not sources, documents, DOS programs or saved games, and
+changed. When `play.py` starts, it removes the folders of `tests\out\run\` that no run wrote to for 7 days. The copy takes the top-level files that are not sources, documents, DOS programs or saved games, and
 the folders `graphics` and `scenarios`. Then it takes the files of `tests\data\` over those of the same name:
 the empty `HISCORE.CWS` that came with the game, and the game's settings `CWS.CFG` as shipped. So a Hall of
 Fame, a saved game or settings left in the repo's folder by playing do not change what the scripts see.
@@ -55,8 +59,8 @@ FAIL  rebel [rust]: differs at checkpoint 4, tests/scripts/rebel.keys line 41
     the screen recorded: tests/out/fail/rebel-recorded-4.png
 ```
 
-A checkpoint is usually a digest, a hash of the screen. It hashes the 640 by 480 screen, not the window, so
-resizing the window (`$RESIZE:STRETCH`) or full screen changes no checkpoint. To show the screen, `check` plays the script again with
+A checkpoint is usually a digest, a hash of the screen. It hashes the 1280 by 960 screen, not the window, so
+resizing the window (`$RESIZE:SMOOTH`) or full screen changes no checkpoint. To show the screen, `check` plays the script again with
 full screens and writes a PNG of the one that differs. The recorded screen gets a PNG too when `record` ran on
 this machine: it keeps a copy with full screens in `tests\out\recorded\`.
 
@@ -65,7 +69,7 @@ the script again (`record <name>`) and say so in the commit message.
 
 ### Running on Linux
 
-Use Linux builds of the compilers, with `QB64RUST`, `QB64PE` and `CWS_QB64RUST_REPO` pointing to
+Use a Linux build of the compiler, with `QB64RUST` and `CWS_QB64RUST_REPO` pointing to
 their locations when they differ from the defaults. Keep the shipped data filenames' case.
 For a headless run, use a virtual X display and run one game at a time:
 
@@ -82,6 +86,35 @@ audio relay out of the run. With that relay, queued audio sometimes stopped drai
 `SOUND` waited on the backlog and the keyboard driver timed out waiting for the next menu.
 The null device consumes the samples silently; the game still executes its `PLAY` and
 `SOUND` statements. This is the same setup as QB64Rust's Linux test runner.
+
+### The wasm build, in a browser
+
+`--compiler wasm` plays the scripts in QB64Rust's build for the browser (`qb64rust --target wasm`). It is
+an option of `check`, `explore` and `seeds`, and of `autoplay.py run`:
+
+```
+python tests\play.py check --compiler wasm [script ...]       # the page against the same recorded screens
+python tests\autoplay.py run wasm.json --seeds 1-10 --compiler wasm
+python tests\autoplay.py compare native.json wasm.json        # "games that ended differently: 0"
+```
+
+- The build is a page (`cws.html`, `cws.js`, `cws.wasm`) with the same screen hook linked in. Each run is
+  one headless Chrome, started by QB64Rust's launcher (`tools\wasm\browser.mjs`, with its manual
+  `tools\wasm\README.md`). It opens no window and no port, so it runs on the host.
+- It needs the Emscripten SDK beside QB64Rust's repo (`..\emsdk`), or where `QB64RUST_EMSDK_ROOT` says,
+  and Chrome or Edge.
+- The page starts with the files of the run's folder. What the game writes stays in the page, except the
+  script's `#! files` and autoplay's `autoplay.txt`, which the launcher writes back. The page's file
+  system tells letter case apart, as Linux does.
+- `record` leaves the wasm build out: the recorded screens come from the native build.
+- A page whose program crashes does not end. The run waits for the script's timeout, and so does the
+  second run that `check` makes for the PNG.
+- All 44 scripts take about 11 minutes with four jobs, without the waits below.
+
+On 2026-11-29 all 44 scripts passed in the wasm build.
+
+In that run the launcher of `pass-rebel-1861` wrote its screens and then took more than ten minutes to
+end; the script passed. It ended at once in a run before.
 
 ## How the game takes part
 
@@ -108,6 +141,7 @@ The places a script can name (`play until <place>[:<letter>]`, `rule <place>[:<l
 |---|---|---|
 | 1 | A pause that any key ends. The letter says which (below) | `wait_key` (`ui\screen.bm`), and `TICK` |
 | 2 | A menu. The letter is the first letter of the menu's title | `menu`, `ui\menu.bm` |
+| 3 | A page of the help. The letter is 0 for the list of topics, 1 to 4 for a topic | `help_show`, `ui\help.bm` |
 | 4 | A line of text: the commander's name for the Hall of Fame | `maxx`, `rules\victory.bm` |
 
 The letters of place 1: `R` the Random Events menu's "press a key"; `T` a player's turn begins, in a two-player
@@ -127,7 +161,7 @@ plain keys, or `play until` that menu.
 A menu takes Up, Down, PgUp and PgDn, and the first letter of an entry, which chooses it at once. A "-" entry
 (one that is not available) is chosen by the key `-`. A letter that matches no entry is ignored, and the menu
 announces its wait again. At a main menu, F3 draws the screen again, F4 shows the force report and F7 ends the
-turn without the End Turn menu. F1 showed the help in DOS; the port removed it, and a menu ignores F1.
+turn without the End Turn menu. F1 shows the help, at the same menus as F3 and F4.
 
 ## The scripts
 
@@ -191,6 +225,9 @@ favors: with random events set to favor the Rebels, below .7 for the South and a
 follow the code of `special_events`, branch by branch. A month whose events are skipped (the ironclads'
 month) still takes its group.
 
+`play.py` refuses a `#! dice` line with a die that is not `r` or a number from 0 to 1 (`dice_error`). A
+`,` at the end of a group is allowed. An empty die anywhere else is refused, since the game would read it as 0.
+
 A script ends the program the way a player does: Quit at the title menu or Quit and Yes in the Files
 menu, then `repeat space` for END's "Press any key to continue". A run that ends any other way (a `prompt` that
 times out, no rule for a wait, a crash) fails, and the last line of its state file says why. `play.py` sets
@@ -201,7 +238,7 @@ on a desktop nobody sees.
 
 | Script | What it plays |
 |---|---|
-| `title` | The title menu, then Quit |
+| `title` | The title menu, Esc (the title menu again), then Quit |
 | `union-manassas` | Two turns as the Union: a recruit, two moves, a ship, a railroad move, the reports, Fortify, the Utility menu, a save, and two battles. A state at each new kind of screen |
 | `commands` | Each entry of COMMANDS, each report of Inform, ships that land an army, a railroad move; then to the game's end |
 | `options` | Every entry of the Utility menu, then a game with what they set, with sound and history on |
@@ -215,8 +252,10 @@ on a desktop nobody sees.
 | `endings` | Three games in one run, each to another ending: income, a captured capital, and an army annihilated |
 | `events-south` | From a prepared save of November 1863, the events that favor the South, by forced dice: riots in a city the Union took, England's ships, mercenaries, furloughs for the 1864 election, a loan, and the victory points of January 1864 and 1865 |
 | `events-union` | From a prepared save of May 1864, the events that favor the Union: riots in a city the Rebels took, extra ships up to the fleet's limit, the Emancipation Proclamation, and Lincoln reelected. The Rebel fleet starts at sea, so the computer sails it home |
+| `long-event` | `events-union` with an events file whose shipworks text is 83 characters: the game no longer stops at it, and `cws.his` keeps the whole line |
 | `refusals` | From a prepared save, one month of commands that the game refuses or that need a certain state: no commander left for a new army, a blocked track, an army too large for the train, the Which menu, a train's destination with no track, "Railroad is already carrying", the Supply menu with an army cut off, armies too large to combine, the Cancel menu, and an ironclad from the Type menu |
 | `refusals-rebel` | From a prepared save, as the Rebels with little cash, entries of the Commands menu that the game refuses: no money for a fort or to move the capital, an army too small to detach from, an army that cannot drill further, no army left to drill, Esc from the Supply menu, and Supply as "-" once supplies have spent the cash |
+| `given-up` | From a prepared save, as the Rebels with two armies in Richmond: the Fortify menu lists the city once and is given up with Esc, two forts built in one month, "No cities eligible to fortify", and Esc from the capital's picker after the move is paid for |
 | `navy-fights` | From a prepared save: the Options menu of a sea fight and a retreat, a raid on commerce without and with the lead ship's picture, a fleet that sails home from raiding, and a Union army that beats the army in Richmond, which flees |
 | `join` | From a prepared save: the player combines two armies in Washington (COMMANDS, Join), and a Rebel army's train arrives in the computer's turn |
 | `navy-build` | From a prepared save with no Union fleet: the Ships menu's entries that need a fleet, the Type menu, a new fleet through the Port menu, a sea fight in which the player attacks and wins, and the entries refused to a fleet at sea |
@@ -224,6 +263,7 @@ on a desktop nobody sees.
 | `navy-losses` | From a prepared save, as the Rebels: a shore battery sinks their only ship, no army is left free to move, the Balance menu's faces, the Raze menu, and "NO SHIPYARDS AVAILABLE" |
 | `navy-first-fleet` | From a prepared save, as the Rebels with their ship off Philadelphia: the Union computer has no fleet and no shipyard, and tries to start its first fleet at Philadelphia (`ai_fleet_orders`) |
 | `menu-keys` | At the main menu, PgDn, Down from the last row round to the first, PgDn and PgUp |
+| `help` | F1 at the main menu: the list of topics, each of the four topics, the keys that move through Getting Started, and F5 back. F1 at the Files menu, and Esc back |
 | `bad-files` | A run without `MTN.PNG`, with a `CWS.CFG` that names no player count and no display speed, and with a map that has two one-way roads, which Chk Links reports |
 | `bad-events` | A run with a `scenarios\EVENTS.DAT` that has a line the game cannot read: the game names the file, the line and the reason, and ends before the title |
 | `sound-union` | The game starts with music on as the Union: the title tune, the ironclads' announcement and an event's tune run, unheard |
@@ -251,6 +291,13 @@ catches it.
 How many turns a game lasts, and whether the Hall of Fame asks for a name, depends on the game. So
 `make_scripts.py` first plays each game with a probe, then writes what it found. Run it again only when a
 change is meant to change how the games go, then `record`. It takes about 20 seconds with four jobs.
+
+A hand-written script is played with a seed of its own (`#! seed`), picked so that the game
+goes as the script's comment says. A change that draws a random number more or fewer times
+moves every number after it, so the script may meet a prompt it has no keys for. `seeds`
+names the seeds of a range with which it plays to its end. Look at the screens of one with
+`explore` before it goes in the script, since playing to the end does not show that the game
+went as the comment says. For G65, seeds 1 to 12 were enough for each of the four scripts.
 
 ### Writing a script by hand
 

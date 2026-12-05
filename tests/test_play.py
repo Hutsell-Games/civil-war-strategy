@@ -1,9 +1,15 @@
 """Tests of play.py's parts that need no build:  python -m unittest discover -s tests -p "test_*.py" """
 
+import contextlib
+import io
+import os
 import sys
 import tempfile
+import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import play  # noqa: E402
@@ -148,7 +154,7 @@ class ScriptTest(unittest.TestCase):
             # The copy of the repo's file goes, whatever the case of its name.
             self.assertEqual([p.name for p in Path(d).iterdir()], ["CWS.CFG"])
             self.assertEqual((Path(d) / "CWS.CFG").read_text(),
-                             "2,3,0,3,1,1,7,600,300,1,1,36,134,3992,5041,0,3\n")
+                             "2,3,0,3,1,1,7,600,300,1,1,0,0,0,0,0,3\n")
 
 
 
@@ -290,6 +296,12 @@ class TestDataTest(unittest.TestCase):
             self.load("#! dice 0.5 0.6\n")
         with self.assertRaises(play.SetupError):
             self.load("#! dice high\n")
+        for bad in ["1.5", "0.5.1", ".5,,1", "r5", "rr", "R", ".", "-.1", "0;,"]:
+            with self.subTest(bad=bad), self.assertRaises(play.SetupError):
+                self.load(f"#! dice {bad}\n")
+        for good in ["0,.05,.95;1;;r,.5,", "1.", "0;", ""]:
+            with self.subTest(good=good):
+                self.assertEqual(play.dice_error(good), "")
         with self.assertRaises(play.SetupError):
             self.load("#! data no-such-folder-of-test-data\n")
 
@@ -369,6 +381,118 @@ class MakeSaveTest(unittest.TestCase):
         for bad in ("owner 2 41", "army 1 colour=3", "date eleven 1864", "fleet 1 XX 3", "speed 3"):
             with self.assertRaises(make_save.SaveError):
                 self.game(bad)
+
+
+class ParallelTest(unittest.TestCase):
+    def test_results_keep_the_works_order(self):
+        # record groups the results four to a script, so they must come back in the work's order
+        # however the runs end: here the first piece of work ends last.
+        def work(i):
+            def run():
+                time.sleep(0.05 * (3 - i))
+                return i
+            return run
+
+        self.assertEqual(play.parallel(4, [work(i) for i in range(4)]), [0, 1, 2, 3])
+
+
+class LockTest(unittest.TestCase):
+    def test_a_second_holder_is_refused_until_the_first_lets_go(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(play, "OUT", Path(tmp)):
+            with play.one_at_a_time():
+                with self.assertRaises(play.SetupError):
+                    with play.one_at_a_time():
+                        pass
+            with play.one_at_a_time():
+                pass
+
+    def test_a_refused_command_leaves_the_log_of_the_one_running(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(play, "OUT", Path(tmp)):
+            log = Path(tmp) / "last-check.txt"
+            log.write_text("the running command's log\n")
+            with play.one_at_a_time(), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(play.main(["check", "title"]), 2)
+            self.assertEqual(log.read_text(), "the running command's log\n")
+
+
+class WasmTest(unittest.TestCase):
+    """The wasm build: a page, run by QB64Rust's browser launcher with the SDK's Node."""
+
+    def tools(self, tmp: Path) -> play.Tools:
+        node = tmp / "emsdk" / "node" / "1" / ("node.exe" if os.name == "nt" else "bin/node")
+        node.parent.mkdir(parents=True)
+        node.write_text("")
+        (tmp / "browser.mjs").write_text("")
+        return play.Tools(qb64rust_repo=tmp, exes={}, screen_state=tmp / "s", press_any_key=tmp / "p",
+                          state_to_png=tmp / "t", browser=tmp / "browser.mjs", emsdk=tmp / "emsdk")
+
+    def test_no_sdk_is_a_setup_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tools = replace(self.tools(Path(tmp)), emsdk=Path(tmp) / "none")
+            with self.assertRaises(play.SetupError):
+                play.wasm_node(tools)
+
+    def test_a_run_starts_the_launcher_with_the_games_variables(self):
+        started = []
+
+        class Launcher:
+            pid = 0
+
+            def __init__(self, cmd, **options):
+                started.append((cmd, options["env"]))
+
+            def wait(self, timeout=None):
+                return 124  # the launcher's exit code when --for ran out
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(play, "OUT", Path(tmp) / "out"), \
+                mock.patch.object(play.subprocess, "Popen", Launcher), \
+                mock.patch.dict(os.environ, {"CWS_SHOW_WINDOWS": "1"}):
+            # A CWS_ variable of the caller's shell would go to the page too.
+            for name in [n for n in os.environ if n.startswith("CWS_") and n != "CWS_SHOW_WINDOWS"]:
+                del os.environ[name]
+            tools = self.tools(Path(tmp))
+            build = Path(tmp) / "build"
+            build.mkdir()
+            for suffix in (".js", ".wasm", ".html"):
+                (build / f"cws{suffix}").write_text(suffix)
+            keys = Path(tmp) / "one.keys"
+            keys.write_text("#! seed 7\n#! files cws.his\n#! timeout 50\n")
+            run = play.run_script(tools, build / "cws.js", play.load_script(keys), play.WASM,
+                                  extra_env={"CWS_AUTOPLAY": "1"}, save=("autoplay.txt",))
+            work = run.folder / "game"
+            cmd, env = started[0]
+            self.assertEqual(cmd[:5], [str(play.wasm_node(tools)), str(tools.browser), str(work / "cws.html"),
+                                       "--for", "50"])
+            # The game's own variables go with --env; the one this file reads does not.
+            self.assertEqual(cmd[5:], ["--env", "CWS_AUTOPLAY=1", "--env", "CWS_SEED=7",
+                                       "--save", "cws.his", "--save", "autoplay.txt"])
+            self.assertEqual(env["QB64_SCREEN_KEYS"], str(keys.resolve()))
+            self.assertTrue((work / "cws.wasm").is_file())
+            self.assertTrue((work / "graphics").is_dir())
+            # 124 is a run killed at its timeout.
+            self.assertIsNone(run.rc)
+
+
+class PruneRunsTest(unittest.TestCase):
+    def test_only_old_run_folders_go(self):
+        import os
+        import time
+        from unittest import mock
+
+        now = time.time()
+        old = now - (play.RUN_KEEP_DAYS + 1) * 86400
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(play, "OUT", Path(tmp)):
+            out = Path(tmp)
+            for name in ("run/old-rust", "run/new-rust", "build/game-rust", "recorded"):
+                (out / name).mkdir(parents=True)
+                (out / name / "f.txt").write_text("x")
+            for name in ("run/old-rust", "build/game-rust", "recorded"):
+                os.utime(out / name, (old, old))
+            self.assertEqual(play.prune_runs(now), 1)
+            self.assertFalse((out / "run" / "old-rust").exists())
+            self.assertTrue((out / "run" / "new-rust" / "f.txt").is_file())
+            self.assertTrue((out / "build" / "game-rust" / "f.txt").is_file())
+            self.assertTrue((out / "recorded" / "f.txt").is_file())
 
 
 if __name__ == "__main__":

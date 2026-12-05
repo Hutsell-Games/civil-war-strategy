@@ -1,8 +1,16 @@
 ' The rules of a land battle. They draw nothing. calculate_battle (ui/battle.bm) shows the battle
-' and calls them in this order: battle_strengths, battle_fight, battle_losses, battle_apply_losses.
+' and calls them in this order: battle_armies_ready, battle_strengths, battle_fight, battle_losses,
+' battle_apply_losses.
 
-' Both armies' strengths, step by step, as the right panel shows them. An army of fewer than 100
-' troops fights as one of 100.
+' Makes an army of fewer than 100 troops one of 100, for each of the two armies. The later steps
+' need it: battle_strengths divides by the sizes, and battle_losses leaves each army 100 troops.
+SUB battle_armies_ready (attacker, defender)
+    army_size(defender) = at_least(army_size(defender), 1)
+    army_size(attacker) = at_least(army_size(attacker), 1)
+END SUB
+
+' Both armies' strengths, step by step, as the right panel shows them. Each army has at least 100
+' troops (battle_armies_ready).
 ' attack_steps(): 1 base, 2 leader and experience, 3 small army, 4 outmanned, 5 supply,
 '   6 difficulty, 7 the attack.
 ' defend_steps(): 1 defense, 2 leader and experience, 3 small army, 4 outmanned, 5 supply,
@@ -11,44 +19,35 @@ SUB battle_strengths (attacker, defender, attack_steps(), defend_steps())
     DIM attack_strength AS INTEGER
     DIM defend_strength AS INTEGER
     DIM size_ratio!
-    IF army_size(defender) < 1 THEN
-        army_size(defender) = 1
-    END IF
-    IF army_size(attacker) < 1 THEN
-        army_size(attacker) = 1
-    END IF
-
     attack_strength = attack_per_size# * army_size(attacker)
-    attack_strength = strength_capped(attack_strength)
+    attack_strength = at_most(attack_strength, rule_strength_cap)
     attack_steps(1) = attack_strength
-    IF army_size(attacker) / army_size(defender) > .2 THEN
+    IF army_size(attacker) / army_size(defender) > badly_outnumbered_ratio# THEN
         attack_strength = attack_strength + battle_leader_weight# * army_leader_rating(attacker) + battle_experience_weight# * army_experience(attacker)
-        attack_strength = strength_capped(attack_strength)
+        attack_strength = at_most(attack_strength, rule_strength_cap)
     END IF
     IF army_experience(attacker) > veteran_experience THEN
         attack_strength = attack_strength + 1
-        attack_strength = strength_capped(attack_strength)
+        attack_strength = at_most(attack_strength, rule_strength_cap)
     END IF
     attack_steps(2) = attack_strength
     IF army_size(attacker) < small_army_size THEN
         attack_strength = small_army_strength# * attack_strength
-        attack_strength = strength_capped(attack_strength)
+        attack_strength = at_most(attack_strength, rule_strength_cap)
     END IF
     attack_steps(3) = attack_strength
-    IF army_size(attacker) / army_size(defender) <= .5 THEN
+    IF army_size(attacker) / army_size(defender) <= outnumbered_ratio# THEN
         attack_strength = attack_strength - attack_outnumbered_penalty
-        IF attack_strength < 1 THEN
-            attack_strength = 1
-        END IF
+        attack_strength = at_least(attack_strength, 1)
     END IF
-    IF army_size(attacker) / army_size(defender) > 3 THEN
+    IF army_size(attacker) / army_size(defender) > attack_outnumbering_ratio# THEN
         attack_strength = attack_strength + attack_outnumbering_bonus
-        attack_strength = strength_capped(attack_strength)
+        attack_strength = at_most(attack_strength, rule_strength_cap)
     END IF
-    IF army_size(attacker) / army_size(defender) > 10 THEN
+    IF army_size(attacker) / army_size(defender) > overwhelming_ratio# THEN
         attack_strength = rule_strength_cap
     END IF
-    IF army_size(attacker) / army_size(defender) <= .2 THEN
+    IF army_size(attacker) / army_size(defender) <= badly_outnumbered_ratio# THEN
         attack_strength = 1
     END IF
     attack_steps(4) = attack_strength
@@ -56,30 +55,26 @@ SUB battle_strengths (attacker, defender, attack_steps(), defend_steps())
         attack_strength = no_supply_strength# * attack_strength
     END IF
     attack_steps(5) = attack_strength
-    IF attack_strength < 1 THEN
-        attack_strength = 1
-    END IF
+    attack_strength = at_least(attack_strength, 1)
     '                       Adjust attack advantage
     attack_strength = attack_strength + balance_strength * balance_help(army_side(attacker))
     attack_steps(6) = attack_strength
-    attack_strength = strength_capped(attack_strength)
+    attack_strength = at_most(attack_strength, rule_strength_cap)
     attack_steps(7) = attack_strength
 
     defend_strength = defense_per_size# * army_size(defender) + defense_base
     IF opt_realism = REALISM_ON THEN
         defend_strength = defense_per_size_realism# * army_size(defender) + defense_base_realism
-        IF defend_strength > defense_most_realism THEN
-            defend_strength = defense_most_realism
-        END IF
+        defend_strength = at_most(defend_strength, defense_most_realism)
     END IF
     defend_steps(1) = defend_strength
-    IF army_size(defender) / army_size(attacker) > .2 THEN
+    IF army_size(defender) / army_size(attacker) > badly_outnumbered_ratio# THEN
         defend_strength = defend_strength + battle_leader_weight# * army_leader_rating(defender) + battle_experience_weight# * army_experience(defender)
-        defend_strength = strength_capped(defend_strength)
+        defend_strength = at_most(defend_strength, rule_strength_cap)
     END IF
     IF army_experience(defender) > veteran_experience THEN
         defend_strength = defend_strength + 1
-        defend_strength = strength_capped(defend_strength)
+        defend_strength = at_most(defend_strength, rule_strength_cap)
     END IF
     defend_steps(2) = defend_strength
     IF army_size(defender) < small_army_size THEN
@@ -89,28 +84,24 @@ SUB battle_strengths (attacker, defender, attack_steps(), defend_steps())
 
     size_ratio! = army_size(defender) / army_size(attacker)
     SELECT CASE size_ratio!
-        CASE IS > 10
+        CASE IS > overwhelming_ratio#
             defend_strength = rule_strength_cap
-        CASE IS > 1.5
+        CASE IS > defend_outnumbering_ratio#
             defend_strength = defend_strength + defend_outnumbering_bonus
-        CASE IS < .2
+        CASE IS < badly_outnumbered_ratio#
             defend_strength = defend_badly_outnumbered# * defend_strength
-        CASE IS < .5
+        CASE IS < outnumbered_ratio#
             defend_strength = defend_outnumbered# * defend_strength
     END SELECT
-    IF defend_strength < 1 THEN
-        defend_strength = 1
-    END IF
-    defend_strength = strength_capped(defend_strength)
+    defend_strength = at_least(defend_strength, 1)
+    defend_strength = at_most(defend_strength, rule_strength_cap)
 
     defend_steps(4) = defend_strength
     IF army_supply(defender) < 1 THEN
         defend_strength = no_supply_strength# * defend_strength
     END IF
     defend_steps(5) = defend_strength
-    IF defend_strength < 1 THEN
-        defend_strength = 1
-    END IF
+    defend_strength = at_least(defend_strength, 1)
     '                       Adjust defend advantage
     defend_strength = defend_strength + balance_strength * balance_help(army_side(defender))
     defend_steps(6) = defend_strength
@@ -118,18 +109,10 @@ SUB battle_strengths (attacker, defender, attack_steps(), defend_steps())
     IF army_order(defender) = ORDER_NONE THEN
         defend_strength = defend_strength * (1 + city_fort(army_city(defender)))
     END IF
-    defend_strength = strength_capped(defend_strength)
+    defend_strength = at_most(defend_strength, rule_strength_cap)
     defend_steps(7) = defend_strength
     defend_steps(8) = defend_strength
 END SUB
-
-' strength, or the scenario's cap on a battle strength when strength is above it.
-FUNCTION strength_capped (strength)
-    strength_capped = strength
-    IF strength > rule_strength_cap THEN
-        strength_capped = rule_strength_cap
-    END IF
-END FUNCTION
 
 ' The fight: each army rolls against its strength until one hits and the other does not. It also
 ' takes a day of supply from each of the two armies. rounds is how many rolls it took.
@@ -152,29 +135,23 @@ SUB battle_fight (attack_strength, defend_strength, attacker, defender, winner, 
     END IF
     rounds = 0
     DO
-        attacker_hit = 0
-        defender_hit = 0
         attack_roll = scale * RND
         defend_roll = scale * RND
         rounds = rounds + 1
-        IF attack_roll <= attack_strength THEN
-            attacker_hit = 1
-        END IF
-        IF defend_roll <= defend_strength THEN
-            defender_hit = 1
-        END IF
+        attacker_hit = (attack_roll <= attack_strength)
+        defender_hit = (defend_roll <= defend_strength)
     LOOP WHILE attacker_hit = defender_hit
     winner = defender
     loser = attacker
-    IF attacker_hit = 1 THEN
+    IF attacker_hit THEN
         winner = attacker
         loser = defender
     END IF
 END SUB
 
-' A loss rate for army's side, made smaller when army is large: by a tenth over 300 (30,000
-' troops), by a fifth over 800. The product is written as battle_losses wrote it, so it rounds
-' the same.
+' A loss rate for army's side, multiplied by large_army_loss when army is above large_army_size,
+' and by huge_army_loss above huge_army_size. The product is written as battle_losses wrote it,
+' so it rounds the same.
 FUNCTION battle_size_rate! (loss_rate!, army)
     battle_size_rate! = loss_rate!
     SELECT CASE army_size(army)
@@ -199,37 +176,40 @@ FUNCTION battle_rate_bounded! (loss_rate!)
     END IF
 END FUNCTION
 
-' The losses of both armies, in hundreds of troops. battle_apply_losses takes them later.
-SUB battle_losses (attacker, defender, winner, attacker_losses, defender_losses)
-    DIM loss_rate!
+' The losses army takes in a battle with enemy, before they are shared out: a normal draw around
+' the share loss_rate! of the enemy's troops. The rate is made smaller when army is large and
+' kept between 0 and 1. The rate is a SINGLE, as battle_losses kept it.
+FUNCTION battle_draw_losses (loss_rate!, army, enemy)
+    DIM rate!
     DIM mean AS INTEGER
     DIM variance AS INTEGER
+    rate! = battle_rate_bounded!(battle_size_rate!(loss_rate!, army))
+    mean = army_size(enemy) * rate!
+    variance = mean * (1 - rate!)
+    battle_draw_losses = normal_random_number(mean, variance)
+END FUNCTION
+
+' The losses of both armies, in hundreds of troops. battle_apply_losses takes them later.
+' The defender's losses are drawn first.
+SUB battle_losses (attacker, defender, winner, attacker_losses, defender_losses)
+    DIM loss_rate!
     loss_rate! = .01 * rule_defend_loss - fort_defender_loss# * city_fort(army_city(defender))
     IF winner = attacker THEN
         loss_rate! = attacker_wins_loss# * loss_rate!
     END IF
-    loss_rate! = battle_rate_bounded!(battle_size_rate!(loss_rate!, defender))
-    mean = army_size(attacker) * loss_rate!
-    variance = mean * (1 - loss_rate!)
-    defender_losses = normal_random_number(mean, variance)
+    defender_losses = battle_draw_losses(loss_rate!, defender, attacker)
 
     loss_rate! = .01 * rule_attack_loss + fort_attacker_loss# * city_fort(army_city(defender))
     IF winner = defender THEN
         loss_rate! = defender_wins_loss# * loss_rate!
     END IF
-    loss_rate! = battle_rate_bounded!(battle_size_rate!(loss_rate!, attacker))
-    mean = army_size(defender) * loss_rate!
-    variance = mean * (1 - loss_rate!)
-    attacker_losses = normal_random_number(mean, variance)
+    attacker_losses = battle_draw_losses(loss_rate!, attacker, defender)
 
     attacker_losses = loss_own_share# * attacker_losses + loss_other_share# * defender_losses
-    IF attacker_losses < 1 THEN
-        attacker_losses = 1
-    END IF
+    attacker_losses = at_least(attacker_losses, 1)
     defender_losses = loss_own_share# * defender_losses + loss_other_share# * attacker_losses
-    IF defender_losses < 1 THEN
-        defender_losses = 1
-    END IF
+    defender_losses = at_least(defender_losses, 1)
+    ' Not at_most: with the knobs near their highest, the product passes an INTEGER's 32,767.
     IF attacker_losses > attacker_loss_most_times * defender_losses THEN
         attacker_losses = attacker_loss_most_times * defender_losses
     END IF
@@ -246,21 +226,23 @@ SUB battle_losses (attacker, defender, winner, attacker_losses, defender_losses)
 END SUB
 
 ' Takes the losses from both armies and records the battle: each side's casualties, and a battle won
-' and a victory point for the winner's side.
+' and a victory point for the winner's side. The casualties and the battle count in the game's
+' totals and in those of all games.
 SUB battle_apply_losses (attacker, defender, winner, attacker_losses, defender_losses)
     DIM side AS INTEGER
     army_size(attacker) = army_size(attacker) - attacker_losses
     army_size(defender) = army_size(defender) - defender_losses
-    IF army_size(defender) < 1 THEN
-        army_size(defender) = 1
-    END IF
+    army_size(defender) = at_least(army_size(defender), 1)
 
     side = army_side(attacker)
     side_casualties&(side) = side_casualties&(side) + attacker_losses
     side_casualties&(other_side(side)) = side_casualties&(other_side(side)) + defender_losses
+    all_casualties&(side) = all_casualties&(side) + attacker_losses
+    all_casualties&(other_side(side)) = all_casualties&(other_side(side)) + defender_losses
 
     side = army_side(winner)
     side_battles_won(side) = side_battles_won(side) + 1
+    all_battles_won&(side) = all_battles_won&(side) + 1
     side_victory_points(side) = side_victory_points(side) + 1
 END SUB
 

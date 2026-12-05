@@ -12,10 +12,9 @@ SUB menu_railroad (side, army, city)
     DIM to_city AS INTEGER
     army = 0
     city = 0
-    CALL menu_army_select(chosen_army, chosen_city)
+    CALL menu_army_select(chosen_army, chosen_city, PickPurpose.Any)
     IF chosen_city < 1 OR chosen_army < 1 THEN
-        COLOR COLOR_LIGHT_CYAN
-        CALL clear_bottom_line
+        CALL start_bottom_message
         PRINT "Railroad move not allowed";
         EXIT SUB
     END IF
@@ -28,7 +27,7 @@ SUB menu_railroad (side, army, city)
 
     route_city = army_city(chosen_army)
     routes = railroad_route_count(side, route_city)
-    IF routes <= 1 THEN
+    IF routes < rail_departure_routes THEN
         CALL clear_bottom_line
         PRINT "Track from "; city_name$(route_city); " is blocked";
         EXIT SUB
@@ -38,9 +37,6 @@ SUB menu_railroad (side, army, city)
         PRINT "Select destination for "; army_name$(chosen_army); " from "; city_name$(route_city);
         menu_text$(0) = "To"
         to_city = route_city
-        IF route_city = 0 THEN
-            EXIT SUB
-        END IF
         CALL menu_city_select(to_city)
         IF to_city = route_city OR to_city = 0 THEN
             EXIT SUB
@@ -49,13 +45,11 @@ SUB menu_railroad (side, army, city)
         ' The army's city stays the start. The original made a refused city the start, and
         ' then took the army's own city as a destination (G47).
         routes = railroad_route_count(side, to_city)
-        IF routes > 1 THEN
+        IF routes >= rail_destination_routes THEN
             army = chosen_army
             city = to_city
             EXIT SUB
         END IF
-        CALL clear_bottom_line
-        PRINT army_name$(chosen_army); "'s train cannot go to "; city_name$(to_city); " - select another city";
-        CALL wait_seconds(PAUSE_LONG)
+        CALL say_in_current_color(army_name$(chosen_army) + "'s train cannot go to " + city_name$(to_city) + " - select another city", PAUSE_LONG)
     LOOP
 END SUB

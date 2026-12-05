@@ -1,0 +1,123 @@
+' The leaders: appointing a free leader to an army, freeing one back to the list, Relieve's
+' new leader, the next commander of a side and the names made up when the list runs out. They
+' draw nothing. The screens of Relieve and of a new army are in ui/army.bm and commands/army.bm.
+
+' The army takes the free leader of slot leader: his name and rating, and he leaves the free
+' leaders. A new army takes the leader of its own slot.
+SUB army_appoint (army, leader)
+    army_leader_rating(army) = leader_rating(leader)
+    army_name$(army) = leader_name$(leader)
+    leader_name$(leader) = ""
+END SUB
+
+' The army's leader goes back among the free leaders (leader_return). Relieve calls it first;
+' a combine calls it for each army that joins, except the one whose leader takes command.
+SUB army_free_leader (army)
+    DIM slot AS INTEGER
+    CALL leader_return(army_name$(army), army_leader_rating(army), army_side(army), army, slot)
+END SUB
+
+' A leader goes back among the side's free leaders with rating, at least 1, the lowest a leader
+' has. He takes the slot preferred when it holds no free leader, or else the side's first slot
+' that holds none. slot is the slot he took, or 0 when every slot of the side holds a free
+' leader; he is then not kept. A leader who came to his army by Relieve keeps the point he
+' lost then. The original put him in the army's slot with that slot's own rating, over any
+' leader freed there before (G36).
+SUB leader_return (name$, rating, side, preferred, slot)
+    DIM leader AS INTEGER
+    slot = 0
+    IF leader_name$(preferred) = "" THEN
+        slot = preferred
+    ELSE
+        FOR leader = side_first_army(side) TO side_last_army(side)
+            IF leader_name$(leader) = "" THEN
+                slot = leader
+                EXIT FOR
+            END IF
+        NEXT leader
+    END IF
+    IF slot = 0 THEN
+        EXIT SUB
+    END IF
+    leader_name$(slot) = name$
+    leader_rating(slot) = rating
+    leader_rating(slot) = at_least(leader_rating(slot), 1)
+END SUB
+
+' Relieve, second half: the army takes the free leader of a slot, with a point less than his
+' rating. It loses a level of experience and is busy for the month.
+SUB army_take_leader (army, leader)
+    army_order(army) = ORDER_BUSY
+    CALL army_appoint(army, leader)
+    IF army_leader_rating(army) > 0 THEN
+        army_leader_rating(army) = army_leader_rating(army) - 1
+    END IF
+    IF army_experience(army) > 0 THEN
+        army_experience(army) = army_experience(army) - 1
+    END IF
+END SUB
+
+' The next commander of a side, in army_slot: the first army without a city that has a name on the
+' list, or a name made up for the first army without a city. army_slot is 0 when every army has a
+' city. army_get_commander (commands/army.bm) says so. The army on the side's train has no city
+' but is not free (army_in_field). The original could give its slot to a new army; the train
+' then unloaded it in city -1, its order ORDER_BUSY (G48).
+SUB army_pick_commander (side, army_slot)
+    DIM last_army AS INTEGER
+    DIM generated_name$
+    DIM first_army AS INTEGER
+    DIM army AS INTEGER
+    army_slot = 0
+    first_army = side_first_army(side)
+    last_army = side_last_army(side)
+    FOR army = first_army TO last_army
+        IF NOT army_in_field(army) AND leader_name$(army) <> "" THEN
+            army_slot = army
+            EXIT SUB
+        END IF
+    NEXT army
+
+    '                 generic leaders if set list is exhausted
+    FOR army = first_army TO last_army
+        IF NOT army_in_field(army) THEN
+            CALL army_generate_name(army, generated_name$)
+            army_slot = army
+            leader_name$(army) = generated_name$
+            leader_rating(army) = 1 + made_up_leader_spread * RND
+            EXIT SUB
+        END IF
+    NEXT army
+END SUB
+
+' Builds a fallback name from the side and the army's number in its side as a Roman numeral.
+' army is left as it was.
+SUB army_generate_name (army, name$)
+    DIM ones AS INTEGER
+    DIM number AS INTEGER
+    number = army
+    name$ = "Union "
+    IF army_side(army) = SIDE_REBEL THEN
+        name$ = "Rebel "
+        number = number - ARMIES_PER_SIDE
+    END IF
+    IF number > 10 THEN
+        name$ = name$ + "X"
+        number = number - 10
+    END IF
+    SELECT CASE number
+        CASE IS < 4
+            ones = number
+        CASE 4
+            name$ = name$ + "IV"
+        CASE 5 TO 8
+            name$ = name$ + "V"
+            ones = number - 5
+        CASE 9
+            name$ = name$ + "IX"
+        CASE 10
+            name$ = name$ + "X"
+    END SELECT
+    IF ones > 0 THEN
+        name$ = name$ + STRING$(ones, "I")
+    END IF
+END SUB

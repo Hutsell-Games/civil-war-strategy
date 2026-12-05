@@ -8,7 +8,7 @@ SUB set_union_advantage
     IF opt_players = PLAYERS_TWO THEN
         union_income_bonus = union_bonus_two_players * opt_difficulty
     END IF
-    IF opt_realism >= REALISM_ON THEN
+    IF opt_realism = REALISM_ON THEN
         union_income_bonus = union_income_bonus * union_bonus_realism_share#
     END IF
 END SUB
@@ -27,104 +27,116 @@ FUNCTION balance_help (side)
     END IF
 END FUNCTION
 
+' The Balance setting as the player's side sees it: for the Union, 1 and 5 trade places, so a
+' higher number always favors the side the player is not on.
+FUNCTION balance_seen_by_player
+    balance_seen_by_player = opt_difficulty
+    IF current_side = SIDE_UNION THEN
+        balance_seen_by_player = DIFFICULTY_LOWEST + DIFFICULTY_HIGHEST - opt_difficulty
+    END IF
+END FUNCTION
+
 ' Vary Start: the game starts again from its scenario, with cash, armies, fleets, the Rebel
 ' capital and the leaders' ratings changed at random. Each side may lose some of its first six
-' armies. The Utility menu offers it while vary_start_open is 1, until the first End Turn of a
+' armies. The Utility menu offers it while vary_start_open is TRUE, until the first End Turn of a
 ' new game. The settings and the victory rules stay as the player set them; the Balance
 ' setting's cash and the Realism setting's wooden ships of 1861 are given as in a new game
 ' (game_apply_settings). The original was offered at any time and only read the scenario again:
 ' the date, the victory rules, the settings and every leader went back to the files', while
 ' the cities and the armies raised since stayed (G40, G43).
 SUB vary_start_conditions
-    DIM k AS INTEGER
-    DIM i AS INTEGER
-    DIM j AS INTEGER
+    DIM rule AS INTEGER
+    DIM army AS INTEGER
+    DIM leader AS INTEGER
+    DIM side AS INTEGER
+    DIM ship_no AS INTEGER
     DIM ship$
+    DIM wooden_chance!
     DIM rules(6) AS INTEGER
     DIM event_balance AS INTEGER
-    FOR k = 1 TO 6
-        rules(k) = victory_rule(k)
-    NEXT k
+    FOR rule = 1 TO 6
+        rules(rule) = victory_rule(rule)
+    NEXT rule
     event_balance = opt_event_balance
     CALL game_reset
     CALL load_scenario
     side_cash(SIDE_UNION) = side_cash(SIDE_UNION) - vary_cash_shift + vary_cash_spread * RND
     side_cash(SIDE_REBEL) = side_cash(SIDE_REBEL) + vary_cash_shift + vary_cash_spread * RND
-    opt_ai_aggression = 5 * RND
-    FOR k = 1 TO 6
-        IF RND > .6 THEN
-            CALL army_clear(k)
-        END IF
-    NEXT k
-    FOR k = 21 TO 26
-        IF RND > .6 THEN
-            CALL army_clear(k)
-        END IF
-    NEXT k
+    opt_ai_aggression = AGGRESSION_HIGHEST * RND
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        FOR army = side_first_army(side) TO side_first_army(side) + 5
+            IF RND > .6 THEN
+                CALL army_clear(army)
+            END IF
+        NEXT army
+    NEXT side
     ' A fleet of no ships is no fleet. The original left the Rebels' in its port (G41).
     fleet_size(SIDE_UNION) = 10 * RND
-    IF fleet_size(SIDE_UNION) = 0 THEN
-        fleet_city(SIDE_UNION) = 0
-    END IF
+    CALL navy_drop_empty_fleet(SIDE_UNION)
     fleet_size(SIDE_REBEL) = 10 * RND
-    IF fleet_size(SIDE_REBEL) > 0 THEN
-        fleet_city(SIDE_REBEL) = VARY_REBEL_FLEET_CITY
-    ELSE
-        fleet_city(SIDE_REBEL) = 0
-    END IF
+    fleet_city(SIDE_REBEL) = VARY_REBEL_FLEET_CITY
+    CALL navy_drop_empty_fleet(SIDE_REBEL)
     ' A ship is an ironclad with a chance of .55 for the Union and .1 for the Rebels. The
     ' original multiplied .45 by the player's side, so both fleets had the same chance (G42).
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        fleet_ships$(i) = ""
-        FOR j = 1 TO fleet_size(i)
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        fleet_ships$(side) = ""
+        wooden_chance! = .45
+        IF side = SIDE_REBEL THEN
+            wooden_chance! = .9
+        END IF
+        FOR ship_no = 1 TO fleet_size(side)
             ship$ = SHIP_WOODEN$
-            IF RND > .45 * i THEN
+            IF RND > wooden_chance! THEN
                 ship$ = SHIP_IRONCLAD$
             END IF
-            fleet_ships$(i) = fleet_ships$(i) + ship$
-        NEXT j
-    NEXT i
+            fleet_ships$(side) = fleet_ships$(side) + ship$
+        NEXT ship_no
+    NEXT side
     IF RND > .7 THEN
         side_capital(SIDE_REBEL) = VARY_REBEL_CAPITAL
     END IF
 
-    FOR k = 1 TO MAX_LEADERS
+    FOR leader = 1 TO MAX_LEADERS
         IF RND > .8 THEN
-            leader_rating(k) = leader_rating(k) - 3 + 6 * RND
-            IF leader_rating(k) > MAX_LEADER_RATING THEN
-                leader_rating(k) = MAX_LEADER_RATING
-            END IF
+            leader_rating(leader) = leader_rating(leader) - 3 + 6 * RND
+            leader_rating(leader) = at_most(leader_rating(leader), MAX_LEADER_RATING)
         END IF
-        IF leader_rating(k) < 1 THEN
-            leader_rating(k) = 1
-        END IF
-    NEXT k
+        leader_rating(leader) = at_least(leader_rating(leader), 1)
+    NEXT leader
     CALL game_apply_settings
     opt_event_balance = event_balance
     CALL set_union_advantage
     ' The cities as at the start, and the army that holds each.
     CALL load_cities
-    FOR k = 1 TO 6
-        victory_rule(k) = rules(k)
-    NEXT k
+    FOR rule = 1 TO 6
+        victory_rule(rule) = rules(rule)
+    NEXT rule
 END SUB
 
 ' The settings of the Utility menu. Its menus are in ui/options.bm.
 
 ' Side: the player takes the other side, and the special events favor the side left to
-' the computer.
+' the computer. The month's Troops list was drawn for the side before, so it goes, and the new
+' side's is drawn when Troops is opened. The original kept it, so the new side could recruit
+' in the other side's cities (G64).
 SUB option_swap_side
     current_side = other_side(current_side)
+    turn_recruit_count = 0
     CALL option_events_favor_computer
 END SUB
 
 ' The special events favor the side left to the computer: 7 for the Rebels, 3 for the Union.
+' Events that are off stay off. The original turned them on again at each change of side and
+' each new game (G59).
 SUB option_events_favor_computer
+    IF opt_event_balance = EVENTS_OFF THEN
+        EXIT SUB
+    END IF
     SELECT CASE current_side
         CASE SIDE_UNION
-            opt_event_balance = 7
+            opt_event_balance = EVENTS_FAVOR_REBELS
         CASE SIDE_REBEL
-            opt_event_balance = 3
+            opt_event_balance = EVENTS_FAVOR_UNION
     END SELECT
 END SUB
 
@@ -137,10 +149,7 @@ END SUB
 
 ' Graphics: the next level of the map's detail, and after the last the first again.
 SUB option_next_graphics
-    opt_graphics = opt_graphics + 1
-    IF opt_graphics > GRAPHICS_FULL THEN
-        opt_graphics = GRAPHICS_OFF
-    END IF
+    opt_graphics = cycle_next(opt_graphics, GRAPHICS_OFF, GRAPHICS_FULL)
 END SUB
 
 SUB option_set_sound (level)
@@ -148,15 +157,51 @@ SUB option_set_sound (level)
 END SUB
 
 ' Display: choice is the menu's row, 1 (Fast) to 4 (Very Slow). Very Slow is 8 seconds.
+' Any other choice changes nothing.
 SUB option_set_display_speed (choice)
-    opt_pause! = choice
-    IF opt_pause! = 4 THEN
-        opt_pause! = 8
+    IF choice >= 1 AND choice <= DISPLAY_SPEED_ROWS THEN
+        opt_pause! = display_speed_of_row!(choice)
     END IF
 END SUB
 
+' The seconds of the Display menu's row, 1 to DISPLAY_SPEED_ROWS. The one list of the speeds:
+' the menu, its start row and config_read all go by it.
+FUNCTION display_speed_of_row! (row)
+    SELECT CASE row
+        CASE 1
+            display_speed_of_row! = SPEED_FAST
+        CASE 2
+            display_speed_of_row! = SPEED_NORMAL
+        CASE 3
+            display_speed_of_row! = SPEED_SLOW
+        CASE 4
+            display_speed_of_row! = SPEED_VERY_SLOW
+    END SELECT
+END FUNCTION
+
+' The Display menu's row of speed!, or 0 when no row gives it.
+FUNCTION display_row_of_speed (speed!)
+    DIM row AS INTEGER
+    display_row_of_speed = 0
+    FOR row = 1 TO DISPLAY_SPEED_ROWS
+        IF display_speed_of_row!(row) = speed! THEN
+            display_row_of_speed = row
+        END IF
+    NEXT row
+END FUNCTION
+
+' The Display menu's row of the speed in force, or 0 when no row gives it. A menu told to start
+' on row 0 starts on its first row (menu_start_row).
+FUNCTION option_display_row
+    option_display_row = display_row_of_speed(opt_pause!)
+END FUNCTION
+
 SUB option_toggle_alt_colors
-    opt_alt_colors = 1 - opt_alt_colors
+    IF opt_alt_colors = ALT_COLORS_ON THEN
+        opt_alt_colors = ALT_COLORS_OFF
+    ELSE
+        opt_alt_colors = ALT_COLORS_ON
+    END IF
 END SUB
 
 ' Balance: level is 1 (Rebel ++) to 5 (Union ++).
@@ -168,45 +213,73 @@ END SUB
 ' Rndom Evt: choice is the menu's row: off, favor the Union, neutral, favor the Rebels.
 ' Any other choice changes nothing.
 SUB option_set_event_balance (choice)
-    SELECT CASE choice
-        CASE 1
-            opt_event_balance = 0
-        CASE 2
-            opt_event_balance = 3
-        CASE 3
-            opt_event_balance = 5
-        CASE 4
-            opt_event_balance = 7
-        CASE ELSE
-    END SELECT
+    IF choice >= 1 AND choice <= EVENT_BALANCE_ROWS THEN
+        opt_event_balance = event_balance_of_row(choice)
+    END IF
 END SUB
 
+' The event balance of the Rndom Evt menu's row, 1 to EVENT_BALANCE_ROWS. The one list of the
+' balances: the menu, its start row and config_read all go by it.
+FUNCTION event_balance_of_row (row)
+    SELECT CASE row
+        CASE 1
+            event_balance_of_row = EVENTS_OFF
+        CASE 2
+            event_balance_of_row = EVENTS_FAVOR_UNION
+        CASE 3
+            event_balance_of_row = EVENTS_NEUTRAL
+        CASE 4
+            event_balance_of_row = EVENTS_FAVOR_REBELS
+    END SELECT
+END FUNCTION
+
+' The Rndom Evt menu's row of balance, or 0 when no row gives it.
+FUNCTION event_row_of_balance (balance)
+    DIM row AS INTEGER
+    event_row_of_balance = 0
+    FOR row = 1 TO EVENT_BALANCE_ROWS
+        IF event_balance_of_row(row) = balance THEN
+            event_row_of_balance = row
+        END IF
+    NEXT row
+END FUNCTION
+
+' The Rndom Evt menu's row of the setting in force, or 0 when no row gives it. A menu told to
+' start on row 0 starts on its first row (menu_start_row).
+FUNCTION option_event_balance_row
+    option_event_balance_row = event_row_of_balance(opt_event_balance)
+END FUNCTION
+
 SUB option_toggle_winter_campaigns
-    opt_winter_campaigns = 1 - opt_winter_campaigns
+    IF opt_winter_campaigns = WINTER_CAMPAIGNS_ON THEN
+        opt_winter_campaigns = WINTER_CAMPAIGNS_OFF
+    ELSE
+        opt_winter_campaigns = WINTER_CAMPAIGNS_ON
+    END IF
 END SUB
 
 ' Realism: off or on. Either way the Union's extra income is worked out again. The original
 ' worked it out only when Realism went on, so turning it off kept the 70% of Realism.
 SUB option_toggle_realism
-    opt_realism = 1 - opt_realism
-    IF opt_realism <> REALISM_OFF THEN
-        IF current_side = SIDE_REBEL AND opt_event_balance = 1 AND opt_event_balance < 5 THEN
-            opt_event_balance = opt_event_balance + 2
-        END IF
+    IF opt_realism = REALISM_ON THEN
+        opt_realism = REALISM_OFF
+    ELSE
+        opt_realism = REALISM_ON
     END IF
     CALL set_union_advantage
 END SUB
 
 SUB option_toggle_history
-    opt_history = 1 - opt_history
+    IF opt_history = HISTORY_ON THEN
+        opt_history = HISTORY_OFF
+    ELSE
+        opt_history = HISTORY_ON
+    END IF
 END SUB
 
 ' Aggress: the next level of the computer's boldness, 0 to 5, and after 5 again 0.
 SUB option_next_aggression
-    opt_ai_aggression = opt_ai_aggression + 1
-    IF opt_ai_aggression > 5 THEN
-        opt_ai_aggression = 0
-    END IF
+    opt_ai_aggression = cycle_next(opt_ai_aggression, AGGRESSION_LOWEST, AGGRESSION_HIGHEST)
 END SUB
 
 ' A new game: the scenario, the settings of cws.cfg, the special events and the tuning knobs are
@@ -226,72 +299,70 @@ SUB game_new
     CALL load_cities
 END SUB
 
-' Clears the armies, the fleets, the trains, the city counts and the victory points for a new
-' game. Also the month's command flags, the commerce raid and the computer's strength ratio,
-' which the game before may have left set. Vary Start may be used again.
+' Clears the armies, the fleets, the trains, the city counts, the victory points and the game's
+' battle totals for a new game. Also the month's command flags, the commerce raid and the
+' computer's strength ratio, which the game before may have left set. Vary Start may be used again.
 SUB game_reset
-    DIM k AS INTEGER
-    game_over = 0
-    vary_start_open = 1
+    DIM army AS INTEGER
+    DIM event AS INTEGER
+    DIM side AS INTEGER
+    game_over = FALSE
+    vary_start_open = TRUE
     CALL turn_reset_commands
     raiding_side = SIDE_NONE
     raid_loss = 0
-    fleet_pursuit = 0
+    fleet_pursuit = FALSE
     ai_strength_ratio! = 0
-    FOR k = 1 TO MAX_ARMIES
-        army_size(k) = 0
-        army_city(k) = 0
-        army_order(k) = ORDER_NONE
-        army_leader_rating(k) = 0
-        army_name$(k) = ""
-    NEXT k
+    FOR army = 1 TO MAX_ARMIES
+        army_size(army) = 0
+        army_city(army) = 0
+        army_order(army) = ORDER_NONE
+        army_leader_rating(army) = 0
+        army_name$(army) = ""
+    NEXT army
     union_income_bonus = 0
-    FOR k = 1 TO MAX_EVENTS
-        event_done(k) = 0
-    NEXT k
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        fleet_size(k) = 0
-        fleet_city(k) = 0
-        train_army(k) = 0
-        side_victory_points(k) = 0
-        side_city_count(k) = 0
-        train_city(k) = 0
-    NEXT k
-    saves_exist = 1
+    FOR event = 1 TO MAX_EVENTS
+        event_done(event) = FALSE
+    NEXT event
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        fleet_size(side) = 0
+        fleet_city(side) = 0
+        train_army(side) = 0
+        side_victory_points(side) = 0
+        side_city_count(side) = 0
+        train_city(side) = 0
+        side_battles_won(side) = 0
+        side_casualties&(side) = 0
+    NEXT side
+    saves_exist = TRUE
     victory_rule(VICTORY_MONTH) = 1
 END SUB
 
 ' After the scenario and the settings are read. Under the Realism setting a game that starts
-' before 1862 has no ironclads. The number of players and the display speed get a valid
-' value, and the special events favor the side left to the computer. The Balance setting
-' gives the computer's side cash. Each side's cash becomes its income, and it gets up to 50
-' more.
+' before 1862 has no ironclads. With two players the Union starts. The special events,
+' unless off, favor the side left to the computer. The Balance setting
+' gives the computer's side cash. Each side's cash becomes its income, and it gets up to
+' start_cash_spread more.
 SUB game_apply_settings
-    DIM i AS INTEGER
+    DIM side AS INTEGER
     DIM ships$
-    IF opt_realism >= REALISM_ON AND turn_year < IRONCLAD_YEAR THEN
-        FOR i = SIDE_UNION TO SIDE_REBEL
-            ships$ = STRING$(LEN(fleet_ships$(i)), SHIP_WOODEN$)
-            fleet_ships$(i) = ships$
-        NEXT i
+    IF opt_realism = REALISM_ON AND turn_year < IRONCLAD_YEAR THEN
+        FOR side = SIDE_UNION TO SIDE_REBEL
+            ships$ = STRING$(LEN(fleet_ships$(side)), SHIP_WOODEN$)
+            fleet_ships$(side) = ships$
+        NEXT side
     END IF
-    IF opt_players < PLAYERS_ONE OR opt_players > PLAYERS_TWO THEN
-        opt_players = PLAYERS_ONE
-    END IF
-    IF opt_players = PLAYERS_TWO OR current_side = SIDE_NONE THEN
+    IF opt_players = PLAYERS_TWO THEN
         current_side = SIDE_UNION
     END IF
     CALL option_events_favor_computer
-    IF opt_pause! < 1 THEN
-        opt_pause! = 2
-    END IF
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        IF balance_help(i) > 0 THEN
-            side_cash(i) = side_cash(i) + start_cash_per_balance * (DIFFICULTY_EVEN + balance_help(i))
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF balance_help(side) > 0 THEN
+            side_cash(side) = side_cash(side) + start_cash_per_balance * (DIFFICULTY_EVEN + balance_help(side))
         END IF
-    NEXT i
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        side_income(i) = side_cash(i)
-        side_cash(i) = side_cash(i) + start_cash_spread * RND
-    NEXT i
+    NEXT side
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        side_income(side) = side_cash(side)
+        side_cash(side) = side_cash(side) + start_cash_spread * RND
+    NEXT side
 END SUB
