@@ -5339,6 +5339,11 @@ no recorded screen changes. `TestAiRailroadCityNeedsItsRoutes` (`tests\rules_tes
 that the computer's train goes to a city with one piece of track at 1 and not at 2. The player's
 side goes through menus, so no unit test reaches it. **Uncommitted** (2026-11-29).
 
+The city a train leaves became two knobs too on 2026-12-04, at the user's request:
+`rail_departure_routes` (2) for the player (`menu_railroad`) and `ai_rail_departure_routes` (2)
+for the computer (`ai_railroad_army`), the DOS `x > 1` of lines 1938 and 1967. The game plays as
+before. `TestAiRailroadArmyNeedsItsRoutes` checks the computer's knob at 2 and 1.
+
 ### 3. Drawing changes game state (priority: medium)
 
 Two drawing SUBs changed the game's state. Both were fixed on 2026-12-01 at the user's
@@ -5386,7 +5391,11 @@ all 44 scripts match their recorded screens.
   The game shows the same score: a wiped-out enemy cannot be played on, so `victory_won`
   always follows, before the battle summary and the Hall of Fame. One output differs:
   `autoplay.txt`, which `end_game` writes before `victory_won`, now has 300 fewer points for
-  the winner of a wiped-out game (`tests\autoplay.py`).
+  the winner of a wiped-out game (`tests\autoplay.py`). Fixed on 2026-12-04 at the user's
+  request: under autoplay `end_game` now calls `victory_won`, and `victory_technical_points`
+  after a time limit, before it writes the file. So `autoplay.txt` holds the score the victory
+  screen shows. That is also 100 more (`victory_points_bonus`) for a wiped-out win than before
+  the change, and seven tenths for a time limit.
 
 ### 6. About 20 comments quote knob defaults as fixed facts (priority: high)
 

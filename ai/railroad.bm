@@ -39,10 +39,10 @@ SUB ai_railroad_pick (side, army, city)
     END IF
 END SUB
 
-' The army the computer could send by train: of its armies without an order and with more
-' than one railroad out of their city, the one with the least enemy near it. An army beside
-' more than one enemy city stays while the capital has an army. 0 when the least enemy near
-' is more than 3 tenths of the army.
+' The army the computer could send by train: of its armies without an order and with at least
+' ai_rail_departure_routes pieces of track out of their city, the one with the least enemy near
+' it. An army beside more than one enemy city stays while the capital has an army. 0 when the
+' least enemy near is more than 3 tenths of the army.
 FUNCTION ai_railroad_army (side)
     DIM least_threat AS INTEGER
     DIM spare_army AS INTEGER
@@ -79,7 +79,7 @@ FUNCTION ai_railroad_army (side)
         IF enemy_strength < least_threat THEN
             candidate_city = army_city(army)
             routes = railroad_route_count(side, candidate_city)
-            IF routes > 1 THEN
+            IF routes >= ai_rail_departure_routes THEN
                 least_threat = enemy_strength
                 spare_army = army
             END IF

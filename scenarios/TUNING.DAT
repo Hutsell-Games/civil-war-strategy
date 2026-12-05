@@ -149,7 +149,9 @@ rail_most_times = 2                 ; capacity is at most this many times the se
 rail_least_divisor = 4              ; and at least that most divided by this
 
 ; The railroad: where a train may go, by the pieces of the side's track out of a city (railroad_route_count).
-rail_destination_routes = 2         ; the player's train goes only to a city with at least this many, as the city it leaves needs 2
+rail_departure_routes = 2           ; the player's train leaves only from a city with at least this many
+ai_rail_departure_routes = 2        ; the computer's train leaves only from a city with at least this many
+rail_destination_routes = 2         ; the player's train goes only to a city with at least this many
 ai_rail_destination_routes = 1      ; the computer's train goes only to a city with at least this many (the original asked the player for 2 and the computer for 1)
 
 ; The railroad: what the other side sees.

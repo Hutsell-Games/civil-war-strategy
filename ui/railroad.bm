@@ -27,7 +27,7 @@ SUB menu_railroad (side, army, city)
 
     route_city = army_city(chosen_army)
     routes = railroad_route_count(side, route_city)
-    IF routes <= 1 THEN
+    IF routes < rail_departure_routes THEN
         CALL clear_bottom_line
         PRINT "Track from "; city_name$(route_city); " is blocked";
         EXIT SUB

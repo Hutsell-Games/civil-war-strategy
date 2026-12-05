@@ -112,6 +112,8 @@ SUB tuning_defaults
     rail_per_city = 5
     rail_most_times = 2
     rail_least_divisor = 4
+    rail_departure_routes = 2
+    ai_rail_departure_routes = 2
     rail_destination_routes = 2
     ai_rail_destination_routes = 1
     train_destination_hidden = 1
@@ -703,6 +705,16 @@ SUB tuning_set (key$, value#, why$)
             IF why$ = "" THEN
                 rail_least_divisor = value#
             END IF
+        CASE "rail_departure_routes"
+            why$ = tuning_check$(key$, value#, 1, 36, TRUE)
+            IF why$ = "" THEN
+                rail_departure_routes = value#
+            END IF
+        CASE "ai_rail_departure_routes"
+            why$ = tuning_check$(key$, value#, 1, 36, TRUE)
+            IF why$ = "" THEN
+                ai_rail_departure_routes = value#
+            END IF
         CASE "rail_destination_routes"
             why$ = tuning_check$(key$, value#, 1, 36, TRUE)
             IF why$ = "" THEN
@@ -1010,6 +1022,8 @@ FUNCTION tuning_changes$
     list$ = list$ + tuning_note$("rail_per_city", (rail_per_city), 5)
     list$ = list$ + tuning_note$("rail_most_times", (rail_most_times), 2)
     list$ = list$ + tuning_note$("rail_least_divisor", (rail_least_divisor), 4)
+    list$ = list$ + tuning_note$("rail_departure_routes", (rail_departure_routes), 2)
+    list$ = list$ + tuning_note$("ai_rail_departure_routes", (ai_rail_departure_routes), 2)
     list$ = list$ + tuning_note$("rail_destination_routes", (rail_destination_routes), 2)
     list$ = list$ + tuning_note$("ai_rail_destination_routes", (ai_rail_destination_routes), 1)
     list$ = list$ + tuning_note$("train_destination_hidden", (train_destination_hidden), 1)

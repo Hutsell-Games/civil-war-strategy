@@ -133,6 +133,12 @@ SUB end_game (side, rule)
     DIM message$
     DIM side_color AS INTEGER
     IF autoplay THEN
+        ' The final score, as the victory screen below shows it, before autoplay.txt is written
+        ' and the program ends. Autoplay skips the menus, so the game cannot be played on.
+        CALL victory_won(side, rule)
+        IF rule = VICTORY_YEAR THEN
+            CALL victory_technical_points
+        END IF
         CALL script_autoplay_end(side, rule)
     END IF
     SELECT CASE rule

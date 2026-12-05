@@ -1725,6 +1725,21 @@ SUB TestAiRailroadCityNeedsItsRoutes
     AssertEqualInt 0, ai_railroad_city(2, 21), "at least 2: no city"
 END SUB
 
+' Army 21 waits in city 1, which has one piece of the Rebels' track out of it: the road to city
+' 4, a dead end. No enemy is near. At the default of ai_rail_departure_routes, 2, as in the
+' original, the computer sends no army by train; at 1 it sends army 21.
+SUB TestAiRailroadArmyNeedsItsRoutes
+    current_side = 1
+    city_owner(1) = 2: city_owner(4) = 2
+    city_road(1, 1) = 4
+    city_road(4, 1) = 1
+    army_city(21) = 1: army_size(21) = 100: city_army(1) = 21
+    AssertEqualInt 1, railroad_route_count(2, 1), "one piece of track: the road to city 4"
+    AssertEqualInt 0, ai_railroad_army(2), "at least 2: no army"
+    ai_rail_departure_routes = 1
+    AssertEqualInt 21, ai_railroad_army(2), "at least 1: army 21"
+END SUB
+
 SUB TestAiRecruitPickSmallArmy
     DIM cities(MAX_CITIES) AS INTEGER
     cities(1) = 7: cities(2) = 3
