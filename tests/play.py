@@ -32,6 +32,8 @@ Lines of a script that start with "#!" set up its run (other "#" lines are comme
     #! dice <groups>         forced random numbers for the special events (CWS_DICE, io/script.bm):
                              a group for each month, as 0,.05,.95;0,.9; each die is r (a real
                              random number) or a number from 0 to 1
+    #! theme <folder>        the theme the game starts in, a folder of themes/ (CWS_THEME,
+                             load_theme in io/theme_file.bm); without it, the first of THEMES.LST
 
 Exit code: 0 when every script passed, 1 when one failed, 2 when a build or the set-up failed.
 """
@@ -67,7 +69,7 @@ NOT_DATA_SUFFIXES = SOURCE_SUFFIXES | {
     ".sav",  # a game saved while playing; a script that loads one takes it from its #! data folder
 }
 # The folders of data files, copied whole into a run's folder.
-DATA_FOLDERS: tuple[str, ...] = ("graphics", "scenarios")
+DATA_FOLDERS: tuple[str, ...] = ("graphics", "scenarios", "themes")
 # The data files in folders of their own, copied to the same place in a run's folder when the
 # game has them: the help that F1 shows (HELP_FILE, io/folders.bi).
 DATA_FILES: tuple[str, ...] = ("docs/CWSDOC.TXT",)
@@ -250,6 +252,7 @@ class Script:
     data: list[str] = field(default_factory=list)
     without: list[str] = field(default_factory=list)
     dice: str = ""
+    theme: str = ""
 
     @property
     def recorded(self) -> Path:
@@ -308,6 +311,10 @@ def load_script(keys: Path) -> Script:
             if problem:
                 raise SetupError(f"{where}: {problem}")
             script.dice = words[1]
+        elif words[0] == "theme" and len(words) == 2:
+            if not (GAME / "themes" / words[1]).is_dir():
+                raise SetupError(f"{where}: no theme folder themes/{words[1]}")
+            script.theme = words[1]
         else:
             raise SetupError(f"{where}: not a set-up line: {line}")
     return script
@@ -590,6 +597,9 @@ def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str 
     env.pop("CWS_DICE", None)
     if script.dice:
         env["CWS_DICE"] = script.dice
+    env.pop("CWS_THEME", None)
+    if script.theme:
+        env["CWS_THEME"] = script.theme
     # A runtime error ends the program instead of asking "Continue?" on a desktop nobody sees.
     env["QB64PE_NOPROMPT"] = "y"
     env["QB64_SCREEN_KEYS"] = str((keys or script.keys).resolve())

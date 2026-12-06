@@ -10,13 +10,13 @@ SUB city_capture (moving_army, city, side, weaken_fort)
     CALL city_take(city, side, weaken_fort)
     CALL clear_bottom_line
     message$ = army_name$(moving_army) + " has captured " + city_name$(city)
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
     PRINT message$;
     CALL play_side_tune(army_side(moving_army))
     IF was_enemy_capital THEN
         message$ = side_name$(other_side(side)) + " CAPITAL captured !"
         CALL scribe_message(message$, MessageDisplay.Line)
-        CALL show_message_box(city_name$(city) + " has fallen!", COLOR_RED)
+        CALL show_message_box(city_name$(city) + " has fallen!", theme_alert_box)
     END IF
     CALL animate_city(city)
     IF razed THEN

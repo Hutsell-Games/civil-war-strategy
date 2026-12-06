@@ -3508,6 +3508,216 @@ SUB TestTuningOfAScenario
     AssertEqualInt 300, cost_fort, "the scenario's file counts on top"
 END SUB
 
+' Writes themes/THEMES.LST with two themes, "first" and "second", and the THEME.DAT of the second
+' as text$, its lines parted by "|". The list is read again by the next load_theme. The default
+' font, graphics/TERMINUS.TTF, and the second theme's MINE.TTF are empty files: the reader checks
+' only that a font is there.
+SUB WriteTestThemes (text$)
+    CHDIR TestTempDir$
+    IF NOT _DIREXISTS("themes") THEN MKDIR "themes"
+    IF NOT _DIREXISTS("themes/first") THEN MKDIR "themes/first"
+    IF NOT _DIREXISTS("themes/second") THEN MKDIR "themes/second"
+    IF NOT _DIREXISTS("graphics") THEN MKDIR "graphics"
+    f = FREEFILE: OPEN "graphics/TERMINUS.TTF" FOR OUTPUT AS #f: CLOSE #f
+    f = FREEFILE: OPEN "themes/second/MINE.TTF" FOR OUTPUT AS #f: CLOSE #f
+    f = FREEFILE: OPEN "themes/THEMES.LST" FOR OUTPUT AS #f
+    WRITE #f, "first", "First": WRITE #f, "second", "Second"
+    CLOSE #f
+    rest$ = text$
+    f = FREEFILE: OPEN "themes/second/THEME.DAT" FOR OUTPUT AS #f
+    DO WHILE rest$ <> ""
+        PRINT #f, text_take_item$(rest$, "|")
+    LOOP
+    CLOSE #f
+    theme_count = 0
+END SUB
+
+' A theme's file sets its values on top of the defaults; a comment and spaces do not count, and a
+' theme with no file has the defaults.
+SUB TestThemeReadSetsItsValues
+    CALL WriteTestThemes("; a comment|  city_names = STROKES ; the capitals||font = MINE.TTF")
+    opt_theme$ = "second"
+    CALL load_theme
+    AssertEqualStr "", theme_error$, "read"
+    AssertEqualInt 2, theme_now, "the theme CWS.CFG names"
+    AssertEqualInt THEME_CITY_NAMES_STROKES, theme_city_names, "a word, whatever its case"
+    AssertEqualStr "MINE.TTF", theme_font$, "a file's name keeps its case"
+    AssertEqualStr "themes/second/MINE.TTF", theme_file$(theme_font$), "a file of the theme's folder"
+    AssertTrue theme_change(1), "the first theme has no file"
+    AssertEqualInt THEME_CITY_NAMES_PRINTED, theme_city_names, "so it has the defaults"
+    AssertEqualStr "TERMINUS.TTF", theme_font$, "the font too"
+END SUB
+
+' CWS.CFG's theme is looked up in the list whatever its case; a theme the list does not hold, and
+' a CWS.CFG from before themes, give the list's first theme.
+SUB TestLoadThemeFallsBackToTheFirst
+    CALL WriteTestThemes("")
+    opt_theme$ = "SECOND": CALL load_theme
+    AssertEqualInt 2, theme_now, "whatever its case"
+    opt_theme$ = "gone": CALL load_theme
+    AssertEqualStr "", theme_error$, "not an error"
+    AssertEqualInt 1, theme_now, "a theme that is gone"
+    opt_theme$ = "": CALL load_theme
+    AssertEqualInt 1, theme_now, "no theme named"
+    AssertEqualInt 2, theme_count, "the two themes of the list"
+    AssertEqualStr "Second", theme_title$(2), "with their names"
+END SUB
+
+' Without themes/THEMES.LST, or with one that names no theme, the game cannot start.
+SUB TestThemeListMissingOrEmpty
+    CHDIR TestTempDir$
+    CALL load_theme
+    AssertEqualStr "The list of themes themes/THEMES.LST is missing.", theme_error$, "missing"
+    MKDIR "themes"
+    f = FREEFILE: OPEN "themes/THEMES.LST" FOR OUTPUT AS #f: PRINT #f, "": CLOSE #f
+    CALL load_theme
+    AssertEqualStr "The list of themes themes/THEMES.LST names no theme.", theme_error$, "empty"
+END SUB
+
+' A line of THEMES.LST is a folder and a name, each in quotes or not; blank lines do not count.
+SUB TestThemeListReadsEachLine
+    CHDIR TestTempDir$
+    MKDIR "themes"
+    f = FREEFILE: OPEN "themes/THEMES.LST" FOR OUTPUT AS #f
+    PRINT #f, CHR$(34) + "modern" + CHR$(34) + ", " + CHR$(34) + "Modern" + CHR$(34)
+    PRINT #f, ""
+    PRINT #f, "  plain ,  Plain Look  "
+    CLOSE #f
+    CALL load_theme_list
+    AssertEqualInt 2, theme_count, "two themes"
+    AssertEqualStr "modern", theme_folder$(1), "a folder in quotes"
+    AssertEqualStr "Modern", theme_title$(1), "a name in quotes"
+    AssertEqualStr "plain", theme_folder$(2), "a folder without"
+    AssertEqualStr "Plain Look", theme_title$(2), "a name without"
+END SUB
+
+' A line the reader cannot take names the file and the line and says why.
+SUB TestThemeReadErrors
+    CALL WriteTestThemes("font = MINE.TTF|colour_land = 2")
+    opt_theme$ = "second": CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 2: unknown name: colour_land", theme_error$, "an unknown name"
+    CALL WriteTestThemes("city_names strokes")
+    CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 1: the line has no =", theme_error$, "no ="
+    CALL WriteTestThemes("city_names =")
+    CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 1: city_names needs a value", theme_error$, "no value"
+    CALL WriteTestThemes("city_names = round")
+    CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 1: city_names must be one of: printed, strokes", theme_error$, "not one of the words"
+    CALL WriteTestThemes("font = fonts/MINE.TTF")
+    CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 1: font names a file in the theme's folder or in graphics/, without a folder", theme_error$, "a folder"
+END SUB
+
+' A font file is looked for in the theme's folder, then in graphics/; one in neither is an error.
+SUB TestThemeFontIsLookedForInTwoFolders
+    CALL WriteTestThemes("font = NONE.TTF")
+    opt_theme$ = "second": CALL load_theme
+    AssertEqualStr "The font NONE.TTF of the theme second is in neither themes/second/ nor graphics/.", theme_error$, "in neither"
+    CALL WriteTestThemes("font = MINE.TTF")
+    CALL load_theme
+    AssertEqualStr "themes/second/MINE.TTF", theme_font_file$, "in the theme's folder"
+    CALL WriteTestThemes("")
+    CALL load_theme
+    AssertEqualStr "graphics/TERMINUS.TTF", theme_font_file$, "else in graphics/"
+END SUB
+
+' A picture in the theme's folder takes the place of the one of the same name in graphics/.
+SUB TestGraphicFileTakesTheThemesOwn
+    CALL WriteTestThemes("")
+    f = FREEFILE: OPEN "themes/second/MTN.PNG" FOR OUTPUT AS #f: CLOSE #f
+    opt_theme$ = "second": CALL load_theme
+    AssertEqualStr "themes/second/MTN.PNG", graphic_file$("MTN.PNG"), "the theme's own"
+    AssertEqualStr "graphics/FACE1.PNG", graphic_file$("FACE1.PNG"), "one it does not have"
+    AssertTrue theme_change(1), "the first theme"
+    AssertEqualStr "graphics/MTN.PNG", graphic_file$("MTN.PNG"), "has none of its own"
+END SUB
+
+' A theme whose file cannot be read is not used: the theme in use stays, with its values.
+SUB TestThemeChangeKeepsTheThemeOnAnError
+    CALL WriteTestThemes("city_names = strokes|font = a/b")
+    opt_theme$ = "first": CALL load_theme
+    AssertTrue NOT theme_change(2), "refused"
+    AssertEqualInt 1, theme_now, "the first theme stays"
+    AssertEqualInt THEME_CITY_NAMES_PRINTED, theme_city_names, "with its values, not those read before the error"
+    AssertEqualStr "themes/second/THEME.DAT, line 2: font names a file in the theme's folder or in graphics/, without a folder", theme_error$, "and why"
+END SUB
+
+' A color is a number from 0 to 15 or a color's name, whatever its case.
+SUB TestThemeColor
+    why$ = ""
+    AssertEqualInt 10, theme_color("x", "10", why$), "a number"
+    AssertEqualInt 10, theme_color("x", "Light Green", why$), "a name"
+    AssertEqualInt 8, theme_color("x", "dark gray", why$), "a name of two words"
+    AssertEqualInt 0, theme_color("x", "black", why$), "black"
+    AssertEqualStr "", why$, "all of them colors"
+    n = theme_color("x", "16", why$)
+    AssertEqualStr "x must be a color: a number from 0 to 15, or a color's name", why$, "16"
+    why$ = "": n = theme_color("x", "2.5", why$)
+    AssertTrue why$ <> "", "a fraction"
+    why$ = "": n = theme_color("x", "light  green", why$)
+    AssertTrue why$ <> "", "two spaces"
+    FOR n = 0 TO 15
+        why$ = ""
+        AssertEqualInt n, theme_color("x", theme_color_name$(n), why$), "each color's name: " + theme_color_name$(n)
+    NEXT n
+END SUB
+
+' A red, green and blue is six hexadecimal digits, whatever their case.
+SUB TestThemeRgb
+    why$ = ""
+    AssertTrue theme_rgb&("x", "ff8000", why$) = &HFF8000&, "orange"
+    AssertTrue theme_rgb&("x", "FFFFFF", why$) = &HFFFFFF&, "white, in capitals"
+    AssertTrue theme_rgb&("x", "000000", why$) = 0, "black"
+    AssertEqualStr "", why$, "all of them colors"
+    c& = theme_rgb&("x", "blue", why$)
+    AssertEqualStr "x must be six hexadecimal digits of red, green and blue, as ff8000", why$, "a name"
+    why$ = "": c& = theme_rgb&("x", "fff", why$)
+    AssertTrue why$ <> "", "three digits"
+    why$ = "": c& = theme_rgb&("x", "00g000", why$)
+    AssertTrue why$ <> "", "a g"
+END SUB
+
+' A theme that sets one color of the palette changes that color only, and the screen takes the
+' palette: an image of SCREEN 12 gets the theme's 16 colors.
+SUB TestThemePaletteSetsOneColor
+    DIM image AS LONG
+    CALL WriteTestThemes("palette_2 = 004000")
+    opt_theme$ = "second"
+    CALL load_theme
+    AssertEqualStr "", theme_error$, "read"
+    AssertTrue theme_palette_2& = &H004000&, "the green it sets"
+    AssertTrue theme_palette_1& = &H0000AA&, "blue as in SCREEN 12"
+    AssertTrue theme_palette_15& = &HFFFFFF&, "white as in SCREEN 12"
+    image = _NEWIMAGE(64, 48, 12)
+    CALL theme_apply_palette(image)
+    AssertTrue _PALETTECOLOR(2, image) = &HFF004000~&, "the image's green"
+    AssertTrue _PALETTECOLOR(6, image) = &HFFAA5500~&, "the image's brown"
+    _FREEIMAGE image
+    CALL WriteTestThemes("palette_1 = blue")
+    CALL load_theme
+    AssertTrue INSTR(theme_error$, "palette_1 must be six hexadecimal digits") > 0, "a name is refused"
+    AssertTrue theme_palette_1& = &H0000AA&, "and the palette stays SCREEN 12's"
+END SUB
+
+' A theme's roles reach the code that colors with them: a side's color by name, a panel by number;
+' a role out of range refuses the theme.
+SUB TestThemeRolesColorTheSides
+    CALL WriteTestThemes("union = light green|rebel_panel = 4")
+    opt_theme$ = "second"
+    CALL load_theme
+    AssertEqualStr "", theme_error$, "read"
+    AssertEqualInt COLOR_LIGHT_GREEN, side_color_of(SIDE_UNION), "the Union's color, by name"
+    AssertEqualInt COLOR_GRAY, side_color_of(SIDE_REBEL), "the Rebels' color as in modern"
+    AssertEqualInt COLOR_RED, side_panel_color(SIDE_REBEL), "the Rebels' panel, by number"
+    AssertEqualInt COLOR_BLUE, side_panel_color(SIDE_UNION), "the Union's panel as in modern"
+    CALL WriteTestThemes("menu_pick = 16")
+    CALL load_theme
+    AssertTrue INSTR(theme_error$, "menu_pick must be a color") > 0, "16 is refused"
+    AssertEqualInt COLOR_CYAN, theme_menu_pick, "and the role keeps modern's color"
+END SUB
+
 ' The Union computer's bonus comes from its knobs.
 SUB TestUnionBonusFromItsKnobs
     opt_difficulty = 4: opt_players = 1: opt_realism = 0
@@ -3684,6 +3894,7 @@ SUB TestConfigLayoutMatchesConfigWrite
     CHDIR TestTempDir$
     all_battles_won&(SIDE_UNION) = 11: all_battles_won&(SIDE_REBEL) = 22
     all_casualties&(SIDE_UNION) = 33: all_casualties&(SIDE_REBEL) = 44
+    opt_theme$ = "original"
     CALL config_write(SIDE_UNION)
     f = FREEFILE
     OPEN SETTINGS_FILE FOR INPUT AS #f
@@ -3696,6 +3907,34 @@ SUB TestConfigLayoutMatchesConfigWrite
     AssertEqualStr "22", field$(CONFIG_TOTALS_FIELD + 1), "the Rebels'"
     AssertEqualStr "33", field$(CONFIG_TOTALS_FIELD + 2), "the Union's losses"
     AssertEqualStr "44", field$(CONFIG_TOTALS_FIELD + 3), "the Rebels'"
+    AssertEqualStr "original", field$(CONFIG_THEME_FIELD), "the theme"
+END SUB
+
+' CWS.CFG keeps the theme's folder as its last field, in quotes, once a theme is named. Without
+' one it has the 17 fields of a file from before themes, and that file gives no theme.
+SUB TestConfigKeepsTheTheme
+    CHDIR TestTempDir$
+    opt_theme$ = ""
+    CALL config_write(SIDE_UNION)
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
+    AssertEqualStr "1,", LEFT$(text$, 2), "a file of 17 fields"
+    AssertTrue RIGHT$(text$, 1) <> CHR$(34), "with no theme"
+    opt_theme$ = "kept": CALL config_read(side)
+    AssertEqualStr "", opt_theme$, "a file from before themes gives none"
+    opt_theme$ = "original": CALL config_write_theme
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, after$: CLOSE #f
+    AssertEqualStr text$ + "," + CHR$(34) + "original" + CHR$(34), after$, "the Theme menu adds it to the file as it was"
+    opt_theme$ = "": CALL config_read(side)
+    AssertEqualStr "original", opt_theme$, "and it is read"
+    all_battles_won&(SIDE_UNION) = 9
+    CALL config_write_totals
+    opt_theme$ = "": CALL config_read(side)
+    AssertEqualStr "original", opt_theme$, "the battle totals keep it"
+    AssertTrue all_battles_won&(SIDE_UNION) = 9, "with the totals"
+    opt_theme$ = "modern": CALL config_write(SIDE_REBEL)
+    opt_theme$ = "": CALL config_read(side)
+    AssertEqualStr "modern", opt_theme$, "Save and New Game write it"
+    AssertEqualInt SIDE_REBEL, side, "with the settings"
 END SUB
 
 ' The game's files take their numbers from FREEFILE, so a file held open as #1 or #2 does not
@@ -4405,4 +4644,6 @@ END SUB
 '$INCLUDE: '../io/events_file.bm'
 '$INCLUDE: '../io/tuning_file.bm'
 '$INCLUDE: '../io/tuning_knobs.bm'
+'$INCLUDE: '../io/theme_file.bm'
+'$INCLUDE: '../io/theme_values.bm'
 '$INCLUDE: '../io/script.bm'

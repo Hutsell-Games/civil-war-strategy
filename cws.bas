@@ -29,6 +29,8 @@ DO
     CALL stop_on_load_error(event_file_error$)
     CALL stop_on_load_error(tuning_error$)
     IF NOT replay THEN
+        CALL load_theme
+        CALL stop_on_load_error(theme_error$)
         CALL window_open
     END IF
     CALL show_title(replay)
@@ -46,8 +48,8 @@ DO
         IF title_choice = TITLE_RESUME THEN
             CLS
             ' The Load menu in the title menu's colors; from Files it has the main menu's.
-            menu_color = COLOR_MAGENTA
-            menu_highlight = COLOR_WHITE
+            menu_color = theme_menu_dialog
+            menu_highlight = theme_menu_dialog_highlight
             CALL menu_load_game
             IF menu_choice < 1 THEN
                 picked = 0
@@ -167,14 +169,13 @@ DATA "H1U2E1R2F1D2G1L1BE1F1R1","U4R3F1G1L2BR1F2","R3E1H1L2H1E1R3"
 DATA "U4L2BR3R1","H1U3BR4D3G1L1","H2U2BR4D2G2","H2U2BF3BU1D1F1E2U2"
 DATA "E4BD4H4","U2H2BR4G2","E4L4BD4R4"
 
-' Loads the screen's font, makes the screen and shows it (screen_show), which fits the window.
+' Loads the theme's fonts (theme_load_fonts), makes the screen and shows it (screen_show), which
+' fits the window.
 SUB window_open
-    screen_font = _LOADFONT(GFXDIR + SCREEN_FONT_FILE, 32, "MONOSPACE")
-    map_name_font = _LOADFONT(GFXDIR + SCREEN_FONT_FILE, 16, "MONOSPACE")
-    IF screen_font <= 0 OR map_name_font <= 0 THEN
-        CALL stop_on_load_error("The font " + GFXDIR + SCREEN_FONT_FILE + " could not be loaded.")
-    END IF
+    CALL theme_load_fonts
+    CALL stop_on_load_error(theme_error$)
     screen_image = _NEWIMAGE(SCREEN_PIXEL_WIDTH, SCREEN_PIXEL_HEIGHT, 12)
+    CALL theme_apply_palette(screen_image)
     CALL screen_show
 END SUB
 
@@ -239,4 +240,6 @@ END SUB
 ' $INCLUDE: 'io/events_file.bm'
 ' $INCLUDE: 'io/tuning_file.bm'
 ' $INCLUDE: 'io/tuning_knobs.bm'
+' $INCLUDE: 'io/theme_file.bm'
+' $INCLUDE: 'io/theme_values.bm'
 ' $INCLUDE: 'io/script.bm'

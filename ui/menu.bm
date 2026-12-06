@@ -169,13 +169,13 @@ SUB menu_select (kind, start_row)
 END SUB
 
 ' The place and colors of the next menu, until its caller sets them: placed by menu_place, in
-' the main menu's red with a light cyan highlight. menu_select calls this as a menu closes, so
+' the theme's menu and menu_highlight, the main menu's colors. menu_select calls this as a menu closes, so
 ' no menu takes the settings of the one before it.
 SUB menu_reset_style
     menu_col = 0
     menu_row = 0
-    menu_color = COLOR_RED
-    menu_highlight = COLOR_LIGHT_CYAN
+    menu_color = theme_menu
+    menu_highlight = theme_menu_highlight
 END SUB
 
 ' Where the menu's box goes, when menu_col or menu_row is 0: centered across the screen, and
@@ -348,7 +348,7 @@ SUB menu_mark_row (kind, row, menu_width, row_shown)
                 IF current_side = SIDE_UNION THEN
                     face_pic = 6 - row
                 END IF
-                file$ = GFXDIR + "FACE" + LTRIM$(STR$(face_pic)) + ".PNG"
+                file$ = graphic_file$("FACE" + LTRIM$(STR$(face_pic)) + ".PNG")
                 IF _FILEEXISTS(file$) THEN
                     CALL draw_picture(550, 150, file$)
                     IF current_side = SIDE_REBEL THEN

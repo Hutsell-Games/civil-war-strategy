@@ -70,7 +70,7 @@ jobs:
       - name: Put the playable folder together
         run: |
           Copy-Item game\CWS.CFG, game\HISCORE.CWS, game\README.md, game\CHANGELOG.md, game\LICENSE -Destination dist
-          Copy-Item game\graphics, game\scenarios -Destination dist -Recurse
+          Copy-Item game\graphics, game\scenarios, game\themes -Destination dist -Recurse
           New-Item -ItemType Directory dist\docs | Out-Null
           Copy-Item game\docs\CWS.DOC, game\docs\CWSDOC.TXT -Destination dist\docs
 

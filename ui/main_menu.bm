@@ -9,8 +9,8 @@
 SUB menu_main (start)
     CALL draw_top_bar
     CALL turn_check_commands
-    menu_highlight = COLOR_LIGHT_CYAN
-    menu_color = COLOR_RED
+    menu_highlight = theme_menu_highlight
+    menu_color = theme_menu
     menu_col = PANEL_COL
     menu_row = 13
     menu_text$(0) = "Main"
@@ -79,8 +79,8 @@ END SUB
 SUB menu_main_end_turn (ended)
     menu_col = PANEL_COL
     menu_row = 15
-    menu_highlight = COLOR_WHITE
-    menu_color = COLOR_CYAN
+    menu_highlight = theme_menu_pick_highlight
+    menu_color = theme_menu_pick
     CALL menu_set_two("End Turn", "Yes", "NOT YET")
     CALL menu_select(MENU_PLAIN, 2)
     CALL clear_right_panel
@@ -97,17 +97,7 @@ END SUB
 ' in the main module. The title tune plays before the first game only (replay is FALSE).
 SUB show_title (replay)
     DIM letter AS INTEGER
-    IF _FILEEXISTS(GFXDIR + "MTN.PNG") THEN
-        IF pic_mountain < -1 THEN
-            _FREEIMAGE pic_mountain
-        END IF
-        pic_mountain = load_picture(GFXDIR + "MTN.PNG")
-    ELSE
-        COLOR COLOR_WHITE
-        BEEP
-        PRINT "ERROR: Missing File  'MTN.PNG'"
-        CALL wait_seconds(PAUSE_LONG)
-    END IF
+    CALL load_mountain_picture
     RESTORE
     FOR letter = 1 TO 26
         READ map_font$(letter)
@@ -115,6 +105,24 @@ SUB show_title (replay)
     CALL draw_title
     IF NOT replay AND opt_sound = SOUND_MUSIC THEN
         CALL play_title_music
+    END IF
+END SUB
+
+' Loads the mountains' picture for the map (pic_mountain), the theme's own when it has one
+' (graphic_file$). Without the file the game goes on with a message, and no mountains.
+SUB load_mountain_picture
+    DIM file$
+    file$ = graphic_file$("MTN.PNG")
+    IF _FILEEXISTS(file$) THEN
+        IF pic_mountain < -1 THEN
+            _FREEIMAGE pic_mountain
+        END IF
+        pic_mountain = load_picture(file$)
+    ELSE
+        COLOR COLOR_WHITE
+        BEEP
+        PRINT "ERROR: Missing File  'MTN.PNG'"
+        CALL wait_seconds(PAUSE_LONG)
     END IF
 END SUB
 
@@ -134,8 +142,8 @@ SUB menu_title
     DO
         menu_col = 33
         menu_row = 20
-        menu_color = COLOR_MAGENTA
-        menu_highlight = COLOR_WHITE
+        menu_color = theme_menu_dialog
+        menu_highlight = theme_menu_dialog_highlight
         CALL menu_select(MENU_NO_KEYS, menu_item_count - 1)
     LOOP WHILE menu_choice = MENU_ESCAPED
     IF menu_choice > 0 THEN
@@ -159,8 +167,8 @@ SUB menu_scenario (picked)
     NEXT scenario
     menu_col = 58
     menu_row = 20
-    menu_color = COLOR_MAGENTA
-    menu_highlight = COLOR_WHITE
+    menu_color = theme_menu_dialog
+    menu_highlight = theme_menu_dialog_highlight
     menu_item_count = scenario_count
     CALL menu_select(MENU_NO_KEYS, scenario_now)
     picked = 0

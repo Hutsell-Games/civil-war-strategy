@@ -1,0 +1,10 @@
+#! theme original
+# The script title.keys under the original theme (openspec/changes/themes, design D8).
+# The title menu; Esc there shows the title menu again; then Quit.
+play until 2:C
+state
+key esc
+play until 2:C
+state
+text q
+repeat space

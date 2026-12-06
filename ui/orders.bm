@@ -12,11 +12,11 @@ SUB menu_commands
     DO
         menu_col = PANEL_COL
         menu_row = 13
-        COLOR COLOR_LIGHT_CYAN
+        COLOR theme_message
         LOCATE menu_row - 2, menu_col
         PRINT "esc=Main Menu"
-        menu_highlight = COLOR_WHITE
-        menu_color = COLOR_CYAN
+        menu_highlight = theme_menu_pick_highlight
+        menu_color = theme_menu_pick
         menu_text$(0) = "Commands"
         menu_text$(COMMANDS_CANCEL) = "Cancel"
         menu_text$(COMMANDS_FORTIFY) = menu_entry$("Fortify", NOT fort_affordable(current_side))

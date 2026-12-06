@@ -38,7 +38,7 @@ SUB menu_utility
         menu_item_count = UTILITY_HISTORY
         menu_col = PANEL_COL
         menu_row = 11
-        COLOR COLOR_LIGHT_CYAN
+        COLOR theme_message
         LOCATE menu_row - 2, menu_col
         PRINT "esc=Main Menu"
         IF opt_players = PLAYERS_ONE THEN
@@ -172,7 +172,7 @@ SUB menu_option_sound (picked)
     picked = TRUE
 END SUB
 
-' Display: how long a message stays, or the other set of colors.
+' Display: how long a message stays, the other set of colors, or the theme.
 SUB menu_option_display
     menu_text$(0) = "Display"
     menu_text$(1) = "Fast"
@@ -183,9 +183,10 @@ SUB menu_option_display
     IF opt_alt_colors = ALT_COLORS_ON THEN
         menu_text$(DISPLAY_SPEED_ROWS + 1) = "Alt Color"
     END IF
+    menu_text$(DISPLAY_SPEED_ROWS + 2) = "Theme"
     menu_col = PANEL_COL
     menu_row = 15
-    menu_item_count = DISPLAY_SPEED_ROWS + 1
+    menu_item_count = DISPLAY_SPEED_ROWS + 2
     CALL menu_select(MENU_PLAIN, option_display_row)
     CALL clear_right_panel
     SELECT CASE menu_choice
@@ -199,7 +200,49 @@ SUB menu_option_display
             CLS
             CALL draw_map
             CALL draw_top_bar
+        CASE DISPLAY_SPEED_ROWS + 2
+            CALL menu_option_theme
     END SELECT
+END SUB
+
+' Theme: the themes of themes/THEMES.LST, starting on the one in use. The theme picked is used at
+' once and written to CWS.CFG, so that the next start has it too. Its fonts take the place of the
+' fonts in use (theme_change), its mountains are loaded, and the bare map is drawn again rather
+' than copied from map_base. A theme whose file or font cannot be read is not used: its error
+' shows on the bottom line, in pieces when it is longer than the line (say_in_pieces).
+SUB menu_option_theme
+    DIM theme AS INTEGER
+    menu_text$(0) = "Theme"
+    FOR theme = 1 TO theme_count
+        menu_text$(theme) = theme_title$(theme)
+    NEXT theme
+    menu_col = PANEL_COL
+    menu_row = 15
+    menu_item_count = theme_count
+    CALL menu_select(MENU_PLAIN, theme_now)
+    CALL clear_right_panel
+    IF menu_choice < 1 OR menu_choice > theme_count THEN
+        EXIT SUB
+    END IF
+    ' The copy of the bare map holds the screen's font, which _FREEFONT refuses to free while any
+    ' image uses it. draw_map makes the copy again.
+    IF map_base < -1 THEN
+        _FREEIMAGE map_base
+        map_base = 0
+    END IF
+    IF NOT theme_change(menu_choice) THEN
+        CALL say_in_pieces(theme_error$, PAUSE_LONG)
+        CALL clear_bottom_line
+        EXIT SUB
+    END IF
+    CALL theme_apply_palette(screen_image)
+    opt_theme$ = theme_folder$(theme_now)
+    CALL config_write_theme
+    CALL load_mountain_picture
+    _FONT screen_font
+    CLS
+    CALL draw_map
+    CALL draw_top_bar
 END SUB
 
 ' Balance: the menu with the faces. picked is FALSE when the player left it with Esc.
@@ -243,7 +286,7 @@ SUB menu_option_events
             menu_text$(row) = menu_text$(row) + " " + CHR$(17) ' Left arrow
         END IF
     NEXT row
-    menu_color = COLOR_MAGENTA
+    menu_color = theme_menu_dialog
     CALL menu_select(MENU_PLAIN, option_event_balance_row)
 
     CALL option_set_event_balance(menu_choice)
@@ -257,9 +300,9 @@ SUB menu_option_events
         prompt_col = 49
     END IF
     CALL clear_bottom_line
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
     PRINT "Random Events : "; setting$;
-    COLOR COLOR_YELLOW
+    COLOR theme_prompt
     PRINT TAB(prompt_col); "press a key";
     CALL wait_key("R")
     CLS

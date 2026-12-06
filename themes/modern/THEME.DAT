@@ -1,0 +1,77 @@
+; Civil War Strategy: the modern theme.
+;
+; A theme is a folder of themes/ with a THEME.DAT like this one, and a line in themes/THEMES.LST,
+; which gives the name the Utility menu shows (Display, then Theme). To make a theme, copy this
+; folder, change the values, and add a line for it to THEMES.LST.
+;
+; Each line is "name = value". A ";" starts a comment. A value left out keeps the value below,
+; so a theme's file may hold only the lines it changes. A name the game does not know, or a value
+; that the name does not allow, stops the game with a message naming the file and the line.
+;
+; A color is one of the 16 colors of the screen, by its number or by its name: 0 black, 1 blue,
+; 2 green, 3 cyan, 4 red, 5 magenta, 6 brown, 7 gray, 8 dark gray, 9 light blue, 10 light green,
+; 11 light cyan, 12 light red, 13 light magenta, 14 yellow, 15 white. The game does not check
+; that two colors differ: a menu's highlight in its frame's color cannot be seen.
+;
+; The palette sets the red, green and blue of each of the 16 colors, as six hexadecimal digits:
+; palette_1 = 000060 shows everything in color 1 in a darker blue, the pictures included. The
+; defaults are the colors of the screen of the DOS game, SCREEN 12.
+;
+; A picture file in the theme's folder, of a name that graphics/ has (MTN.PNG, FACE1.PNG), is
+; drawn in place of the one in graphics/. It must be of the same size, in the 16 colors.
+;
+; The values below are the modern theme's own. Keep this file as it is: the game's defaults are
+; the same values, and a new theme starts from a copy.
+;
+; Written by tools/theme/make_theme.py from tools/theme/values.txt, which is where a value is
+; added or its default changed.
+
+; Text.
+font = TERMINUS.TTF              ; the font of the screen's text, a monospace TrueType file. The game loads it at 32 pixels for the text and at 16 for printed city names. At 32 its letters must be 16 by 32 pixels
+city_names = printed             ; the cities' names on the map: printed in small letters of the font, each placed clear of the marks, or strokes, the DOS game's capitals at fixed places below each city (printed, strokes)
+city_name_outline = outline      ; around a printed name: an outline of city_name_outline_color around each letter, the land or sea under the name cleared to its own color, or nothing. Stroke capitals have none (outline, cleared, none)
+city_name = white                ; the letters of a city's name
+port_name = light cyan           ; the letters of the name of a port, a city on the sea or on a river
+city_name_outline_color = black  ; the outline around a printed name's letters
+
+; Palette.
+palette_0 = 000000               ; color 0, black
+palette_1 = 0000aa               ; color 1, blue
+palette_2 = 00aa00               ; color 2, green
+palette_3 = 00aaaa               ; color 3, cyan
+palette_4 = aa0000               ; color 4, red
+palette_5 = aa00aa               ; color 5, magenta
+palette_6 = aa5500               ; color 6, brown
+palette_7 = aaaaaa               ; color 7, gray
+palette_8 = 555555               ; color 8, dark gray
+palette_9 = 5555ff               ; color 9, light blue
+palette_10 = 55ff55              ; color 10, light green
+palette_11 = 55ffff              ; color 11, light cyan
+palette_12 = ff5555              ; color 12, light red
+palette_13 = ff55ff              ; color 13, light magenta
+palette_14 = ffff55              ; color 14, yellow
+palette_15 = ffffff              ; color 15, white
+
+; The sides.
+union = light blue               ; the Union's color: its cities on the map, its lines in the reports, its part of the top bar
+rebel = gray                     ; the Rebels' color, as union is the Union's
+union_bright = light blue        ; the Union's bright color: its trains, the heading of its army report and of its computer's turn
+rebel_bright = white             ; the Rebels' bright color, as union_bright is the Union's
+union_panel = blue               ; the Union's panel: the box of its player's turn and of its victory
+rebel_panel = gray               ; the Rebels' panel, as union_panel is the Union's
+neutral_city = light red         ; the dot of a city that neither side holds
+
+; Menus.
+menu = red                       ; the frame of the main menu and of every menu in its style (Utility, Inform, Display, ...)
+menu_highlight = light cyan      ; the entry picked in those menus
+menu_pick = cyan                 ; the frame of a menu that picks an army, a city, a leader or where to go, and of Commands
+menu_pick_highlight = white      ; the entry picked in those menus
+menu_dialog = magenta            ; the frame of the title menu, the scenarios, Quit, Supply and Random Events
+menu_dialog_highlight = white    ; the entry picked in those menus
+
+; Messages.
+message = light cyan             ; the bottom line's messages and the notes beside a menu
+prompt = yellow                  ; press a key, and the other lines that wait for the player
+warning = light red              ; what is short: an army's supply in the panel when it is low
+emphasis = white                 ; news on the bottom line: a leader replaced, an army cut off, an event, the raiders
+alert_box = red                  ; the box of a message that must be seen: a city fallen, an event

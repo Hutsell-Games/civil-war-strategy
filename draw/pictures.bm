@@ -129,7 +129,7 @@ END SUB
 ' The title screen. It also takes the capital's star from the icon file, for draw_cities.
 SUB draw_title
     CALL screen_show
-    CALL draw_picture(100, 100, GFXDIR + "CWSICON.PNG")
+    CALL draw_picture(100, 100, graphic_file$("CWSICON.PNG"))
     GET (101, 101)-(113, 113), pic_capital()
     CLS
     COLOR COLOR_LIGHT_CYAN

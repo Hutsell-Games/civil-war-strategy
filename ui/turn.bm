@@ -98,7 +98,7 @@ SUB turn_resolve
     CALL turn_boost_computer_short_of_cities(SIDE_REBEL)
     IF opt_players = PLAYERS_TWO THEN
         CALL clear_bottom_line
-        COLOR COLOR_YELLOW
+        COLOR theme_prompt
         PRINT "press a key";
         CALL wait_key("K")
     END IF

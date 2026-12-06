@@ -1,0 +1,11 @@
+; Civil War Strategy: the original theme, the look the game had before its text was in Terminus
+; and its cities' names were printed: the VGA font of the DOS game, and the DOS game's stroke
+; capitals for the cities' names.
+;
+; It holds only the values that differ from the modern theme's. themes/modern/THEME.DAT lists
+; every value, with what it does.
+
+font = VGA16.TTF        ; the DOS game's VGA font, 8 by 16, at twice its size (tools/theme/README.md; its license: VGA16-LICENSE.TXT)
+city_names = strokes    ; the DOS game's capitals
+city_name = black
+port_name = light green

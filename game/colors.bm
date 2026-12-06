@@ -1,36 +1,38 @@
-' The colors of the Civil War's sides, in the reports, the top bar and the map.
+' The colors of the Civil War's sides, in the reports, the top bar and the map. They are roles of
+' the theme (io/theme_values.bi); the modern theme's are the colors the game always had.
 
-' The side's color: light blue for the Union, gray for the Rebels. Any other side gets the
-' Union's color, as each test of SIDE_REBEL that this replaced did.
+' The side's color: the theme's union or rebel, light blue and gray in the modern theme. Any
+' other side gets the Union's color, as each test of SIDE_REBEL that this replaced did.
 FUNCTION side_color_of (side)
-    side_color_of = COLOR_LIGHT_BLUE
+    side_color_of = theme_union
     IF side = SIDE_REBEL THEN
-        side_color_of = COLOR_GRAY
+        side_color_of = theme_rebel
     END IF
 END FUNCTION
 
-' The side's bright color: light blue for the Union, white for the Rebels. The trains are
-' painted in it, and the headings of the army report and of the computer's turn print in it.
+' The side's bright color: the theme's union_bright or rebel_bright, light blue and white in the
+' modern theme. The trains are painted in it, and the headings of the army report and of the
+' computer's turn print in it.
 FUNCTION side_bright_color (side)
-    side_bright_color = COLOR_LIGHT_BLUE
+    side_bright_color = theme_union_bright
     IF side = SIDE_REBEL THEN
-        side_bright_color = COLOR_WHITE
+        side_bright_color = theme_rebel_bright
     END IF
 END FUNCTION
 
-' The side's panel color: blue for the Union, gray for the Rebels. It fills the box of a
-' player's turn and of a victory, and frames a surrender. 8 minus it is the other side's.
+' The side's panel color: the theme's union_panel or rebel_panel, blue and gray in the modern
+' theme. It fills the box of a player's turn and of a victory, and frames a surrender.
 FUNCTION side_panel_color (side)
-    side_panel_color = COLOR_BLUE
+    side_panel_color = theme_union_panel
     IF side = SIDE_REBEL THEN
-        side_panel_color = COLOR_GRAY
+        side_panel_color = theme_rebel_panel
     END IF
 END FUNCTION
 
-' The color of a city's dot on the map: its owner's, or light red for a neutral city.
+' The color of a city's dot on the map: its owner's, or the theme's neutral_city.
 FUNCTION city_dot_color (city)
     city_dot_color = side_color_of(city_owner(city))
     IF city_owner(city) = SIDE_NONE THEN
-        city_dot_color = COLOR_LIGHT_RED
+        city_dot_color = theme_neutral_city
     END IF
 END FUNCTION

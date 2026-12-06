@@ -10,12 +10,13 @@ SUB hall_of_fame
     DIM commander$
     DIM hall_name$(2, HALL_OF_FAME_PLACES)
     DIM hall_score(2, HALL_OF_FAME_PLACES)
-    COLOR COLOR_YELLOW
+    COLOR theme_prompt
     LOCATE 28, 1
     PRINT "press a key";
     CALL wait_key("H")
     SCREEN 0
     _FONT screen_font
+    CALL theme_apply_palette(0)
     CALL window_fit(_WIDTH * _FONTWIDTH, _HEIGHT * _FONTHEIGHT)
     COLOR COLOR_YELLOW, COLOR_MAGENTA
     CLS
@@ -89,7 +90,7 @@ SUB check_victory_conditions
     COLOR COLOR_YELLOW
     IF victory_time_near THEN
         message$ = "Time almost expired (" + month_name$(victory_rule(VICTORY_MONTH)) + "," + STR$(victory_rule(VICTORY_YEAR)) + ")"
-        CALL show_message_box(message$, COLOR_RED)
+        CALL show_message_box(message$, theme_alert_box)
     END IF
     FOR side = SIDE_UNION TO SIDE_REBEL
         own_troops = side_field_troops(side)
@@ -111,17 +112,17 @@ SUB victory_warnings (side, own_troops, enemy_troops)
     COLOR COLOR_YELLOW
     IF victory_near_cities(side) THEN
         message$ = side_name$(side) + " side almost controls" + STR$(victory_rule(VICTORY_CITIES)) + " cities"
-        CALL show_message_box(message$, COLOR_RED)
+        CALL show_message_box(message$, theme_alert_box)
     END IF
 
     IF victory_near_income(side) THEN
         message$ = side_name$(side) + " side close to" + STR$(victory_rule(VICTORY_INCOME)) + " % of total income"
-        CALL show_message_box(message$, COLOR_RED)
+        CALL show_message_box(message$, theme_alert_box)
     END IF
 
     IF victory_near_force(own_troops, enemy_troops) THEN
         message$ = side_name$(side) + " side close to" + STR$(victory_rule(VICTORY_FORCE_RATIO)) + ":1 strength ratio"
-        CALL show_message_box(message$, COLOR_RED)
+        CALL show_message_box(message$, theme_alert_box)
     END IF
 END SUB
 
@@ -177,7 +178,7 @@ SUB end_game (side, rule)
     CALL print_centered(14, reason$)
 
     CALL menu_set_two("End Game", "Yes", "No-Override")
-    menu_color = COLOR_RED
+    menu_color = theme_menu
     menu_col = 27
     menu_row = 18
     menu_highlight = COLOR_WHITE

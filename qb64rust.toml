@@ -12,7 +12,7 @@ one-statement-per-line = true
 # there, so what it writes (CWS.CFG, HISCORE.CWS, saved games) stays out of the repo. A file is copied when the
 # copy is missing or older than the repo's.
 [build]
-copy = ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios", "docs/CWSDOC.TXT"]
+copy = ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios", "themes", "docs/CWSDOC.TXT"]
 
 # QB64Rust's language extensions that the game uses, in every source file and in tests/rules_test.bas
 # (QB64Rust's docs\MANUAL.md, "The settings file"). ENUM is a checked type: cws.bi declares the

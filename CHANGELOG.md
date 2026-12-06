@@ -18,9 +18,16 @@ source rather than extending version 1.61.
   narrower than the original's capitals. They are white in a black outline, and
   light cyan for a port, so they read over rivers, roads and the mountains. A
   name is centered below its city. One that would cross another name, a city's
-  mark or a flag's place moves a few pixels aside or down. The knob
-  `map_name_style` picks another look: 1 is black letters in a white outline,
-  3 is black letters on cleared land.
+  mark or a flag's place moves a few pixels aside or down.
+- Themes: the Utility menu's Display has a Theme entry, which picks how the
+  game looks. Modern is the look above. Original is the DOS game's: its VGA
+  font, at twice the size, and the map's names in its black capitals, light
+  green for a port. A theme is a folder of `themes` with a `THEME.DAT`, which
+  sets the font, how the names are drawn, the red, green and blue of each of
+  the 16 colors, and which color the sides, the menus and the messages use. It
+  may also hold its own pictures. The theme picked is kept in `CWS.CFG`. The
+  knob `map_name_style` is gone: its looks are the theme's `city_name_outline`
+  and the names' colors.
 - On a desktop too small for the window, it opens as large as fits, and the screen
   is scaled into it smoothly. In a browser, the game starts at 1280×960.
 - The map appears at once when it is drawn again, after a report, a menu or the

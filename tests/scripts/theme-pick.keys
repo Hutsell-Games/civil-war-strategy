@@ -1,0 +1,46 @@
+#! seed 1861
+#! files CWS.CFG
+# Civil War Strategy: picking a theme (openspec/changes/themes, design D8). In March 1861 as the Union: the Utility
+# menu, Display, Theme: Original, which draws the map again in the VGA font with the names in strokes; then Display,
+# Theme: Modern again. Then Files, Quit, Yes. CWS.CFG is checked after the run: picking a theme writes its folder
+# as the 18th field.
+
+# The title menu: Start NEW Game; the scenario menu: the Standard Map; March 1861, the main menu: UTILITY.
+play until 2:C
+digest
+text s
+play until 2:S
+text s
+play until 2:M
+digest
+text u
+# Display: Theme, a menu of the two themes that starts on Modern
+prompt
+text d
+prompt
+text t
+prompt
+state
+# Original: the map and the top bar are drawn again in it; the Utility menu again
+text o
+prompt
+state
+# Display: Theme: Modern
+text d
+prompt
+text t
+prompt
+state
+text m
+prompt
+state
+# Out to the main menu; Files, Quit, Yes
+key esc
+play until 2:M
+text f
+prompt
+text q
+prompt
+state
+text y
+repeat space

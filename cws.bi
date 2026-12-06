@@ -25,6 +25,7 @@ CONST MAX_EXPERIENCE = 10
 CONST MAX_LEADER_RATING = 9
 CONST MAX_CASH = 19999
 CONST MAX_SCENARIOS = 9
+CONST MAX_THEMES = 9
 ' The save slots, cws1.sav to cws9.sav (save_file_name$).
 CONST SAVE_SLOTS = 9
 ' The Hall of Fame (HISCORE.CWS) keeps this many places for each side, and names of at most
@@ -289,9 +290,11 @@ CONST AGGRESSION_LOWEST = 0
 CONST AGGRESSION_HIGHEST = 5
 ' CWS.CFG holds CONFIG_FIELDS fields, in config_write's order. The battle totals of all games
 ' are four of them from CONFIG_TOTALS_FIELD on: the battles won by the Union and the Rebels,
-' then their losses.
-CONST CONFIG_FIELDS = 17
+' then their losses. The last, CONFIG_THEME_FIELD, is the theme's folder, which a file from
+' before themes does not have.
+CONST CONFIG_FIELDS = 18
 CONST CONFIG_TOTALS_FIELD = 12
+CONST CONFIG_THEME_FIELD = 18
 ' The rules of victory_rule(): when the time runs out, and the cities, income, capital and force ratio
 ' that win. A rule that is off is 0 or negative.
 CONST VICTORY_MONTH = 1
@@ -417,6 +420,10 @@ DIM SHARED all_battles_won&(2), all_casualties&(2)
 ' The scenarios of scenarios/SCENARIOS.LST (load_scenario_list, io/files.bm): each one's folder
 ' and title. scenario_now is the row of the scenario the game is on.
 DIM SHARED scenario_count, scenario_now, scenario_folder$(MAX_SCENARIOS), scenario_title$(MAX_SCENARIOS)
+' The themes of themes/THEMES.LST (load_theme_list, io/theme_file.bm): each one's folder and the
+' name the menu shows. theme_now is the row of the theme in use. opt_theme$ is the folder that
+' CWS.CFG names (config_read).
+DIM SHARED theme_count, theme_now, theme_folder$(MAX_THEMES), theme_title$(MAX_THEMES), opt_theme$
 ' TRUE while the Utility menu's Vary Start may be used: in a new game until its first End Turn
 ' (game_reset, turn_next_player). A loaded game sets it to FALSE (load_game).
 DIM SHARED vary_start_open
@@ -467,3 +474,10 @@ DIM SHARED script_dice$, script_dice_now$
 ' $INCLUDE: 'io/tuning_knobs.bi'
 DIM SHARED tuning_error$
 CALL tuning_defaults
+' The theme's values: how the game looks, read from the THEME.DAT of the theme in use (load_theme,
+' io/theme_file.bm). Each has the name of its line in that file, and what it does is said in
+' themes/modern/THEME.DAT and tools/theme/values.txt, from which io/theme_values.bi is written.
+' Their defaults, the modern theme's, are set here, so that the unit tests see them too.
+' $INCLUDE: 'io/theme_values.bi'
+DIM SHARED theme_error$
+CALL theme_defaults

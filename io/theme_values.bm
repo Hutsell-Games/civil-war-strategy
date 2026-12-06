@@ -1,0 +1,257 @@
+' The theme's values: their defaults and their names. Written by tools/theme/make_theme.py from tools/theme/values.txt. Do not edit.
+' load_theme and the FUNCTIONs that check a value are in io/theme_file.bm.
+
+' Sets every value to its default, the modern theme's.
+SUB theme_defaults
+    theme_font$ = "TERMINUS.TTF"
+    theme_city_names = THEME_CITY_NAMES_PRINTED
+    theme_city_name_outline = THEME_CITY_NAME_OUTLINE_OUTLINE
+    theme_city_name = 15
+    theme_port_name = 11
+    theme_city_name_outline_color = 0
+    theme_palette_0& = &H000000&
+    theme_palette_1& = &H0000AA&
+    theme_palette_2& = &H00AA00&
+    theme_palette_3& = &H00AAAA&
+    theme_palette_4& = &HAA0000&
+    theme_palette_5& = &HAA00AA&
+    theme_palette_6& = &HAA5500&
+    theme_palette_7& = &HAAAAAA&
+    theme_palette_8& = &H555555&
+    theme_palette_9& = &H5555FF&
+    theme_palette_10& = &H55FF55&
+    theme_palette_11& = &H55FFFF&
+    theme_palette_12& = &HFF5555&
+    theme_palette_13& = &HFF55FF&
+    theme_palette_14& = &HFFFF55&
+    theme_palette_15& = &HFFFFFF&
+    theme_union = 9
+    theme_rebel = 7
+    theme_union_bright = 9
+    theme_rebel_bright = 15
+    theme_union_panel = 1
+    theme_rebel_panel = 7
+    theme_neutral_city = 12
+    theme_menu = 4
+    theme_menu_highlight = 11
+    theme_menu_pick = 3
+    theme_menu_pick_highlight = 15
+    theme_menu_dialog = 5
+    theme_menu_dialog_highlight = 15
+    theme_message = 11
+    theme_prompt = 14
+    theme_warning = 12
+    theme_emphasis = 15
+    theme_alert_box = 4
+END SUB
+
+' Sets the value named key$ to value$. why$ is "" when it was set; otherwise it says why
+' not: no value of that name, or a value$ that the name does not allow.
+SUB theme_set (key$, value$, why$)
+    DIM number AS INTEGER
+    DIM rgb&
+    why$ = ""
+    SELECT CASE key$
+        CASE "font"
+            IF theme_file_ok(key$, value$, why$) THEN
+                theme_font$ = value$
+            END IF
+        CASE "city_names"
+            number = theme_word(key$, value$, "printed strokes", why$)
+            IF number > 0 THEN
+                theme_city_names = number
+            END IF
+        CASE "city_name_outline"
+            number = theme_word(key$, value$, "outline cleared none", why$)
+            IF number > 0 THEN
+                theme_city_name_outline = number
+            END IF
+        CASE "city_name"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_city_name = number
+            END IF
+        CASE "port_name"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_port_name = number
+            END IF
+        CASE "city_name_outline_color"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_city_name_outline_color = number
+            END IF
+        CASE "palette_0"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_0& = rgb&
+            END IF
+        CASE "palette_1"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_1& = rgb&
+            END IF
+        CASE "palette_2"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_2& = rgb&
+            END IF
+        CASE "palette_3"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_3& = rgb&
+            END IF
+        CASE "palette_4"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_4& = rgb&
+            END IF
+        CASE "palette_5"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_5& = rgb&
+            END IF
+        CASE "palette_6"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_6& = rgb&
+            END IF
+        CASE "palette_7"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_7& = rgb&
+            END IF
+        CASE "palette_8"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_8& = rgb&
+            END IF
+        CASE "palette_9"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_9& = rgb&
+            END IF
+        CASE "palette_10"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_10& = rgb&
+            END IF
+        CASE "palette_11"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_11& = rgb&
+            END IF
+        CASE "palette_12"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_12& = rgb&
+            END IF
+        CASE "palette_13"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_13& = rgb&
+            END IF
+        CASE "palette_14"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_14& = rgb&
+            END IF
+        CASE "palette_15"
+            rgb& = theme_rgb&(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_palette_15& = rgb&
+            END IF
+        CASE "union"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_union = number
+            END IF
+        CASE "rebel"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_rebel = number
+            END IF
+        CASE "union_bright"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_union_bright = number
+            END IF
+        CASE "rebel_bright"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_rebel_bright = number
+            END IF
+        CASE "union_panel"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_union_panel = number
+            END IF
+        CASE "rebel_panel"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_rebel_panel = number
+            END IF
+        CASE "neutral_city"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_neutral_city = number
+            END IF
+        CASE "menu"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_menu = number
+            END IF
+        CASE "menu_highlight"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_menu_highlight = number
+            END IF
+        CASE "menu_pick"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_menu_pick = number
+            END IF
+        CASE "menu_pick_highlight"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_menu_pick_highlight = number
+            END IF
+        CASE "menu_dialog"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_menu_dialog = number
+            END IF
+        CASE "menu_dialog_highlight"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_menu_dialog_highlight = number
+            END IF
+        CASE "message"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_message = number
+            END IF
+        CASE "prompt"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_prompt = number
+            END IF
+        CASE "warning"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_warning = number
+            END IF
+        CASE "emphasis"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_emphasis = number
+            END IF
+        CASE "alert_box"
+            number = theme_color(key$, value$, why$)
+            IF why$ = "" THEN
+                theme_alert_box = number
+            END IF
+        CASE ELSE
+            why$ = "unknown name: " + key$
+    END SELECT
+END SUB

@@ -60,12 +60,12 @@ SUB event_show_city (event, variant)
         EXIT SUB
     END IF
     CALL clear_bottom_line
-    COLOR COLOR_WHITE
+    COLOR theme_emphasis
     PRINT event_message$(event_text$(event, variant));
     CALL draw_cities
     CALL wait_seconds(opt_pause!)
     CALL clear_bottom_line
-    CALL show_message_box(event_message$(event_outcome$(event)), COLOR_RED)
+    CALL show_message_box(event_message$(event_outcome$(event)), theme_alert_box)
     CALL wait_seconds(opt_pause!)
 END SUB
 

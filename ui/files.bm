@@ -124,7 +124,7 @@ END SUB
 ' all games, with the battles fought since it was last written.
 SUB menu_quit (action AS FilesAction)
     CALL menu_set_two("Quit", "Yes", "No")
-    menu_color = COLOR_MAGENTA
+    menu_color = theme_menu_dialog
     menu_col = PANEL_COL
     menu_row = 15
     CALL menu_select(MENU_PLAIN, 2)

@@ -1,0 +1,61 @@
+# The values a theme sets, one line each: name | kind | default | what it is.
+# The kinds:
+#   file             a file's name, looked for in the theme's folder, then in graphics/
+#   word <w> <w> ... one of the words; the code reads a number, THEME_<NAME>_<WORD>
+#   color            one of the 16 colors, by its number 0 to 15 or by its name ("light green")
+#   rgb              a color's red, green and blue, as six hexadecimal digits (ff8000)
+# The defaults are the modern theme: the look of the game before there were themes.
+# A line in [brackets] starts a group. tools/theme/make_theme.py writes io/theme_values.bi,
+# io/theme_values.bm and themes/modern/THEME.DAT from this file. To add a value: add its line
+# here, run make_theme.py, and use the variable in the code (theme_<name>, with $ for a file and
+# & for an rgb).
+
+[Text]
+font | file | TERMINUS.TTF | the font of the screen's text, a monospace TrueType file. The game loads it at 32 pixels for the text and at 16 for printed city names. At 32 its letters must be 16 by 32 pixels
+city_names | word printed strokes | printed | the cities' names on the map: printed in small letters of the font, each placed clear of the marks, or strokes, the DOS game's capitals at fixed places below each city
+city_name_outline | word outline cleared none | outline | around a printed name: an outline of city_name_outline_color around each letter, the land or sea under the name cleared to its own color, or nothing. Stroke capitals have none
+city_name | color | white | the letters of a city's name
+port_name | color | light cyan | the letters of the name of a port, a city on the sea or on a river
+city_name_outline_color | color | black | the outline around a printed name's letters
+
+[Palette]
+palette_0 | rgb | 000000 | color 0, black
+palette_1 | rgb | 0000aa | color 1, blue
+palette_2 | rgb | 00aa00 | color 2, green
+palette_3 | rgb | 00aaaa | color 3, cyan
+palette_4 | rgb | aa0000 | color 4, red
+palette_5 | rgb | aa00aa | color 5, magenta
+palette_6 | rgb | aa5500 | color 6, brown
+palette_7 | rgb | aaaaaa | color 7, gray
+palette_8 | rgb | 555555 | color 8, dark gray
+palette_9 | rgb | 5555ff | color 9, light blue
+palette_10 | rgb | 55ff55 | color 10, light green
+palette_11 | rgb | 55ffff | color 11, light cyan
+palette_12 | rgb | ff5555 | color 12, light red
+palette_13 | rgb | ff55ff | color 13, light magenta
+palette_14 | rgb | ffff55 | color 14, yellow
+palette_15 | rgb | ffffff | color 15, white
+
+[The sides]
+union | color | light blue | the Union's color: its cities on the map, its lines in the reports, its part of the top bar
+rebel | color | gray | the Rebels' color, as union is the Union's
+union_bright | color | light blue | the Union's bright color: its trains, the heading of its army report and of its computer's turn
+rebel_bright | color | white | the Rebels' bright color, as union_bright is the Union's
+union_panel | color | blue | the Union's panel: the box of its player's turn and of its victory
+rebel_panel | color | gray | the Rebels' panel, as union_panel is the Union's
+neutral_city | color | light red | the dot of a city that neither side holds
+
+[Menus]
+menu | color | red | the frame of the main menu and of every menu in its style (Utility, Inform, Display, ...)
+menu_highlight | color | light cyan | the entry picked in those menus
+menu_pick | color | cyan | the frame of a menu that picks an army, a city, a leader or where to go, and of Commands
+menu_pick_highlight | color | white | the entry picked in those menus
+menu_dialog | color | magenta | the frame of the title menu, the scenarios, Quit, Supply and Random Events
+menu_dialog_highlight | color | white | the entry picked in those menus
+
+[Messages]
+message | color | light cyan | the bottom line's messages and the notes beside a menu
+prompt | color | yellow | press a key, and the other lines that wait for the player
+warning | color | light red | what is short: an army's supply in the panel when it is low
+emphasis | color | white | news on the bottom line: a leader replaced, an army cut off, an event, the raiders
+alert_box | color | red | the box of a message that must be seen: a city fallen, an event

@@ -78,16 +78,18 @@ such as `rules\army\` beside `rules\army.bm`. A subfolder keeps the rule of its 
 | `draw\icons.bm` | The flags of armies and trains, and the large flags |
 | `draw\ships.bm` | The ships' icons and pictures |
 | `draw\pictures.bm` | The cannon, the Chesapeake's shore, the title screen, and `load_picture` |
-| `game\colors.bm` | The sides' colors |
+| `game\colors.bm` | The sides' colors, from the theme's roles |
 | `game\tunes.bm` | Shenandoah, the title's tune, each side's tune, and the tunes of a surrender and a raid |
 | `game\victory_screens.bm` | The victory and surrender screens |
 | `io\files.bm` | The scenario list, a scenario, the map, saved games, `cws.cfg`, the battle summary, the Hall of Fame and the history file |
-| `io\text.bm` | Small text helpers that the data readers and `io\script.bm` share: trim, BOM strip, number test, list items, replace |
+| `io\text.bm` | Small text helpers that the data readers and `io\script.bm` share: trim, BOM strip, number test, list items, unquote, replace |
 | `io\events_file.bm` | The reader of `scenarios\EVENTS.DAT` |
 | `io\tuning_file.bm` | The reader of the tuning files: `scenarios\TUNING.DAT`, a scenario's own, and the list a saved game holds |
 | `io\tuning_knobs.bm`, `io\tuning_knobs.bi` | The tuning knobs' variables, defaults, names and ranges. Written by `tools\tuning\make_knobs.py` from `tools\tuning\knobs.txt`; not edited by hand |
+| `io\theme_file.bm` | The themes: the list `themes\THEMES.LST`, the reader of a `THEME.DAT`, the theme's fonts and palette, its picture files, and changing the theme from the menu |
+| `io\theme_values.bm`, `io\theme_values.bi` | The theme's values: their variables, defaults and names. Written by `tools\theme\make_theme.py` from `tools\theme\values.txt`; not edited by hand |
 | `io\script.bm` | The hooks for `tests\play.py`: the seed, forced dice, the key waits and the fixed date |
-| `io\folders.bi` | The data folders, `GFXDIR` and `SCNDIR`, and the names of the settings, Hall of Fame and history files |
+| `io\folders.bi` | The data folders, `GFXDIR`, `SCNDIR` and `THEMEDIR`, and the names of the settings, Hall of Fame, history and theme files |
 
 Inside a file, a topic's procedures are together, and a procedure that is the way in comes before its
 parts (`ai_evaluate_move`, `menu_select`).

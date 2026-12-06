@@ -175,6 +175,7 @@ Each script is a keys file with lines that set up its run, which `play.py` reads
 #! data events-south         the files of tests\data\events-south go into the run's folder
 #! without graphics/MTN.PNG  files the run starts without
 #! dice 0,.05,.95;1          forced random numbers for the special events, a group for each month
+#! theme original            the theme the game starts in, a folder of themes (CWS_THEME, read only under a script)
 ```
 
 Each file a `#! files` line names becomes a last checkpoint, `file <name> <hash>`, or `file <name> missing`.
@@ -268,8 +269,11 @@ on a desktop nobody sees.
 | `bad-events` | A run with a `scenarios\EVENTS.DAT` that has a line the game cannot read: the game names the file, the line and the reason, and ends before the title |
 | `sound-union` | The game starts with music on as the Union: the title tune, the ironclads' announcement and an event's tune run, unheard |
 | `sound-rebel` | The same as the Rebels: "Shenandoah" at the title, and the tune of an event that favors the South |
+| `original-title`, `original-union-manassas`, `original-commands` | `title`, `union-manassas` and `commands` under the `original` theme (`#! theme original`): its font and its capitals on the map, in the title, a first turn, a battle and every report |
+| `theme-pick` | The Display menu's Theme: Original, the map drawn again in it, then Modern again. Checks `CWS.CFG`, whose 18th field names the theme |
+| `palette-theme` | `commands` under a test theme of `tests\data\palette-theme`, first in its `THEMES.LST`, that changes four colors of the palette and the roles `union` and `menu_highlight`. The mountains' picture and the Hall of Fame's text screen take the palette too |
 
-All but `title` and `files` are the scripts that QB64Rust's test corpus plays on its copy of this repo's
+All but `title`, `files` and the five scripts of themes are the scripts that QB64Rust's test corpus plays on its copy of this repo's
 `main` (`tests\corpus\screen\g12_game.*.keys` there), with this port's places. `files` was written again for
 this port, which can load a saved game (`docs\archived\devnotes-completed.md`, "Found").
 

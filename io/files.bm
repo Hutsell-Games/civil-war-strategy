@@ -379,11 +379,17 @@ END FUNCTION
 '   speed (2), and neutral events (5);
 ' - Realism below off is off and above on is on (G60). January campaigns and History other
 '   than off are on.
+' The theme's folder, opt_theme$, is the last field. A file from before themes has none, and
+' opt_theme$ is "" then; load_theme takes the first theme for a folder that the list does not hold.
 SUB config_read (side)
     DIM file_num AS INTEGER
     file_num = FREEFILE
     OPEN "I", file_num, SETTINGS_FILE
     INPUT #file_num, side, opt_graphics, opt_sound, opt_difficulty, opt_players, opt_pause!, opt_event_balance, train_capacity(SIDE_UNION), train_capacity(SIDE_REBEL), opt_winter_campaigns, opt_realism, all_battles_won&(SIDE_UNION), all_battles_won&(SIDE_REBEL), all_casualties&(SIDE_UNION), all_casualties&(SIDE_REBEL), opt_history, opt_ai_aggression
+    opt_theme$ = ""
+    IF NOT EOF(file_num) THEN
+        INPUT #file_num, opt_theme$
+    END IF
     CLOSE #file_num
     IF side <> SIDE_UNION AND side <> SIDE_REBEL THEN
         side = SIDE_UNION
@@ -412,37 +418,72 @@ SUB config_read (side)
     opt_ai_aggression = kept_between(opt_ai_aggression, AGGRESSION_LOWEST, AGGRESSION_HIGHEST)
 END SUB
 
-' Writes the current side, game settings and the battle totals of all games to CWS.CFG.
+' Writes the current side, game settings and the battle totals of all games to CWS.CFG, and the
+' theme's folder when one has been named. Without one the file keeps the 17 fields it had before
+' themes.
 SUB config_write (side)
     DIM file_num AS INTEGER
     file_num = FREEFILE
     OPEN "O", file_num, SETTINGS_FILE
     WRITE #file_num, side, opt_graphics, opt_sound, opt_difficulty, opt_players, opt_pause!, opt_event_balance, train_capacity(SIDE_UNION), train_capacity(SIDE_REBEL), opt_winter_campaigns, opt_realism, all_battles_won&(SIDE_UNION), all_battles_won&(SIDE_REBEL), all_casualties&(SIDE_UNION), all_casualties&(SIDE_REBEL), opt_history, opt_ai_aggression
     CLOSE #file_num
+    IF opt_theme$ <> "" THEN
+        CALL config_write_theme
+    END IF
 END SUB
 
 ' Writes the battle totals of all games to CWS.CFG and leaves its other fields as they are there.
 ' The game's end and Quit keep the battles so; only Save and New Game write the settings.
-' CONFIG_FIELDS and CONFIG_TOTALS_FIELD give config_write's layout;
+' CONFIG_FIELDS, CONFIG_TOTALS_FIELD and CONFIG_THEME_FIELD give config_write's layout;
 ' TestConfigLayoutMatchesConfigWrite checks them against it.
 SUB config_write_totals
     DIM field$(CONFIG_FIELDS)
-    DIM item AS INTEGER
-    DIM text$
-    DIM file_num AS INTEGER
-    file_num = FREEFILE
-    OPEN "I", file_num, SETTINGS_FILE
-    FOR item = 1 TO CONFIG_FIELDS
-        INPUT #file_num, field$(item)
-    NEXT item
-    CLOSE #file_num
+    DIM count AS INTEGER
+    CALL config_read_fields(field$(), count)
     field$(CONFIG_TOTALS_FIELD) = LTRIM$(STR$(all_battles_won&(SIDE_UNION)))
     field$(CONFIG_TOTALS_FIELD + 1) = LTRIM$(STR$(all_battles_won&(SIDE_REBEL)))
     field$(CONFIG_TOTALS_FIELD + 2) = LTRIM$(STR$(all_casualties&(SIDE_UNION)))
     field$(CONFIG_TOTALS_FIELD + 3) = LTRIM$(STR$(all_casualties&(SIDE_REBEL)))
+    CALL config_write_fields(field$(), _MAX(count, CONFIG_TOTALS_FIELD + 3))
+END SUB
+
+' Writes the theme's folder, opt_theme$, to CWS.CFG and leaves its other fields as they are there.
+' The Theme menu calls it, so that a theme picked is kept without a Save.
+SUB config_write_theme
+    DIM field$(CONFIG_FIELDS)
+    DIM count AS INTEGER
+    CALL config_read_fields(field$(), count)
+    field$(CONFIG_THEME_FIELD) = opt_theme$
+    CALL config_write_fields(field$(), CONFIG_THEME_FIELD)
+END SUB
+
+' Reads CWS.CFG's fields as text into field$(), at most CONFIG_FIELDS; count is how many it has.
+' INPUT takes off the quotes of the theme's field; config_write_fields puts them back.
+SUB config_read_fields (field$(), count)
+    DIM file_num AS INTEGER
+    count = 0
+    file_num = FREEFILE
+    OPEN "I", file_num, SETTINGS_FILE
+    DO WHILE NOT EOF(file_num) AND count < CONFIG_FIELDS
+        count = count + 1
+        INPUT #file_num, field$(count)
+    LOOP
+    CLOSE #file_num
+END SUB
+
+' Writes field$(1) to field$(count) as CWS.CFG's one line, the theme's field in quotes, as WRITE
+' writes a text.
+SUB config_write_fields (field$(), count)
+    DIM item AS INTEGER
+    DIM text$
+    DIM file_num AS INTEGER
     text$ = field$(1)
-    FOR item = 2 TO CONFIG_FIELDS
-        text$ = text$ + "," + field$(item)
+    FOR item = 2 TO count
+        IF item = CONFIG_THEME_FIELD THEN
+            text$ = text$ + "," + CHR$(34) + field$(item) + CHR$(34)
+        ELSE
+            text$ = text$ + "," + field$(item)
+        END IF
     NEXT item
     file_num = FREEFILE
     OPEN "O", file_num, SETTINGS_FILE

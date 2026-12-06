@@ -7,7 +7,7 @@
 ' ship is built.
 SUB menu_navy_commands (side)
     DIM again AS INTEGER
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
     DO
         CALL navy_mark_side(side)
         CALL menu_navy(side)
@@ -115,7 +115,7 @@ SUB menu_navy_sail (side, again)
 
     CALL navy_list_ports(side, cities(), count)
     CALL menu_set_cities(cities(), count)
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
     LOCATE 11, PANEL_TEXT_COL
     IF NOT fleet_is_at_sea(side) THEN
         PRINT city_name$(fleet_city(side))
@@ -123,7 +123,7 @@ SUB menu_navy_sail (side, again)
         PRINT "Raiding"
     END IF
     menu_text$(0) = "To"
-    menu_color = COLOR_CYAN
+    menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 12
 
@@ -186,7 +186,7 @@ SUB menu_navy_combat (side)
         CALL navy_combat_draw
         DO
             CALL menu_set_two("Options", "Attack", "Retreat")
-            menu_color = COLOR_CYAN
+            menu_color = theme_menu_pick
             menu_highlight = COLOR_YELLOW
             menu_col = 50
             menu_row = 18

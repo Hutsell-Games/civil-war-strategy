@@ -84,7 +84,7 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   "-", and every script that shows such a menu is recorded again.
 - **Mouse menus.** The menus read only keys (`menu_select`, `ui\menu.bm`). `_MOUSEINPUT` could let a player
   click a row.
-- **The numbers that are not tuning knobs yet.** `scenarios\TUNING.DAT` holds 149 knobs (2026-12-04;
+- **The numbers that are not tuning knobs yet.** `scenarios\TUNING.DAT` holds 148 knobs (2026-12-06, after `map_name_style` became a theme's;
   knobs: user, 2026-11-16; `tools\tuning\knobs.txt`). Left as numbers in the code, each for a reason:
   - **Thresholds that give a formula its shape**: the size ratios of `battle_strengths` (.2, .5, 1.5, 3,
     10), the odds bands' edges of `ai_attack_score`, and the strength ratios of `ai_stay_weight` (1.5, 2,

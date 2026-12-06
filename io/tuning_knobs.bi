@@ -36,4 +36,3 @@ DIM SHARED ai_cautious_army_size, ai_cautious_odds#, ai_poor_odds_penalty, ai_re
 DIM SHARED ai_no_supply_penalty, ai_odds_bad_penalty, ai_odds_low_penalty, ai_odds_even_penalty
 DIM SHARED ai_odds_good_bonus, ai_attack_spread, ai_armies_base, ai_armies_per_side
 DIM SHARED ai_armies_spread, ai_fleet_wanted, ai_reinforce_below, ai_fortify_cash
-DIM SHARED map_name_style

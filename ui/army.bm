@@ -11,7 +11,7 @@ SUB menu_army_combine (side, found)
     DIM cities(MAX_CITIES) AS INTEGER
     DIM count AS INTEGER
     found = FALSE
-    menu_color = COLOR_CYAN
+    menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 2
     CALL army_list_combine_cities(side, cities(), count)
@@ -42,8 +42,8 @@ END SUB
 SUB menu_raze_fort (raze)
     menu_col = PANEL_COL
     menu_row = 15
-    menu_highlight = COLOR_WHITE
-    menu_color = COLOR_CYAN
+    menu_highlight = theme_menu_pick_highlight
+    menu_color = theme_menu_pick
     CALL menu_set_two("Raze ?", "No", "Yes")
     CALL menu_select(MENU_PLAIN, 1)
     CALL clear_right_panel
@@ -66,7 +66,7 @@ SUB menu_army_move
     menu_row = 12
 
     CALL draw_army_stats(army)
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
     LOCATE 11, PANEL_TEXT_COL
     PRINT city_name$(city)
     menu_item_count = 0
@@ -77,7 +77,7 @@ SUB menu_army_move
     CALL menu_bubble_sort(menu_item_count)
 
     menu_highlight = COLOR_LIGHT_GREEN
-    menu_color = COLOR_CYAN
+    menu_color = theme_menu_pick
     CALL menu_select(MENU_CITY_ARMY, 1)
     CALL clear_right_panel
     IF menu_choice < 0 THEN
@@ -106,7 +106,7 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     DIM last_army AS INTEGER
     DIM first_army AS INTEGER
     DIM candidate AS INTEGER
-    menu_color = COLOR_CYAN
+    menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 5
     army = 0
@@ -127,7 +127,7 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     END IF
     menu_text$(0) = "From"
     CALL menu_bubble_sort(menu_item_count)
-    menu_highlight = COLOR_WHITE
+    menu_highlight = theme_menu_pick_highlight
     CALL menu_select(MENU_CITY_BOX, 1)
     CALL clear_right_panel
     IF menu_choice < 0 THEN
@@ -149,8 +149,8 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     CALL menu_bubble_sort(menu_item_count)
     menu_col = PANEL_COL
     menu_row = 15
-    menu_color = COLOR_CYAN
-    menu_highlight = COLOR_WHITE
+    menu_color = theme_menu_pick
+    menu_highlight = theme_menu_pick_highlight
     CALL menu_select(MENU_ARMY_STATS, 1)
     CALL clear_right_panel
     IF menu_choice < 0 THEN
@@ -215,7 +215,7 @@ SUB draw_recruit_funds (side)
     END IF
     menu_col = PANEL_COL
     menu_row = 12
-    menu_color = COLOR_CYAN
+    menu_color = theme_menu_pick
 END SUB
 
 ' The cities where a side may recruit (rules/army/recruit.bm), in the menu's color.
@@ -259,8 +259,8 @@ SUB menu_army_cancel (side)
     CALL menu_bubble_sort(menu_item_count)
     menu_col = PANEL_COL
     menu_row = 2
-    menu_color = COLOR_CYAN
-    menu_highlight = COLOR_WHITE
+    menu_color = theme_menu_pick
+    menu_highlight = theme_menu_pick_highlight
     menu_text$(0) = "Cancel"
     IF menu_item_count < 1 THEN
         CALL start_bottom_message
@@ -305,7 +305,7 @@ SUB menu_army_relieve (side)
     DIM army AS INTEGER
     DIM old_name$
     DIM new_name$
-    menu_color = COLOR_CYAN
+    menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 2
     first_army = side_first_army(side)
@@ -346,13 +346,13 @@ SUB menu_army_relieve (side)
         menu_text$(0) = "New Leader"
         menu_col = PANEL_COL
         menu_row = 2
-        menu_color = COLOR_CYAN
+        menu_color = theme_menu_pick
         CALL menu_select(MENU_PLAIN, 1)
         CALL clear_right_panel
     LOOP WHILE menu_choice < 1
     new_name$ = leader_name$(menu_value(menu_choice))
     CALL army_take_leader(army, menu_value(menu_choice))
-    COLOR COLOR_WHITE
+    COLOR theme_emphasis
     CALL say_in_current_color(new_name$ + " has replaced " + old_name$ + " in " + city_name$(army_city(army)), PAUSE_LONG)
     CALL draw_map_marker(army_city(army), 0, MapMark.Restore)
     CALL clear_bottom_line
@@ -369,7 +369,7 @@ SUB menu_army_retreat (defender, retreat_city)
     END IF
 
     menu_highlight = COLOR_LIGHT_MAGENTA
-    menu_color = COLOR_CYAN
+    menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 5
     menu_item_count = 0
@@ -406,8 +406,8 @@ SUB menu_supply (picked)
     menu_text$(0) = "Supply"
     menu_col = PANEL_COL
     menu_row = 5
-    menu_color = COLOR_MAGENTA
-    menu_highlight = COLOR_WHITE
+    menu_color = theme_menu_dialog
+    menu_highlight = theme_menu_dialog_highlight
     menu_item_count = 0
     FOR army = side_first_army(current_side) TO side_last_army(current_side)
         IF NOT army_in_city(army) OR army_supply(army) > 1 THEN
@@ -415,7 +415,7 @@ SUB menu_supply (picked)
         END IF
         IF army_supply_cut_off(army) THEN
             CALL clear_bottom_line
-            COLOR COLOR_WHITE
+            COLOR theme_emphasis
             PRINT side_name$(current_side); " army in "; city_name$(army_city(army)); " is CUT OFF !";
             CALL wait_seconds(opt_pause!)
             _CONTINUE

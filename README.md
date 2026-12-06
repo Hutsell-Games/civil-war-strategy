@@ -22,7 +22,7 @@ merge into `main`, and by hand once it is on `main` (Actions, Build, Run workflo
 (Python tests and unit tests on Windows, the whole-game scripts on Linux).
 
 Run the program in `build`, as Run in VS Code does. Each build copies the game's data files there
-(`[build]` `copy` in `qb64rust.toml`): `CWS.CFG`, `HISCORE.CWS`, `graphics` and `scenarios`. A file is
+(`[build]` `copy` in `qb64rust.toml`): `CWS.CFG`, `HISCORE.CWS`, `graphics`, `scenarios` and `themes`. A file is
 copied when the copy in `build` is missing or older, so an edit of a map or of `scenarios\TUNING.DAT`
 in the repo reaches the next build. The settings and Hall of Fame the game rewrites in `build` are kept,
 and so are its saved games and history files. So playing never changes the repo's `CWS.CFG`,
@@ -30,10 +30,15 @@ and so are its saved games and history files. So playing never changes the repo'
 
 The program reads its pictures from `graphics` and its map, setup, leaders and special events from
 `scenarios`, and the tuning knobs for playtesting from `scenarios\TUNING.DAT`, which says how to use
-them. Each map is a folder of `scenarios`: `standard` and `alternate`.
+them. Each map is a folder of `scenarios`: `standard` and `alternate`. How the game looks comes from
+`themes`: each theme is a folder with a `THEME.DAT` of its font, its colors and how the map's names
+are drawn, listed in `themes\THEMES.LST`. The game comes with `modern`, the default, and `original`,
+the DOS game's VGA font and capitals. A player picks one in the Utility menu, under Display, then
+Theme. `themes\modern\THEME.DAT` says what each value does, and `tools\theme\README.md` how the
+files are made.
 
 The screen is 1280 by 960, twice the DOS game's 640 by 480, with its text in Terminus Bold
-(`graphics\TERMINUS.TTF`, under the SIL Open Font License in `graphics\TERMINUS-OFL.TXT`). The window
+in the modern theme (`graphics\TERMINUS.TTF`, under the SIL Open Font License in `graphics\TERMINUS-OFL.TXT`). The window
 opens at that size, or as large as fits on a smaller desktop (`window_open`, `cws.bas`). It can be
 resized: drag its edge and the screen is scaled to fill it (`$RESIZE:SMOOTH`). Alt+Enter switches to
 full screen and back.

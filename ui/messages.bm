@@ -36,7 +36,7 @@ SUB scribe_message (text$, display AS MessageDisplay)
             CALL clear_bottom_line
             PRINT text$;
         CASE MessageDisplay.Box
-            CALL show_message_box(text$, COLOR_RED)
+            CALL show_message_box(text$, theme_alert_box)
     END SELECT
     IF opt_history = HISTORY_ON THEN
         file_num = FREEFILE

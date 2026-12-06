@@ -18,7 +18,7 @@ SUB menu_victory_conditions
     COLOR COLOR_WHITE
     LOCATE 1, 1
     PRINT "Press ENTER to toggle ending conditions";
-    COLOR COLOR_YELLOW
+    COLOR theme_prompt
     PRINT TAB(65); "ESC when done"
     DO
         FOR rule = 2 TO 6
@@ -35,7 +35,7 @@ SUB menu_victory_conditions
         menu_text$(4) = menu_text$(4) + "Capital Captured"
         menu_text$(5) = menu_text$(5) + ratio_text$
         menu_text$(6) = "DONE"
-        menu_color = COLOR_CYAN
+        menu_color = theme_menu_pick
         menu_item_count = 6
         menu_highlight = COLOR_YELLOW
         CALL menu_select(MENU_PLAIN, start_option)
@@ -391,7 +391,7 @@ END SUB
 
 ' Prints the report's key prompt and waits at the script hook shared by report screens.
 SUB report_wait_key
-    COLOR COLOR_YELLOW
+    COLOR theme_prompt
     LOCATE BOTTOM_ROW, 29
     PRINT "press a key";
     CALL wait_key("F")

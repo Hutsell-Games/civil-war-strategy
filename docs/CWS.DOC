@@ -987,8 +987,12 @@ Toggle between Sound & Music, Sound Only, and Quiet.
  6.6   Display
 ==============
 Sets display speed for messages displayed, from fast to very
-slow. Its last row, "Reg Color" or "Alt Color", switches
-between the regular and the alternate set of colors.
+slow. Its next row, "Reg Color" or "Alt Color", switches
+between the regular and the alternate set of colors. Its
+last row, "Theme", picks how the game looks: Modern, its
+own look, or Original, the DOS game's font and capitals.
+The theme is kept for the next game. A theme is a folder
+of THEMES; THEMES\MODERN\THEME.DAT says how to make one.
 
  6.7   Balance
 ==============

@@ -7,7 +7,7 @@ SUB menu_city_fortify
     DIM candidate AS INTEGER
     DIM army AS INTEGER
     DIM city AS INTEGER
-    menu_color = COLOR_CYAN
+    menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 2
     menu_item_count = 0
@@ -52,8 +52,8 @@ SUB menu_city_select (city)
     DO
         menu_col = PANEL_TEXT_COL
         menu_row = 15
-        menu_color = COLOR_CYAN
-        menu_highlight = COLOR_WHITE
+        menu_color = theme_menu_pick
+        menu_highlight = theme_menu_pick_highlight
         menu_text$(2) = city_name$(city)
         CALL menu_select(MENU_RAW_KEYS, 2)
         CALL clear_right_panel

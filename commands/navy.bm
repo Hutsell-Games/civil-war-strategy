@@ -179,7 +179,7 @@ SUB navy_commerce_raid
         IF raider > 0 THEN
             CALL clear_bottom_line
             IF sank THEN
-                COLOR COLOR_WHITE
+                COLOR theme_emphasis
                 PRINT side_name$(raider); " raiders have sunk $"; raid_loss; " of "; side_name$(other_side(raider)); " commerce";
                 PSET (500, 465), 0
                 CALL draw_ship_icon(raider, LEFT$(fleet_ships$(raider), 1))
@@ -188,7 +188,7 @@ SUB navy_commerce_raid
                 END IF
                 CALL wait_seconds(PAUSE_LONG)
             ELSE
-                COLOR COLOR_WHITE
+                COLOR theme_emphasis
                 PRINT side_name$(raider); " raiders have lost a ship ("; fleet_size(raider); " remain)";
                 CALL sound_effect(590, .5)
                 CALL sound_effect(999, .5)

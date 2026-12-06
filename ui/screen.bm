@@ -309,19 +309,43 @@ SUB clear_bottom_line
     LOCATE BOTTOM_ROW, 1
 END SUB
 
-' Clears the bottom line for a message in light cyan, the color of most of the game's messages.
+' Clears the bottom line for a message in the theme's message color (light cyan in the modern
+' theme), the color of most of the game's messages.
 SUB start_bottom_message
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
     CALL clear_bottom_line
 END SUB
 
-' A message of text alone on the bottom line, in light cyan, shown for pause! seconds
+' A message of text alone on the bottom line, in the message color, shown for pause! seconds
 ' (wait_seconds). A message that prints a number keeps its own PRINT: PRINT puts a space after
 ' a number, and STR$ does not.
 SUB say (text$, pause!)
     CALL start_bottom_message
     PRINT text$;
     CALL wait_seconds(pause!)
+END SUB
+
+' The same as say for a text that may be longer than the bottom line: it shows in pieces of at
+' most 79 characters, one after another, each for pause! seconds. A piece ends at a space when
+' one is in reach.
+SUB say_in_pieces (text$, pause!)
+    DIM rest$
+    DIM cut AS INTEGER
+    rest$ = text$
+    DO WHILE LEN(rest$) > 79
+        cut = 80
+        DO WHILE cut > 1 AND MID$(rest$, cut, 1) <> " "
+            cut = cut - 1
+        LOOP
+        IF cut > 1 THEN
+            CALL say(LEFT$(rest$, cut - 1), pause!)
+            rest$ = MID$(rest$, cut + 1)
+        ELSE
+            CALL say(LEFT$(rest$, 79), pause!)
+            rest$ = MID$(rest$, 80)
+        END IF
+    LOOP
+    CALL say(rest$, pause!)
 END SUB
 
 ' The same as say, in the color already set.
@@ -490,7 +514,7 @@ SUB draw_player_turn
     side_color = side_panel_color(current_side)
     CLS
     LINE (100, 200)-(500, 300), side_color, BF
-    LINE (100, 200)-(500, 300), 8 - side_color, B
+    LINE (100, 200)-(500, 300), side_panel_color(other_side(current_side)), B
     COLOR COLOR_GRAY
     LOCATE 14, 31
     PRINT " "; month_name$(turn_month); turn_year
@@ -528,7 +552,7 @@ SUB draw_army_stats (army)
     LOCATE 8, PANEL_TEXT_COL
     PRINT "Exper:"; TAB(75); army_experience(army)
     IF army_supply(army) < 2 THEN
-        COLOR COLOR_LIGHT_RED
+        COLOR theme_warning
     END IF
     LOCATE 9, PANEL_TEXT_COL
     PRINT "Supply:"; TAB(75); army_supply(army)

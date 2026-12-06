@@ -124,6 +124,17 @@ class LayersTest(unittest.TestCase):
             found += self.problems(folder, MENU_SHARED, set())[0]
         self.assertEqual(found, [], "rules\\ and ai\\ pass lists in arrays, not in the menu's variables")
 
+    def test_rules_and_ai_read_no_theme(self):
+        # How the game looks is no part of its rules or of the computer's play.
+        found = []
+        for folder in ("rules", "ai"):
+            for caller, (where, file, body) in self.procs.items():
+                if where != folder:
+                    continue
+                for n, line in body:
+                    found += [f"{file}:{n} {caller}: {w}" for w in line if w.startswith("theme_")]
+        self.assertEqual(found, [], "rules\\ and ai\\ read no theme value and call no theme SUB")
+
     def test_commands_open_no_menu_and_read_no_key(self):
         found = []
         for caller, (where, file, body) in self.procs.items():

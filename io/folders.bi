@@ -3,12 +3,18 @@
 ' folder the game runs in.
 ' Included by cws.bi. The forward slash works on Windows too.
 ' ===========================================================================
-CONST GFXDIR = "graphics/" ' pictures (.PNG): the icon, the mountains, the faces and the forts
-CONST SCREEN_FONT_FILE = "TERMINUS.TTF" ' in GFXDIR: the font of the screen's text, Terminus Bold (TERMINUS-OFL.TXT)
+CONST GFXDIR = "graphics/" ' pictures (.PNG): the icon, the mountains, the faces and the forts; and TERMINUS.TTF, Terminus Bold (TERMINUS-OFL.TXT), the font of the modern theme
 CONST SCNDIR = "scenarios/" ' the special events (EVENTS.DAT), the list of scenarios (SCENARIOS.LST), and a folder for each scenario
 ' Each scenario's folder holds its map (CITIES.GRD), its setup (CWS.INI) and its leaders (CWSLEAD.DAT).
 ' SCENARIOS.LST has a line for each: its folder and its title, in quotes and parted by a comma. The
 ' first line is the scenario a game starts on.
+CONST THEMEDIR = "themes/" ' the list of themes (THEMES.LST), and a folder for each theme
+' Each theme's folder holds its values (THEME_VALUES_FILE), and may hold a font and pictures of
+' its own.
+' THEMES.LST has a line for each, as SCENARIOS.LST has: its folder and its name in the menu. The
+' first line is the theme a game starts in when CWS.CFG names none.
+CONST THEME_LIST_FILE = "THEMES.LST"
+CONST THEME_VALUES_FILE = "THEME.DAT"
 CONST HELP_FILE = "docs/CWSDOC.TXT" ' the help that F1 shows (help_show): its list of topics, then the topics
 
 ' The files the game keeps in the folder it runs in.

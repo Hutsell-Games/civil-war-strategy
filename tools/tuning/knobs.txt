@@ -189,9 +189,6 @@ ai_fleet_wanted | 5 | 0 | 10 | it builds ships while its fleet is smaller than t
 ai_reinforce_below | 155 | 0 | 1250 | it reinforces an army smaller than this
 ai_fortify_cash | 222 | 0 | 19999 | the Union computer without a fleet stops fortifying below this cash
 
-[The map's look: no rule reads these]
-map_name_style | 2 | 1 | 3 | how the cities' names are drawn: 1 black letters in a white outline, 2 white letters in a black outline, 3 black letters on cleared land with no outline
-
 # Rules between knobs: check | a BASIC condition on the knobs' names | what a playtester is told.
 # They are checked when every tuning file has been read (tuning_relations$).
 check | huge_army_size > large_army_size | huge_army_size must be above large_army_size

@@ -157,11 +157,14 @@ SUB city_redraw_fort (city)
     CALL draw_cities
 END SUB
 
-' The cities' names on the map, in the screen's font at 8 by 16 pixels a letter. The DOS game drew
-' them in capitals of its own strokes, 12 pixels a letter at this screen's size. A name is centered
-' below its city, or as near to that as it is free (city_name_place). Each name has an outline
-' around its letters, so that it reads over rivers, roads and the mountains. The outlines go
-' first, then the letters, so no outline covers a letter.
+' The cities' names on the map, as the theme says (theme_city_names): printed in the theme's font,
+' or in the DOS game's stroke capitals (draw_city_names_in_strokes). A city's name is in the color
+' theme_city_name, and a port's in theme_port_name.
+' A printed name is in the font at 8 by 16 pixels a letter, centered below its city, or as near to
+' that as it is free (city_name_place). With an outline (theme_city_name_outline) each name has one
+' around its letters, so that it reads over rivers, roads and the mountains: a line of
+' theme_city_name_outline_color around them, or the land or sea under the name cleared to its own
+' color. The outlines go first, then the letters, so no outline covers a letter.
 ' _PRINTSTRING takes the screen's own pixels, whatever WINDOW says: name_left and name_top are
 ' twice the map's coordinates.
 SUB draw_city_names
@@ -169,13 +172,15 @@ SUB draw_city_names
     DIM pass AS INTEGER
     DIM dx AS INTEGER
     DIM dy AS INTEGER
-    DIM style AS INTEGER
     DIM letter_color AS INTEGER
     DIM outline_color AS INTEGER
     DIM old_color AS LONG
     DIM name_left(MAX_CITIES) AS INTEGER
     DIM name_top(MAX_CITIES) AS INTEGER
-    style = map_name_style
+    IF theme_city_names = THEME_CITY_NAMES_STROKES THEN
+        CALL draw_city_names_in_strokes
+        EXIT SUB
+    END IF
     FOR city = 1 TO MAX_CITIES
         CALL city_name_place(city, name_left(), name_top())
     NEXT city
@@ -184,33 +189,22 @@ SUB draw_city_names
     _PRINTMODE _KEEPBACKGROUND
     FOR pass = 1 TO 2
         FOR city = 1 TO MAX_CITIES
-            SELECT CASE style
-                CASE 2
-                    outline_color = 0
-                    letter_color = 15
-                    IF city_port_type(city) >= PORT_RIVER THEN letter_color = 11
-                CASE 3
-                    outline_color = map_color_under(name_left(city) \ 2, name_top(city) \ 2 + 1, (name_left(city) + 8 * LEN(city_name$(city))) \ 2, name_top(city) \ 2 + 7)
-                    letter_color = 0
-                    IF city_port_type(city) >= PORT_RIVER THEN letter_color = 15
-                CASE ELSE
-                    outline_color = 15
-                    letter_color = 0
-                    IF city_port_type(city) >= PORT_RIVER THEN letter_color = 1
-            END SELECT
+            letter_color = city_name_color(city)
             IF pass = 1 THEN
-                IF style = 3 THEN
-                    LINE ((name_left(city) - 2) / 2, (name_top(city) + 1) / 2)-((name_left(city) + 8 * LEN(city_name$(city)) + 1) / 2, (name_top(city) + 14) / 2), outline_color, BF
-                ELSE
-                    COLOR outline_color
-                    FOR dy = -1 TO 1
-                        FOR dx = -1 TO 1
-                            IF dx <> 0 OR dy <> 0 THEN
-                                _PRINTSTRING (name_left(city) + dx, name_top(city) + dy), city_name$(city)
-                            END IF
-                        NEXT dx
-                    NEXT dy
-                END IF
+                SELECT CASE theme_city_name_outline
+                    CASE THEME_CITY_NAME_OUTLINE_CLEARED
+                        outline_color = map_color_under(name_left(city) \ 2, name_top(city) \ 2 + 1, (name_left(city) + 8 * LEN(city_name$(city))) \ 2, name_top(city) \ 2 + 7)
+                        LINE ((name_left(city) - 2) / 2, (name_top(city) + 1) / 2)-((name_left(city) + 8 * LEN(city_name$(city)) + 1) / 2, (name_top(city) + 14) / 2), outline_color, BF
+                    CASE THEME_CITY_NAME_OUTLINE_OUTLINE
+                        COLOR theme_city_name_outline_color
+                        FOR dy = -1 TO 1
+                            FOR dx = -1 TO 1
+                                IF dx <> 0 OR dy <> 0 THEN
+                                    _PRINTSTRING (name_left(city) + dx, name_top(city) + dy), city_name$(city)
+                                END IF
+                            NEXT dx
+                        NEXT dy
+                END SELECT
             ELSE
                 COLOR letter_color
                 _PRINTSTRING (name_left(city), name_top(city)), city_name$(city)
@@ -220,6 +214,49 @@ SUB draw_city_names
     _PRINTMODE _FILLBACKGROUND
     _FONT screen_font
     COLOR old_color
+END SUB
+
+' The color of a city's name on the map: theme_port_name for a port, else theme_city_name.
+FUNCTION city_name_color (city)
+    city_name_color = theme_city_name
+    IF city_port_type(city) >= PORT_RIVER THEN
+        city_name_color = theme_port_name
+    END IF
+END FUNCTION
+
+' The cities' names in the DOS game's stroke capitals (map_font$), as the game drew them until its
+' screen was doubled: each letter 6 of the map's pixels from the last, the name starting 21 pixels
+' left of its city and 12 below it, and cut where it would cross into the right panel. Each place
+' starts with a pixel of light green, as the DOS game's did, which a letter mostly covers; a place
+' that is not A to Z, as the space of "New Orleans", keeps only that pixel. Under Alt Color a name
+' that would be black is gray, as the DOS game's black names were.
+SUB draw_city_names_in_strokes
+    DIM city AS INTEGER
+    DIM position AS INTEGER
+    DIM letter_x AS INTEGER
+    DIM letter AS INTEGER
+    DIM letter_color AS INTEGER
+    DRAW "S8"
+    FOR city = 1 TO MAX_CITIES
+        letter_color = city_name_color(city)
+        IF opt_alt_colors = ALT_COLORS_ON AND letter_color = COLOR_BLACK THEN
+            letter_color = COLOR_GRAY
+        END IF
+        FOR position = 1 TO LEN(city_name$(city))
+            letter_x = city_x(city) + 6 * (position - 4) - 3
+            IF letter_x > MAP_RIGHT THEN
+                EXIT FOR
+            END IF
+            letter = ASC(MID$(UCASE$(city_name$(city)), position, 1)) - 64
+            PSET (letter_x, city_y(city) + 12), COLOR_LIGHT_GREEN
+            IF letter > 0 AND letter < 27 THEN
+                CALL draw_map_letter(map_font$(letter), letter_color)
+            ELSE
+                ' The DOS game's pixel, a block of 2 by 2 on the screen of twice the size.
+                LINE (letter_x, city_y(city) + 12)-(letter_x + .5, city_y(city) + 12.5), COLOR_LIGHT_GREEN, BF
+            END IF
+        NEXT position
+    NEXT city
 END SUB
 
 ' Sets name_left(city) and name_top(city): the screen's pixel where the city's name starts, the

@@ -30,7 +30,7 @@ SUB calculate_battle (attacker, defender, winner, loser)
     CALL scribe_message(battle_history_line$(attacker, defender, winner, loser, attacker_losses, defender_losses), MessageDisplay.HistoryOnly)
 
     IF army_is_computers(attacker) THEN
-        COLOR COLOR_YELLOW
+        COLOR theme_prompt
         CALL clear_bottom_line
         PRINT "hit any key to continue";
         CALL wait_key("B")
@@ -148,7 +148,7 @@ SUB draw_battle_fort (defender)
     IF opt_graphics >= GRAPHICS_FULL THEN
         CALL draw_cannon
         fort_level = city_fort(army_city(defender))
-        file$ = GFXDIR + "FORT" + LTRIM$(STR$(fort_level)) + ".PNG"
+        file$ = graphic_file$("FORT" + LTRIM$(STR$(fort_level)) + ".PNG")
         IF _FILEEXISTS(file$) THEN
             CALL draw_picture(550, 270, file$)
         END IF

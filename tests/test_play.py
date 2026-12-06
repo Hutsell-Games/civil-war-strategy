@@ -160,9 +160,9 @@ class ScriptTest(unittest.TestCase):
 
 class CopyDataTest(unittest.TestCase):
     def make_game(self, game):
-        """A game folder with its two data folders, one file in each."""
+        """A game folder with its three data folders, one file in each."""
         game.mkdir()
-        for folder, name in (("graphics", "MTN.VGA"), ("scenarios", "CITIES.GRD")):
+        for folder, name in (("graphics", "MTN.VGA"), ("scenarios", "CITIES.GRD"), ("themes", "THEMES.LST")):
             (game / folder).mkdir()
             (game / folder / name).write_text(name)
 
@@ -182,7 +182,7 @@ class CopyDataTest(unittest.TestCase):
             play.copy_data(work, game, data)
             # The data folders are copied whole; sources, documents, builds and saved games are left out.
             self.assertEqual(sorted(p.name for p in work.iterdir()),
-                             ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios"])
+                             ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios", "themes"])
             self.assertEqual((work / "scenarios" / "CITIES.GRD").read_text(), "CITIES.GRD")
             self.assertEqual((work / "HISCORE.CWS").read_text(), "test data")
 
@@ -193,7 +193,8 @@ class CopyDataTest(unittest.TestCase):
             work.mkdir()
             (game / "HISCORE.CWS").write_text("x")
             play.copy_data(work, game, Path(d) / "none")
-            self.assertEqual(sorted(p.name for p in work.iterdir()), ["HISCORE.CWS", "graphics", "scenarios"])
+            self.assertEqual(sorted(p.name for p in work.iterdir()),
+                             ["HISCORE.CWS", "graphics", "scenarios", "themes"])
 
 
 class CoverageTest(unittest.TestCase):

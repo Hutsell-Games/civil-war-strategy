@@ -222,7 +222,7 @@ SUB draw_surrender (army)
     LINE -(panel_left + x, y - 3)
     LINE -(panel_left + x + 2, y - 3)
     LINE -(panel_left + x, y + 28)
-    CALL paint_fill(panel_left + x + 10, y, 8 - side_color, 0)
+    CALL paint_fill(panel_left + x + 10, y, side_panel_color(other_side(side)), 0)
 
     CIRCLE (panel_left + x + 7, y - 10), 3, 0
     CALL paint_fill(panel_left + x + 7, y - 10, 0, 0)

@@ -40,5 +40,5 @@ END SUB
 ' The color of the fleet's messages on the bottom line, set before the computer's fleet
 ' carries out an order.
 SUB draw_ai_navy_color
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
 END SUB

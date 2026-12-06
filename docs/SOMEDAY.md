@@ -121,5 +121,21 @@ cannot be one enum.
 
 What needs care: some behavior is held in row numbers. The Commands menu comes back on row 2
 after Capital, as the DOS game did (`ui\orders.bm`). The Ships menu starts on Sail when Build and
-Attack are both closed (`menu_navy_items`). Each must be kept on purpose. The 44 scripts record
+Attack are both closed (`menu_navy_items`). Each must be kept on purpose. The 49 scripts record
 them, so a mistake fails a script.
+
+## New pictures for the modern theme
+
+The modern theme draws the DOS game's pictures (`graphics\*.PNG`: the mountains, the faces, the forts, the
+icon) at twice their size. A picture file in `themes\modern\` of the same name would be drawn in place of
+the one in `graphics\` (`graphic_file$`, `io\theme_file.bm`), so `modern` could have pictures of its own
+while `original` keeps the DOS game's. A new picture must be of the same size and in the 16 colors, as the
+header of `themes\modern\THEME.DAT` says (the user, 2026-12-06:
+"eventually modern might have different ones"). The scripts that show the picture are recorded again.
+
+## A theme's own sounds
+
+A theme sets how the game looks, not how it sounds. The tunes are `PLAY` strings in `game\tunes.bm` and
+the effects are `SOUND` calls. A theme could name its own tunes, such as a value per tune in `THEME.DAT`
+holding a `PLAY` string, read as a theme's other values are. Not asked for; it would need a decision on
+which sounds a theme may change.

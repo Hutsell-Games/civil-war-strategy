@@ -146,7 +146,7 @@ SUB help_draw_page (lines$(), first, last, top)
         LOCATE line_no - top + 1, 1
         PRINT lines$(line_no);
     NEXT line_no
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
     LOCATE BOTTOM_ROW, 2
     PRINT "F1-F4 Topics   Up Down PgUp PgDn   F5 or Esc Back to the Game";
     IF last - first + 1 > HELP_PAGE_ROWS THEN

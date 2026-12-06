@@ -76,6 +76,17 @@ FUNCTION text_trim$ (text$)
     text_trim$ = MID$(text$, first, last - first + 1)
 END FUNCTION
 
+' A text without the spaces and tabs around it, and without the quotes around that, as WRITE
+' wrote it.
+FUNCTION text_unquote$ (text$)
+    DIM inner$
+    inner$ = text_trim$(text$)
+    IF LEN(inner$) >= 2 AND LEFT$(inner$, 1) = CHR$(34) AND RIGHT$(inner$, 1) = CHR$(34) THEN
+        inner$ = MID$(inner$, 2, LEN(inner$) - 2)
+    END IF
+    text_unquote$ = inner$
+END FUNCTION
+
 ' Whether a text is a number as the file writes one: digits, at most one point, and a minus
 ' sign only at the start.
 FUNCTION text_is_number (text$)

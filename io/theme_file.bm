@@ -1,0 +1,329 @@
+' The themes: the list of them, themes/THEMES.LST, and the reader of a theme's file, THEME.DAT.
+' A theme's file holds lines "name = value", as a tuning file does (io/tuning_file.bm), and a ";"
+' starts a comment. The values, their defaults and their kinds are in io/theme_values.bm, written
+' from tools/theme/values.txt; the checks of a value that theme_set calls are here.
+
+' Reads themes/THEMES.LST: each theme's folder and its name in the menu, up to MAX_THEMES. A line
+' is "folder", "name", as in scenarios/SCENARIOS.LST. A blank line is passed over. theme_error$
+' says so when the file is missing or names no theme.
+SUB load_theme_list
+    DIM file_num AS INTEGER
+    DIM line_num AS INTEGER
+    DIM list$
+    DIM text$
+    theme_count = 0
+    list$ = THEMEDIR + THEME_LIST_FILE
+    IF NOT _FILEEXISTS(list$) THEN
+        theme_error$ = "The list of themes " + list$ + " is missing."
+        EXIT SUB
+    END IF
+    file_num = FREEFILE
+    OPEN list$ FOR INPUT AS #file_num
+    DO WHILE NOT EOF(file_num) AND theme_count < MAX_THEMES
+        text$ = text_read_line$(file_num, line_num)
+        IF text$ <> "" THEN
+            theme_count = theme_count + 1
+            theme_folder$(theme_count) = text_unquote$(text_take_item$(text$, ","))
+            theme_title$(theme_count) = text_unquote$(text$)
+        END IF
+    LOOP
+    CLOSE #file_num
+    IF theme_count = 0 THEN
+        theme_error$ = "The list of themes " + list$ + " names no theme."
+    END IF
+END SUB
+
+' The row of THEMES.LST whose folder is folder$, whatever its case; 0 when none is.
+FUNCTION theme_index (folder$)
+    DIM theme AS INTEGER
+    theme_index = 0
+    FOR theme = 1 TO theme_count
+        IF LCASE$(folder$) = LCASE$(theme_folder$(theme)) THEN
+            theme_index = theme
+            EXIT FUNCTION
+        END IF
+    NEXT theme
+END FUNCTION
+
+' The path of a file in the folder of the theme in use.
+FUNCTION theme_file$ (name$)
+    theme_file$ = THEMEDIR + theme_folder$(theme_now) + "/" + name$
+END FUNCTION
+
+' Sets the theme the game starts in, and its values: the theme that CWS.CFG names (opt_theme$),
+' or under a script (CWS_SEED set) the one that CWS_THEME names, for tests/play.py's "#! theme".
+' A name that the list does not hold gives its first theme; CWS_THEME's is an error instead.
+' theme_error$ says why when the list or the theme's file cannot be read.
+SUB load_theme
+    DIM name$
+    theme_error$ = ""
+    IF theme_count = 0 THEN
+        CALL load_theme_list
+        IF theme_error$ <> "" THEN
+            EXIT SUB
+        END IF
+    END IF
+    name$ = opt_theme$
+    IF ENVIRON$("CWS_SEED") <> "" AND ENVIRON$("CWS_THEME") <> "" THEN
+        name$ = ENVIRON$("CWS_THEME")
+        IF theme_index(name$) = 0 THEN
+            theme_error$ = "CWS_THEME names no theme of " + THEMEDIR + THEME_LIST_FILE + ": " + name$
+            EXIT SUB
+        END IF
+    END IF
+    theme_now = at_least(theme_index(name$), 1)
+    CALL theme_load_values
+END SUB
+
+' Sets the values of the theme in use: the defaults, then its THEME.DAT on top, when it has one.
+' A font file that is in neither the theme's folder nor GFXDIR is an error too.
+SUB theme_load_values
+    theme_error$ = ""
+    CALL theme_defaults
+    CALL theme_read(theme_file$(THEME_VALUES_FILE))
+    IF theme_error$ = "" AND NOT _FILEEXISTS(theme_font_file$) THEN
+        theme_error$ = "The font " + theme_font$ + " of the theme " + theme_folder$(theme_now) + " is in neither " + theme_file$("") + " nor " + GFXDIR + "."
+    END IF
+END SUB
+
+' The path of the theme's font file (graphic_file$).
+FUNCTION theme_font_file$
+    theme_font_file$ = graphic_file$(theme_font$)
+END FUNCTION
+
+' The path of a picture or font file of GFXDIR, name$: the file of that name in the theme's folder
+' when it has one, so that a theme can replace it, else the one in GFXDIR.
+FUNCTION graphic_file$ (name$)
+    graphic_file$ = GFXDIR + name$
+    IF theme_now > 0 THEN
+        IF _FILEEXISTS(theme_file$(name$)) THEN
+            graphic_file$ = theme_file$(name$)
+        END IF
+    END IF
+END FUNCTION
+
+' Loads the theme's font for the screen's text, at 32 pixels, and for printed city names, at 16.
+' When both load and the text's letters are 16 by 32 pixels, as the screen's 80 columns and 30 rows
+' need, they take the place of the fonts in use, which are freed. Otherwise the fonts in use stay,
+' and theme_error$ says why.
+SUB theme_load_fonts
+    DIM file$
+    DIM text_font AS LONG
+    DIM name_font AS LONG
+    theme_error$ = ""
+    file$ = theme_font_file$
+    text_font = _LOADFONT(file$, 32, "MONOSPACE")
+    name_font = _LOADFONT(file$, 16, "MONOSPACE")
+    IF text_font <= 0 OR name_font <= 0 THEN
+        theme_error$ = "The font " + file$ + " could not be loaded."
+    ELSEIF _FONTWIDTH(text_font) <> 16 OR _FONTHEIGHT(text_font) <> 32 THEN
+        theme_error$ = "The font " + file$ + " has letters of" + STR$(_FONTWIDTH(text_font)) + " by" + STR$(_FONTHEIGHT(text_font)) + " pixels at 32, not 16 by 32."
+    END IF
+    IF theme_error$ <> "" THEN
+        IF text_font > 0 THEN
+            _FREEFONT text_font
+        END IF
+        IF name_font > 0 THEN
+            _FREEFONT name_font
+        END IF
+        EXIT SUB
+    END IF
+    ' The screen lets go of the old font before it is freed. No other image may hold it:
+    ' _FREEFONT fails while one does, so the Theme menu frees map_base first.
+    IF screen_image < -1 THEN
+        _FONT text_font, screen_image
+    END IF
+    IF screen_font > 0 THEN
+        _FREEFONT screen_font
+    END IF
+    IF map_name_font > 0 THEN
+        _FREEFONT map_name_font
+    END IF
+    screen_font = text_font
+    map_name_font = name_font
+END SUB
+
+' Gives the image (the screen, or 0 for the screen in use) the theme's 16 colors. A picture put on
+' it keeps its color numbers, so it shows in these colors too.
+SUB theme_apply_palette (image&)
+    _PALETTECOLOR 0, &HFF000000~& OR theme_palette_0&, image&
+    _PALETTECOLOR 1, &HFF000000~& OR theme_palette_1&, image&
+    _PALETTECOLOR 2, &HFF000000~& OR theme_palette_2&, image&
+    _PALETTECOLOR 3, &HFF000000~& OR theme_palette_3&, image&
+    _PALETTECOLOR 4, &HFF000000~& OR theme_palette_4&, image&
+    _PALETTECOLOR 5, &HFF000000~& OR theme_palette_5&, image&
+    _PALETTECOLOR 6, &HFF000000~& OR theme_palette_6&, image&
+    _PALETTECOLOR 7, &HFF000000~& OR theme_palette_7&, image&
+    _PALETTECOLOR 8, &HFF000000~& OR theme_palette_8&, image&
+    _PALETTECOLOR 9, &HFF000000~& OR theme_palette_9&, image&
+    _PALETTECOLOR 10, &HFF000000~& OR theme_palette_10&, image&
+    _PALETTECOLOR 11, &HFF000000~& OR theme_palette_11&, image&
+    _PALETTECOLOR 12, &HFF000000~& OR theme_palette_12&, image&
+    _PALETTECOLOR 13, &HFF000000~& OR theme_palette_13&, image&
+    _PALETTECOLOR 14, &HFF000000~& OR theme_palette_14&, image&
+    _PALETTECOLOR 15, &HFF000000~& OR theme_palette_15&, image&
+END SUB
+
+' Changes to the theme on row theme of the list, as the Theme menu does. TRUE when its values were
+' read and, once the screen is made, its fonts loaded. Otherwise the theme in use stays, with its
+' values and its fonts, and theme_error$ says why.
+FUNCTION theme_change (theme)
+    DIM was AS INTEGER
+    DIM why$
+    was = theme_now
+    theme_now = theme
+    CALL theme_load_values
+    IF theme_error$ = "" AND screen_image < -1 THEN
+        CALL theme_load_fonts
+    END IF
+    theme_change = (theme_error$ = "")
+    IF theme_error$ <> "" THEN
+        why$ = theme_error$
+        theme_now = was
+        CALL theme_load_values
+        theme_error$ = why$
+    END IF
+END FUNCTION
+
+' Reads one theme's file on top of the values as they are. Does nothing when there is no such
+' file. A line that cannot be read ends the reading, and theme_error$ names the file and the line
+' and says why.
+SUB theme_read (file$)
+    DIM file_num AS INTEGER
+    DIM line_num AS INTEGER
+    DIM cut AS INTEGER
+    DIM text$
+    DIM key$
+    DIM value$
+    DIM why$
+    IF NOT _FILEEXISTS(file$) THEN
+        EXIT SUB
+    END IF
+    file_num = FREEFILE
+    OPEN file$ FOR INPUT AS #file_num
+    DO WHILE NOT EOF(file_num) AND why$ = ""
+        text$ = text_read_line$(file_num, line_num)
+        cut = INSTR(text$, ";")
+        IF cut > 0 THEN
+            text$ = text_trim$(LEFT$(text$, cut - 1))
+        END IF
+        IF text$ = "" THEN
+            ' A blank line or a comment.
+        ELSEIF NOT text_key_value(text$, key$, value$) THEN
+            why$ = "the line has no ="
+        ELSEIF value$ = "" THEN
+            why$ = key$ + " needs a value"
+        ELSE
+            CALL theme_set(key$, value$, why$)
+        END IF
+    LOOP
+    CLOSE #file_num
+    IF why$ <> "" THEN
+        theme_error$ = text_line_error$(file$, line_num, why$)
+    END IF
+END SUB
+
+' theme_set's check of a file's name: TRUE when value$ names a file without a folder. Whether the
+' file is there is checked when it is loaded.
+FUNCTION theme_file_ok (key$, value$, why$)
+    theme_file_ok = TRUE
+    IF INSTR(value$, "/") > 0 OR INSTR(value$, "\") > 0 THEN
+        why$ = key$ + " names a file in the theme's folder or in " + GFXDIR + ", without a folder"
+        theme_file_ok = FALSE
+    END IF
+END FUNCTION
+
+' theme_set's check of a word: the number of value$ among the words of words$, parted by spaces,
+' whatever its case. 0 when it is none of them, and why$ lists them.
+FUNCTION theme_word (key$, value$, words$, why$)
+    DIM rest$
+    DIM number AS INTEGER
+    theme_word = 0
+    rest$ = words$
+    DO WHILE rest$ <> ""
+        number = number + 1
+        IF LCASE$(value$) = text_take_item$(rest$, " ") THEN
+            theme_word = number
+            EXIT FUNCTION
+        END IF
+    LOOP
+    why$ = key$ + " must be one of: " + text_replace$(words$, " ", ", ")
+END FUNCTION
+
+' theme_set's check of a color: the number of value$, a number from 0 to 15 or a color's name
+' (theme_color_name$), whatever its case. When it is neither, why$ says so.
+FUNCTION theme_color (key$, value$, why$)
+    DIM number AS INTEGER
+    theme_color = 0
+    IF text_is_number(value$) THEN
+        IF VAL(value$) = INT(VAL(value$)) AND VAL(value$) >= COLOR_BLACK AND VAL(value$) <= COLOR_WHITE THEN
+            theme_color = VAL(value$)
+            EXIT FUNCTION
+        END IF
+    ELSE
+        FOR number = COLOR_BLACK TO COLOR_WHITE
+            IF LCASE$(value$) = theme_color_name$(number) THEN
+                theme_color = number
+                EXIT FUNCTION
+            END IF
+        NEXT number
+    END IF
+    why$ = key$ + " must be a color: a number from 0 to 15, or a color's name"
+END FUNCTION
+
+' The name of one of the 16 colors in a theme's file, as themes/modern/THEME.DAT lists them.
+FUNCTION theme_color_name$ (number)
+    SELECT CASE number
+        CASE 0
+            theme_color_name$ = "black"
+        CASE 1
+            theme_color_name$ = "blue"
+        CASE 2
+            theme_color_name$ = "green"
+        CASE 3
+            theme_color_name$ = "cyan"
+        CASE 4
+            theme_color_name$ = "red"
+        CASE 5
+            theme_color_name$ = "magenta"
+        CASE 6
+            theme_color_name$ = "brown"
+        CASE 7
+            theme_color_name$ = "gray"
+        CASE 8
+            theme_color_name$ = "dark gray"
+        CASE 9
+            theme_color_name$ = "light blue"
+        CASE 10
+            theme_color_name$ = "light green"
+        CASE 11
+            theme_color_name$ = "light cyan"
+        CASE 12
+            theme_color_name$ = "light red"
+        CASE 13
+            theme_color_name$ = "light magenta"
+        CASE 14
+            theme_color_name$ = "yellow"
+        CASE 15
+            theme_color_name$ = "white"
+    END SELECT
+END FUNCTION
+
+' theme_set's check of a red, green and blue: value$ as six hexadecimal digits, whatever their
+' case, gives the color as _RGB32 would, without its alpha. When it is not, why$ says so.
+FUNCTION theme_rgb& (key$, value$, why$)
+    DIM position AS INTEGER
+    theme_rgb& = 0
+    IF LEN(value$) = 6 THEN
+        FOR position = 1 TO 6
+            IF INSTR("0123456789abcdef", LCASE$(MID$(value$, position, 1))) = 0 THEN
+                EXIT FOR
+            END IF
+        NEXT position
+        IF position > 6 THEN
+            theme_rgb& = VAL("&H" + value$ + "&")
+            EXIT FUNCTION
+        END IF
+    END IF
+    why$ = key$ + " must be six hexadecimal digits of red, green and blue, as ff8000"
+END FUNCTION
