@@ -1,6 +1,6 @@
 #! seed 1861
 #! files CWS.CFG
-# Civil War Strategy: picking a theme (openspec/changes/themes, design D8). In March 1861 as the Union: the Utility
+# Civil War Strategy: picking a theme (openspec/changes/archive/2026-12-06-themes, design D8). In March 1861 as the Union: the Utility
 # menu, Display, Theme: Original, which draws the map again in the VGA font with the names in strokes; then Display,
 # Theme: Modern again. Then Files, Quit, Yes. CWS.CFG is checked after the run: picking a theme writes its folder
 # as the 18th field.

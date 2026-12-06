@@ -83,4 +83,4 @@ apart from the scripts a task names. Each group can be committed alone.
 - [x] 5.4 `pretzel-wargames`: pack `themes\` into the page build (a change in that repo, on
       its own branch). Nothing to change: the repo has no page build since `a758b7f`, and the
       game's own builds pack `themes\` (design, Risks)
-- [ ] 5.5 `openspec validate themes`, then archive the change
+- [x] 5.5 `openspec validate themes`, then archive the change
