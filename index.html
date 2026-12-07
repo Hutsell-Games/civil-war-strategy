@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cws</title>
+<style>
+html, body { margin: 0; height: 100%; background: #000; }
+body { display: flex; align-items: center; justify-content: center; }
+canvas { display: block; outline: none; }
+#qb64rust-status { position: fixed; left: 0; right: 0; bottom: 0; padding: 4px; color: #ccc; font: 14px sans-serif; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="qb64rust-status">Loading...</div>
+<script>
+var Module = window.Module || {};
+Module.canvas = Module.canvas || document.getElementById("canvas");
+Module.print = Module.print || ((text) => console.log(text));
+Module.printErr = Module.printErr || ((text) => console.error(text));
+Module.setStatus = Module.setStatus || ((text) => {
+    const status = document.getElementById("qb64rust-status");
+    status.textContent = text;
+    status.style.display = text ? "" : "none";
+});
+Module.monitorRunDependencies = Module.monitorRunDependencies || ((left) => Module.setStatus(left ? "Loading..." : ""));
+Module.canvas.addEventListener("click", () => Module.canvas.focus());
+window.addEventListener("load", () => Module.canvas.focus());
+
+// A browser starts sound only after the player acts on the page. miniaudio resumes its audio at a click or a touch.
+// A key press counts too, so a game played with keys alone gets its sound at its first key. miniaudio's own
+// listeners stay, and each key tries again while the audio waits: Escape does not count as acting on the page.
+document.addEventListener("keydown", () => {
+    const audio = window.miniaudio;
+    if (!audio || !audio.devices) return;
+    for (const device of audio.devices) {
+        if (device && device.webaudio && device.webaudio.state === "suspended" && device.state === audio.device_state.started) {
+            device.webaudio.resume().catch(() => {});
+        }
+    }
+}, true);
+
+// Keys a browser may act on as well as the program (find, caret browsing, help, scrolling) go to the program only.
+// A key that types a character is left alone, since the program reads it from the key press that blocking would
+// stop. So are F5, F11 and F12, and a key with Ctrl, Alt or Meta, which the player needs for the browser.
+const qb64rustProgramKeys = new Set(["F1", "F2", "F3", "F4", "F6", "F7", "F8", "F9", "F10", "ArrowUp", "ArrowDown",
+    "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
+window.addEventListener("keydown", (event) => {
+    if (qb64rustProgramKeys.has(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) event.preventDefault();
+});
+
+// The program's folder, before the program starts: what it kept in the browser's storage (IndexedDB) on an
+// earlier visit, then the files the page ships ("cws.data"). A file it kept stays, unless the page now ships another
+// version of it than when it was kept. What it writes is saved every second and when the page is hidden. A test
+// sets Module.qb64rustKeep to false: nothing is kept.
+Module.preRun = [() => {
+    const FS = Module.FS;
+    const folder = "/" + "cws";
+    const keep = Module.qb64rustKeep !== false && typeof indexedDB === "object";
+    FS.mkdirTree(folder);
+    if (keep) FS.mount(Module.IDBFS, {}, folder);
+    FS.chdir(folder);
+    Module.addRunDependency("qb64rust-files");
+    const restored = keep ? new Promise((done) => FS.syncfs(true, () => done())) : Promise.resolve();
+    restored
+        .then(() => fetch("cws.data").then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null))
+        .then((buffer) => buffer && qb64rustUnpack(new Uint8Array(buffer), keep))
+        .finally(() => {
+            if (keep) qb64rustSave();
+            Module.removeRunDependency("qb64rust-files");
+        });
+}].concat(Module.preRun || []);
+
+// The page's data file: a first line, a line of JSON (path, size, hash of each file), then the files' bytes.
+function qb64rustUnpack(bytes, keep) {
+    const FS = Module.FS;
+    const magic = "QB64RUST-DATA 1\n";
+    if (new TextDecoder().decode(bytes.subarray(0, magic.length)) !== magic) return;
+    const end = bytes.indexOf(10, magic.length);
+    const list = JSON.parse(new TextDecoder().decode(bytes.subarray(magic.length, end)));
+    // A web folder's page is the same page at its folder's address and at index.html.
+    const key = "qb64rust-files:" + location.pathname.replace(/index\.html$/, "");
+    let shipped = {};
+    try {
+        shipped = JSON.parse(localStorage.getItem(key) || "{}");
+    } catch (e) {}
+    const now = {};
+    let at = end + 1;
+    for (const file of list) {
+        const data = bytes.subarray(at, at + file.size);
+        at += file.size;
+        now[file.path] = file.hash;
+        if (keep && shipped[file.path] === file.hash && FS.analyzePath(file.path).exists) continue;
+        const slash = file.path.lastIndexOf("/");
+        if (slash > 0) FS.mkdirTree(file.path.slice(0, slash));
+        FS.writeFile(file.path, data);
+    }
+    try {
+        localStorage.setItem(key, JSON.stringify(now));
+    } catch (e) {}
+}
+
+// Saves the program's folder to the browser's storage, one save at a time.
+function qb64rustSave() {
+    let busy = false;
+    let again = false;
+    const save = () => {
+        if (busy) {
+            again = true;
+            return;
+        }
+        busy = true;
+        Module.FS.syncfs(false, () => {
+            busy = false;
+            if (again) {
+                again = false;
+                save();
+            }
+        });
+    };
+    setInterval(save, 1000);
+    document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && save());
+    window.addEventListener("pagehide", save);
+    const exited = Module.onExit;
+    Module.onExit = (code) => {
+        save();
+        if (exited) exited(code);
+    };
+    save();
+}
+</script>
+<script>
+(() => {
+    const flag = "qb64rust-isolating";
+    const stop = (text) => {
+        sessionStorage.removeItem(flag);
+        document.getElementById("qb64rust-status").textContent = text;
+    };
+    const needs = "This game cannot start here. Its web server must send the headers " +
+        "Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp.";
+    if (window.crossOriginIsolated) {
+        sessionStorage.removeItem(flag);
+        const program = document.createElement("script");
+        program.src = "cws.js";
+        document.body.appendChild(program);
+    } else if (location.protocol === "file:") {
+        stop("Open this game through a web server, not as a file. On your own machine: qb64rust serve");
+    } else if (!("serviceWorker" in navigator) || !window.isSecureContext || sessionStorage.getItem(flag)) {
+        stop(needs);
+    } else {
+        navigator.serviceWorker
+            .register("qb64rust-sw.js")
+            .then(() => navigator.serviceWorker.ready)
+            .then(() => {
+                sessionStorage.setItem(flag, "1");
+                location.reload();
+            })
+            .catch(() => stop(needs));
+    }
+})();
+</script>
+</body>
+</html>
