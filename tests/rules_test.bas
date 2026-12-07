@@ -46,7 +46,7 @@ END SUB
 
 ' -------------------------------------------------------------------- roman
 ' The name of a general the game makes up: the side and the army's number
-' in Roman numerals. It changes target, which the caller gives as a copy.
+' in Roman numerals. It leaves the army's number as it was.
 
 SUB TestRomanNamesUnionArmies
     t = 1: CALL army_generate_name(t, a$): AssertEqualStr "Union I", a$, "1"
@@ -66,9 +66,9 @@ SUB TestRomanNamesRebelArmiesFromOne
     t = 40: CALL army_generate_name(t, a$): AssertEqualStr "Rebel XX", a$, "40"
 END SUB
 
-SUB TestRomanChangesItsTarget
+SUB TestRomanLeavesItsTarget
     t = 36: CALL army_generate_name(t, a$)
-    AssertEqualInt 6, t, "36 comes back as 6"
+    AssertEqualInt 36, t, "36 comes back as 36"
 END SUB
 
 ' ------------------------------------------------------------------- occupy
@@ -82,26 +82,56 @@ SUB TestOccupyFindsTheFirstArmyInACity
     CALL city_update_occupier(8): AssertEqualInt 0, city_army(8), "no army: set back to 0"
 END SUB
 
+SUB TestOccupierWithoutTheArmyLeaving
+    army_city(3) = 7: army_city(5) = 7
+    CALL city_update_occupier_without(7, 3): AssertEqualInt 5, city_army(7), "army 3 leaves: army 5"
+    AssertEqualInt 7, army_city(3), "army 3 is still in the city until it arrives"
+    CALL city_update_occupier_without(7, 5): AssertEqualInt 3, city_army(7), "army 5 leaves: army 3"
+    army_city(5) = 0
+    CALL city_update_occupier_without(7, 3): AssertEqualInt 0, city_army(7), "the only army leaves: 0"
+END SUB
+
+' Some SUBs set city_army to the army that arrives; city_update_occupier takes the first army in
+' the city. In a city of two armies they disagree. This pins today's behavior until the rule is
+' chosen (item 8 of docs\dry-review.md).
+SUB TestCityArmyArrivalAndOccupierDisagree
+    army_city(3) = 7
+    CALL turn_retreat_to(5, 7)
+    AssertEqualInt 5, city_army(7), "army 5 retreats into army 3's city: army 5"
+    CALL city_update_occupier(7)
+    AssertEqualInt 3, city_army(7), "worked out again: back to army 3"
+    CALL army_combine_finish(7, 5, 1)
+    AssertEqualInt 5, city_army(7), "a Join whose best leader is army 5: army 5"
+    CALL city_update_occupier(7)
+    AssertEqualInt 3, city_army(7), "worked out again: army 3"
+END SUB
+
 ' ---------------------------------------------------------------- city_take
 ' A side takes a city: its value in victory points, more for a capital.
 
 SUB TestCityTakeCountsTheCitysValue
     city_value(7) = 15: city_fort(7) = 2: side_capital(2) = 25
-    CALL city_take(7, 1, 0)
+    CALL city_take(7, 1, FALSE)
     AssertEqualInt 1, city_owner(7), "the Union holds it"
     AssertEqualInt 15, side_victory_points(1), "its value"
     AssertEqualInt 2, city_fort(7), "weaken_fort 0: the fort stands"
-    CALL city_take(7, 2, 1)
+    CALL city_take(7, 2, TRUE)
     AssertEqualInt 1, city_fort(7), "weaken_fort 1: a level less"
     AssertEqualInt 25, side_capital(2), "not a capital"
 END SUB
 
 SUB TestCityTakeOfTheCapital
     city_value(25) = 20: side_capital(2) = 25: side_victory_points(2) = 300
-    CALL city_take(25, 1, 0)
+    CALL city_take(25, 1, FALSE)
     AssertEqualInt 120, side_victory_points(1), "its value and 100"
     AssertEqualInt 200, side_victory_points(2), "100 from the Rebels"
     AssertEqualInt 0, side_capital(2), "the Rebels have no capital"
+END SUB
+
+SUB TestCityTakeOfTheCapitalStopsAtZero
+    city_value(25) = 20: side_capital(2) = 25: side_victory_points(2) = 30
+    CALL city_take(25, 1, FALSE)
+    AssertEqualInt 0, side_victory_points(2), "30 less 100 stops at 0 at once (G71)"
 END SUB
 
 SUB TestSideCityStepWrapsBothWays
@@ -113,8 +143,8 @@ SUB TestSideCityStepWrapsBothWays
     AssertEqualInt 0, side_city_step(4, 1, 1, 33), "33 steps from 4 reach 37, not 38"
 END SUB
 
-' The first city with the letter, or the side's next one. The search from city 1 stops at 39,
-' so city 40 is never looked at.
+' The first city with the letter, or the side's next one. The search from city 1 reaches 40,
+' the city just before it (U19).
 SUB TestSideCityByLetter
     city_name$(1) = "Albany": city_name$(5) = "Boston": city_name$(9) = "Bangor"
     city_owner(1) = 2: city_owner(5) = 1: city_owner(9) = 1
@@ -122,7 +152,9 @@ SUB TestSideCityByLetter
     AssertEqualInt 5, side_city_by_letter("A", 1, 9), "Albany is the Rebels': on to 5"
     AssertEqualInt 9, side_city_by_letter("Z", 1, 9), "no Z: stay"
     city_owner(5) = 0: city_owner(9) = 0: city_owner(40) = 1
-    AssertEqualInt 7, side_city_by_letter("A", 1, 7), "only 40 held: not reached, stay"
+    AssertEqualInt 40, side_city_by_letter("A", 1, 7), "only 40 held: reached"
+    city_owner(40) = 0
+    AssertEqualInt 7, side_city_by_letter("A", 1, 7), "none held: stay"
 END SUB
 
 ' --------------------------------------------------- city_fix_return_routes
@@ -134,14 +166,14 @@ SUB TestCityFixReturnRoutesListsEach
     city_road(1, 1) = 2: city_road(1, 2) = 3
     city_road(2, 1) = 1: city_road(3, 1) = 6: city_road(6, 1) = 3
     city_road(4, 1) = 5
-    FOR k = 1 TO 6: city_road(5, k) = 10 + k: city_road(10 + k, 1) = 5: NEXT k
+    FOR road = 1 TO 6: city_road(5, road) = 10 + road: city_road(10 + road, 1) = 5: NEXT road
     CALL city_fix_return_routes(count, added(), from_city(), to_city())
     AssertEqualInt 2, count, "two roads without a way back"
-    AssertEqualInt 1, added(1), "the first is added"
+    AssertEqualInt TRUE, added(1), "the first is added"
     AssertEqualInt 3, from_city(1), "from city 3"
     AssertEqualInt 1, to_city(1), "to city 1"
     AssertEqualInt 1, city_road(3, 2), "in city 3's second slot"
-    AssertEqualInt 0, added(2), "the second has no free slot"
+    AssertEqualInt FALSE, added(2), "the second has no free slot"
     AssertEqualInt 5, from_city(2), "city 5"
     AssertEqualInt 4, to_city(2), "has no road to city 4"
 END SUB
@@ -163,16 +195,78 @@ SUB TestCityCloseRoadGapsKeepsTheOrder
     AssertEqualInt 0, city_road(8, 3), "and ends at its first 0"
 END SUB
 
+' The number of a city's roads: its list up to the first 0, and all six when it is full. A
+' road after a gap is not counted, so the loops over a city's roads need packed lists
+' (city_close_road_gaps).
+SUB TestCityRoadCount
+    AssertEqualInt 0, city_road_count(7), "no road"
+    city_road(7, 1) = 12: city_road(7, 2) = 3
+    AssertEqualInt 2, city_road_count(7), "two roads"
+    FOR road = 1 TO MAX_ROADS: city_road(8, road) = 10 + road: NEXT road
+    AssertEqualInt MAX_ROADS, city_road_count(8), "a full list"
+    city_road(9, 1) = 4: city_road(9, 3) = 5
+    AssertEqualInt 1, city_road_count(9), "a gap ends the list"
+END SUB
+
 ' ------------------------------------------------------------------- cutoff
 ' a counts the cities linked to target that who holds; 0 means cut off.
 
 SUB TestCutoffCountsFriendlyNeighbors
     city_road(5, 1) = 2: city_road(5, 2) = 3: city_road(5, 3) = 4
     city_owner(2) = 1: city_owner(3) = 2: city_owner(4) = 1
-    a = city_is_connected(1, 5): AssertEqualInt 2, a, "the Union holds two neighbors"
-    a = city_is_connected(2, 5): AssertEqualInt 1, a, "the Rebels hold one"
+    a = city_friendly_neighbors(1, 5): AssertEqualInt 2, a, "the Union holds two neighbors"
+    a = city_friendly_neighbors(2, 5): AssertEqualInt 1, a, "the Rebels hold one"
     city_owner(3) = 0
-    a = city_is_connected(2, 5): AssertEqualInt 0, a, "cut off"
+    a = city_friendly_neighbors(2, 5): AssertEqualInt 0, a, "cut off"
+END SUB
+
+SUB TestCityIsCutOffAndArmySupplyCutOff
+    city_road(5, 1) = 2: city_road(5, 2) = 3
+    city_owner(2) = 1: city_owner(3) = 0
+    a = city_is_cut_off(1, 5): AssertEqualInt 0, a, "the Union holds a neighbor"
+    a = city_is_cut_off(2, 5): AssertEqualInt -1, a, "the Rebels hold none"
+    army_city(21) = 5: army_city(1) = 5
+    opt_realism = 0
+    a = army_supply_cut_off(21): AssertEqualInt 0, a, "without Realism, never cut off"
+    opt_realism = REALISM_ON
+    a = army_supply_cut_off(21): AssertEqualInt -1, a, "with Realism, the Rebels' army is"
+    a = army_supply_cut_off(1): AssertEqualInt 0, a, "and the Union's is not"
+END SUB
+
+' ------------------------------------------------------------- computer's
+' The computer plays the side that is not current_side, in a one-player game only.
+
+SUB TestSideAndArmyIsComputers
+    opt_players = PLAYERS_ONE: current_side = SIDE_UNION
+    a = side_is_computers(SIDE_REBEL): AssertEqualInt -1, a, "one player: the other side"
+    a = side_is_computers(SIDE_UNION): AssertEqualInt 0, a, "not the player's"
+    a = army_is_computers(21): AssertEqualInt -1, a, "a Rebel army"
+    a = army_is_computers(1): AssertEqualInt 0, a, "a Union army"
+    current_side = SIDE_REBEL
+    a = army_is_computers(1): AssertEqualInt -1, a, "the player is the Rebels"
+    opt_players = PLAYERS_TWO
+    a = army_is_computers(1): AssertEqualInt 0, a, "two players: no side is the computer's"
+    a = army_is_computers(21): AssertEqualInt 0, a, "either way"
+END SUB
+
+' ------------------------------------------------------- take and remove
+' An army takes another's supplies up to MAX_SUPPLY; a removed army leaves an empty slot.
+
+SUB TestArmyTakeSuppliesAndRemove
+    army_supply(3) = 3: army_supply(4) = 4
+    CALL army_take_supplies(3, 4)
+    AssertEqualInt 7, army_supply(3), "the sum"
+    AssertEqualInt 4, army_supply(4), "the other keeps its own"
+    army_supply(3) = MAX_SUPPLY - 1
+    CALL army_take_supplies(3, 4)
+    AssertEqualInt MAX_SUPPLY, army_supply(3), "capped"
+    army_city(4) = 9: army_size(4) = 50: army_name$(4) = "Grant": army_order(4) = 12
+    CALL army_remove(4)
+    AssertEqualInt 0, army_city(4), "no city"
+    AssertEqualInt 0, army_size(4), "no troops"
+    AssertEqualInt 0, army_supply(4), "no supplies"
+    AssertEqualInt ORDER_NONE, army_order(4), "no order"
+    AssertEqualStr "", army_name$(4), "no name"
 END SUB
 
 ' ------------------------------------------------------------ traincapacity
@@ -270,6 +364,19 @@ SUB TestTextReplaceEveryPlace
     AssertEqualStr "none here", text_replace$("none here", "{side}", "Union"), "nothing to replace"
 END SUB
 
+' ------------------------------------------------------------ text_key_value
+
+SUB TestTextKeyValueSplitsAtTheFirstEquals
+    k$ = "old": v$ = "old"
+    AssertTrue text_key_value(" Cost_Fort" + CHR$(9) + "= a = b ", k$, v$), "a line with ="
+    AssertEqualStr "cost_fort", k$, "the key is trimmed and in lower case"
+    AssertEqualStr "a = b", v$, "the value is trimmed and keeps its case and later = signs"
+    AssertTrue NOT text_key_value("no equals here", k$, v$), "a line without ="
+    AssertEqualStr "cost_fort", k$, "the key is left alone"
+    AssertEqualStr "a = b", v$, "the value is left alone"
+    AssertEqualStr "f.dat, line 3: why", text_line_error$("f.dat", 3, "why"), "the error's wording"
+END SUB
+
 ' ------------------------------------------------------------------- battle
 ' The rules of a land battle, which calculate_battle shows. The numbers are
 ' those of the scenario: attack loss 11, defend loss 9, strength cap 20.
@@ -296,10 +403,74 @@ END SUB
 SUB TestBattleCountsAnEmptyArmyAsOne
     DIM attack_steps(7) AS INTEGER: DIM defend_steps(8) AS INTEGER
     rule_strength_cap = 20: opt_difficulty = 3: army_size(21) = 50
-    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    CALL battle_armies_ready(1, 21)
     AssertEqualInt 1, army_size(1), "an attacker of 0 troops becomes 100"
+    AssertEqualInt 50, army_size(21), "a defender of 5,000 is unchanged"
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
     AssertEqualInt 1, attack_steps(4), "outmanned 1 to 50: 1"
     AssertEqualInt 20, defend_steps(4), "50 to 1: the cap"
+END SUB
+
+' Each ratio of an attacker's troops to the defender's, exactly at its knob's default, and then
+' with the knob moved past it. A leader of 9 adds 2.7 when it counts.
+SUB TestBattleAttackRatiosAtTheirKnobs
+    DIM attack_steps(7) AS INTEGER: DIM defend_steps(8) AS INTEGER
+    rule_strength_cap = 20: current_side = 1: opt_difficulty = 3
+    army_supply(1) = 5: army_supply(21) = 5: army_size(21) = 100
+    army_size(1) = 20: army_leader_rating(1) = 9
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 0, attack_steps(2), "20 against 100, a fifth: the leader does not count"
+    badly_outnumbered_ratio# = .1
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 3, attack_steps(2), "badly_outnumbered_ratio .1: it does"
+    CALL tuning_defaults
+    army_size(1) = 50
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 1, attack_steps(4), "50 against 100, a half: 3, 2 less"
+    outnumbered_ratio# = .4
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 3, attack_steps(4), "outnumbered_ratio .4: no less"
+    CALL tuning_defaults
+    army_size(1) = 300: army_leader_rating(1) = 0
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 3, attack_steps(4), "300 against 100, 3 times: no more"
+    attack_outnumbering_ratio# = 2.5
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 5, attack_steps(4), "attack_outnumbering_ratio 2.5: 2 more"
+    CALL tuning_defaults
+    army_size(1) = 1000
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 12, attack_steps(4), "1000 against 100, 10 times: 10 and 2 more, below the cap"
+    overwhelming_ratio# = 9.5
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 20, attack_steps(4), "overwhelming_ratio 9.5: the cap"
+END SUB
+
+' The same for a defender's troops to the attacker's.
+SUB TestBattleDefendRatiosAtTheirKnobs
+    DIM attack_steps(7) AS INTEGER: DIM defend_steps(8) AS INTEGER
+    rule_strength_cap = 20: current_side = 1: opt_difficulty = 3
+    army_supply(1) = 5: army_supply(21) = 5: army_size(1) = 100
+    army_size(21) = 20: army_leader_rating(21) = 9
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 1, defend_steps(2), "20 against 100, a fifth: .013 * 20 + 1, the leader does not count"
+    badly_outnumbered_ratio# = .1
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 4, defend_steps(2), "badly_outnumbered_ratio .1: it does"
+    CALL tuning_defaults
+    army_size(21) = 50
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 5, defend_steps(4), "50 against 100, a half: 2 and the leader's 2.7, kept whole"
+    outnumbered_ratio# = .6
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 4, defend_steps(4), "outnumbered_ratio .6: eight tenths"
+    CALL tuning_defaults
+    army_size(21) = 150: army_leader_rating(21) = 0
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 3, defend_steps(4), "150 against 100, 1.5 times: .013 * 150 + 1, no more"
+    defend_outnumbering_ratio# = 1.4
+    CALL battle_strengths(1, 21, attack_steps(), defend_steps())
+    AssertEqualInt 5, defend_steps(4), "defend_outnumbering_ratio 1.4: 2 more"
 END SUB
 
 ' A defender with less than a fifth of the attacker's troops has half its strength; with less
@@ -393,6 +564,24 @@ SUB TestBattleLossesWithARateAboveOne
     AssertTrue killd >= 1 AND killd <= 79, "the defender's losses"
 END SUB
 
+' loss_own_share and loss_other_share take at most 1. At 1 each, with the largest armies and
+' defender_wins_loss at 10, the attacker's shared losses are 1,513 and the defender's about
+' 1,630, cut to 1,599; at 10 each the defender's were about 150,000, past an INTEGER.
+SUB TestBattleLossesAtTheLargestShares
+    CALL tuning_set("loss_own_share", 10, why$)
+    AssertEqualStr "loss_own_share must be from 0 to 1", why$, "10 is refused"
+    CALL tuning_set("loss_own_share", 1, why$)
+    AssertEqualStr "", why$, "1 is taken"
+    CALL tuning_set("loss_other_share", 1, why$)
+    AssertEqualStr "", why$, "1 is taken"
+    RANDOMIZE 1
+    rule_attack_loss = 11: rule_defend_loss = 9: defender_wins_loss# = 10
+    army_size(1) = 1600: army_size(21) = 1600: army_city(21) = 5: city_fort(5) = 0
+    CALL battle_losses(1, 21, 21, killa, killd)
+    AssertEqualInt 1513, killa, "the attacker's losses"
+    AssertEqualInt 1599, killd, "the defender's losses: all but 100 troops"
+END SUB
+
 SUB TestBattleLossesWithSeedOne
     RANDOMIZE 1
     rule_attack_loss = 11: rule_defend_loss = 9
@@ -412,6 +601,20 @@ SUB TestBattleCasualtiesBySide
     AssertEqualInt 20, side_casualties&(2), "and the Rebels' for the Rebels"
     AssertEqualInt 1, side_battles_won(1), "a battle won for the Union"
     AssertEqualInt 1, side_victory_points(1), "and a victory point"
+    AssertEqualInt 10, all_casualties&(1), "the losses count in all games too"
+    AssertEqualInt 20, all_casualties&(2), "both sides'"
+    AssertEqualInt 1, all_battles_won&(1), "and so does the battle won"
+END SUB
+
+' A new game starts its battle totals from none and keeps those of all games.
+SUB TestGameResetClearsTheGamesBattleTotals
+    side_battles_won(1) = 4: side_casualties&(2) = 70
+    all_battles_won&(1) = 9: all_casualties&(2) = 300
+    CALL game_reset
+    AssertEqualInt 0, side_battles_won(1), "the game's battles won"
+    AssertEqualInt 0, side_casualties&(2), "the game's losses"
+    AssertEqualInt 9, all_battles_won&(1), "all games' battles won stay"
+    AssertEqualInt 300, all_casualties&(2), "and their losses"
 END SUB
 
 SUB TestBattleLeavesTheDefenderOne
@@ -455,7 +658,7 @@ SUB TestCommanderMakesUpANameAfterTheList
 END SUB
 
 SUB TestCommanderNoneLeft
-    FOR i = 1 TO 20: army_city(i) = 5: NEXT i
+    FOR army = 1 TO 20: army_city(army) = 5: NEXT army
     CALL army_pick_commander(1, empty)
     AssertEqualInt 0, empty, "every Union army has a city"
 END SUB
@@ -467,7 +670,7 @@ SUB TestCommanderSkipsTheArmyOnTheTrain
     leader_name$(3) = "Hooker"
     CALL army_pick_commander(1, empty)
     AssertEqualInt 3, empty, "Meade's army rides the train; Hooker is next"
-    FOR i = 1 TO 20: army_city(i) = 5: NEXT i
+    FOR army = 1 TO 20: army_city(army) = 5: NEXT army
     army_city(2) = 0
     CALL army_pick_commander(1, empty)
     AssertEqualInt 0, empty, "no slot is free when the only army without a city is on the train"
@@ -477,26 +680,27 @@ END SUB
 ' Army 0 gathers the armies of a city; the best leader's army takes them over.
 
 SUB TestArmyCombineTakesTheBestLeader
+    DIM status AS CombineStatus
     army_city(1) = 5: army_size(1) = 100: army_leader_rating(1) = 4: army_experience(1) = 2: army_supply(1) = 3: army_name$(1) = "Grant"
     army_city(2) = 5: army_size(2) = 50: army_leader_rating(2) = 7: army_experience(2) = 5: army_supply(2) = 9: army_name$(2) = "Sherman"
     army_city(3) = 5: army_size(3) = 40: army_order(3) = 12
     CALL army_combine_start(5)
     best = 0
     CALL army_combine_add(1, 5, best, status)
-    AssertEqualInt COMBINE_JOINED, status, "army 1 joins"
+    AssertEqualStr ENUMNAME$(CombineStatus.Joined), ENUMNAME$(status), "army 1 joins"
     AssertEqualInt 1, best, "Grant leads so far"
     CALL army_combine_absorb(1, best)
     AssertEqualStr "", leader_name$(1), "so he is not on the list"
     AssertEqualInt 0, army_city(1), "army 1's slot is empty"
     CALL army_combine_add(2, 5, best, status)
-    AssertEqualInt COMBINE_JOINED, status, "army 2 joins"
+    AssertEqualStr ENUMNAME$(CombineStatus.Joined), ENUMNAME$(status), "army 2 joins"
     AssertEqualInt 2, best, "Sherman is the better leader"
     AssertEqualStr "Grant", leader_name$(1), "Grant goes back to the list"
     AssertEqualInt 4, leader_rating(1), "with his rating"
     CALL army_combine_absorb(2, best)
     AssertEqualStr "", leader_name$(2), "Sherman takes command: not on the list"
     CALL army_combine_add(3, 5, best, status)
-    AssertEqualInt COMBINE_SKIPPED, status, "army 3 has an order: it does not join"
+    AssertEqualStr ENUMNAME$(CombineStatus.Skipped), ENUMNAME$(status), "army 3 has an order: it does not join"
     CALL army_combine_finish(5, 2, 2)
     AssertEqualInt 150, army_size(2), "the troops of both"
     AssertEqualInt 3, army_experience(2), "experience by share of troops: 2/3 of 2 and 1/3 of 5"
@@ -509,6 +713,7 @@ END SUB
 ' Armies whose leaders all have a rating of 0 (Relieve with a leader of 1) still join, under
 ' the first. The original put them in army 0, and they were lost (G35).
 SUB TestArmyCombineLeadersOfRatingZero
+    DIM status AS CombineStatus
     army_city(1) = 5: army_size(1) = 100: army_name$(1) = "Pope"
     army_city(2) = 5: army_size(2) = 50: army_name$(2) = "Banks"
     CALL army_combine_start(5)
@@ -527,12 +732,13 @@ SUB TestArmyCombineLeadersOfRatingZero
 END SUB
 
 SUB TestArmyCombineRefusesTooLarge
+    DIM status AS CombineStatus
     army_city(1) = 5: army_size(1) = 1200
     army_city(2) = 5: army_size(2) = 100
     CALL army_combine_start(5)
     CALL army_combine_add(1, 5, best, status)
     CALL army_combine_add(2, 5, best, status)
-    AssertEqualInt COMBINE_TOO_LARGE, status, "130,000 troops: too large"
+    AssertEqualStr ENUMNAME$(CombineStatus.TooLarge), ENUMNAME$(status), "130,000 troops: too large"
     AssertEqualInt 1200, army_size(0), "army 0 has army 1's troops only"
 END SUB
 
@@ -578,14 +784,15 @@ SUB TestArmyRaiseSetsUpANewArmy
 END SUB
 
 SUB TestArmyBuySupplyUpToTheLevel
+    DIM result AS SupplyResult
     army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 1000
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_BOUGHT, result, "bought"
+    AssertEqualStr ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought"
     AssertEqualInt 5, army_supply(1), "up to the resupply level"
     AssertEqualInt 960, side_cash(1), "4 days for 10,000 troops cost 40"
     side_cash(1) = 2: army_supply(1) = 1
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_NO_CASH, result, "not enough cash"
+    AssertEqualStr ENUMNAME$(SupplyResult.NoCash), ENUMNAME$(result), "not enough cash"
     AssertEqualInt 1, army_supply(1), "nothing bought"
 END SUB
 
@@ -611,20 +818,40 @@ END SUB
 ' INTEGER holds. The days are capped at the resupply level first. Before G29 they wrapped to
 ' -15,536, and nothing was bought.
 SUB TestArmySupplyDaysDoesNotOverflow
+    DIM result AS SupplyResult
     army_city(1) = 5: army_size(1) = 1: army_supply(1) = 0: side_cash(1) = 5000
     AssertEqualInt 5, army_supply_days(1), "up to the resupply level"
     AssertTrue side_can_supply(1), "so Supply shows"
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_BOUGHT, result, "bought"
+    AssertEqualStr ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought"
     AssertEqualInt 5, army_supply(1), "5 days"
     AssertEqualInt 5000, side_cash(1), "they cost .5, and 4,999.5 rounds to the even 5,000"
 END SUB
 
+' The days are rounded down: cash for 0.6 of a day buys none, and for 2.6 days buys 2. The
+' original rounded to the nearest day and set the cash it overdrew to 0 (G56).
+SUB TestArmySupplyDaysRoundDown
+    DIM result AS SupplyResult
+    army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 6
+    AssertEqualInt 0, army_supply_days(1), "6 buys 0.6 of a day for 10,000 troops"
+    AssertTrue NOT side_can_supply(1), "so Supply does not show"
+    CALL army_buy_supply(1, result)
+    AssertEqualStr ENUMNAME$(SupplyResult.NoCash), ENUMNAME$(result), "not enough cash"
+    AssertEqualInt 1, army_supply(1), "nothing bought"
+    AssertEqualInt 6, side_cash(1), "and nothing paid"
+    side_cash(1) = 26
+    CALL army_buy_supply(1, result)
+    AssertEqualStr ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought"
+    AssertEqualInt 3, army_supply(1), "2 days"
+    AssertEqualInt 6, side_cash(1), "for 20"
+END SUB
+
 SUB TestArmyBuySupplyCutOff
+    DIM result AS SupplyResult
     opt_realism = REALISM_ON
     army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 1000
     CALL army_buy_supply(1, result)
-    AssertEqualInt SUPPLY_CUT_OFF, result, "city 5 has no road to a Union city"
+    AssertEqualStr ENUMNAME$(SupplyResult.CutOff), ENUMNAME$(result), "city 5 has no road to a Union city"
     AssertEqualInt 1000, side_cash(1), "nothing paid"
 END SUB
 
@@ -634,7 +861,7 @@ SUB TestArmyAddRecruits
     CALL army_add_recruits(1, 4, isolated)
     AssertEqualInt 145, army_size(4), "4,500 more troops"
     AssertEqualInt 200, side_cash(1), "for 100"
-    AssertEqualInt 0, isolated, "not isolated without the Realism setting"
+    AssertEqualInt FALSE, isolated, "not isolated without the Realism setting"
 END SUB
 
 ' An army has at most 125,000 troops (max_army_size, as for a Join). The original had no limit,
@@ -653,16 +880,16 @@ SUB TestArmyAddRecruitsWithRealismCutOff
     city_value(7) = 20: army_city(4) = 7: army_size(4) = 100: side_cash(1) = 300
     CALL army_add_recruits(1, 4, isolated)
     AssertEqualInt 120, army_size(4), "(2 * 20 + 20) \ 3 more: city 7 has no road to a Union city"
-    AssertEqualInt 1, isolated, "isolated"
+    AssertEqualInt TRUE, isolated, "isolated"
 END SUB
 
 ' recruit_troops: the troops a city gives under the Realism setting.
 SUB TestRecruitTroopsByCityValue
     city_value(7) = 20: city_value(8) = 20: city_road(7, 1) = 8: city_owner(8) = 1
-    AssertEqualInt 93, recruit_troops(1, 7, 0), "a new army: 3 * 20 + 33"
-    AssertEqualInt 60, recruit_troops(1, 7, 1), "added troops: 2 * 20 + 20"
-    AssertEqualInt 31, recruit_troops(2, 7, 0), "a third, cut off from the Rebels' cities"
-    AssertEqualInt 20, recruit_troops(2, 7, 1), "a third of 60"
+    AssertEqualInt 93, recruit_troops(1, 7, FALSE), "a new army: 3 * 20 + 33"
+    AssertEqualInt 60, recruit_troops(1, 7, TRUE), "added troops: 2 * 20 + 20"
+    AssertEqualInt 31, recruit_troops(2, 7, FALSE), "a third, cut off from the Rebels' cities"
+    AssertEqualInt 20, recruit_troops(2, 7, TRUE), "a third of 60"
     AssertEqualInt 70, recruits_cut_off(1, 7, 70), "not cut off: all of it"
     AssertEqualInt 23, recruits_cut_off(2, 7, 70), "cut off: 70 \ 3"
 END SUB
@@ -683,14 +910,11 @@ END SUB
 
 SUB TestMenuStartRow
     menu_item_count = 5
-    menu_choice = MENU_START + 3
-    AssertEqualInt 3, menu_start_row, "MENU_START + 3: row 3"
-    menu_choice = 4
-    AssertEqualInt 1, menu_start_row, "a number below MENU_START: row 1"
-    menu_choice = MENU_START + 6
-    AssertEqualInt 1, menu_start_row, "past the last row: row 1"
-    menu_choice = 2 * MENU_START + 1
-    AssertEqualInt 1, menu_start_row, "above 42: row 1"
+    AssertEqualInt 3, menu_start_row(3), "a row of the menu"
+    AssertEqualInt 5, menu_start_row(5), "the last row"
+    AssertEqualInt 1, menu_start_row(0), "row 0: row 1"
+    AssertEqualInt 1, menu_start_row(6), "past the last row: row 1"
+    AssertEqualInt 1, menu_start_row(-1), "below the first row: row 1"
 END SUB
 
 SUB TestMenuLetterRow
@@ -739,6 +963,23 @@ SUB TestArmyCanDrillAndDetach
     AssertTrue NOT army_can_drill(3), "not past the leader's rating"
     AssertTrue side_can_detach(SIDE_REBEL), "the Rebels detach"
     AssertTrue NOT side_can_detach(SIDE_UNION), "the Union does not"
+    army_size(3) = min_detach_size
+    AssertTrue army_can_detach(3), "the smallest army that detaches"
+    army_size(3) = min_detach_size - 1
+    AssertTrue NOT army_can_detach(3), "too small to detach"
+END SUB
+
+' Army Drill is "-" unless an army with no order can still drill.
+SUB TestSideCanDrill
+    AssertTrue NOT side_can_drill(SIDE_UNION), "no army"
+    army_size(3) = 100: army_city(3) = 4: army_experience(3) = 6: army_leader_rating(3) = 9
+    AssertTrue NOT side_can_drill(SIDE_UNION), "drilled to the most"
+    army_experience(3) = 2
+    AssertTrue side_can_drill(SIDE_UNION), "an army drill can improve"
+    army_order(3) = ORDER_BUSY
+    AssertTrue NOT side_can_drill(SIDE_UNION), "it has acted this month"
+    army_order(3) = ORDER_NONE
+    AssertTrue NOT side_can_drill(SIDE_REBEL), "the other side's army"
 END SUB
 
 ' A side's strength counts the army on its train, which holds no city while it rides.
@@ -749,8 +990,7 @@ SUB TestSideStrengthCountsTheTrain
     AssertTrue army_in_field(3), "the army on the train"
     AssertEqualInt 16, side_strength(SIDE_UNION), "and its troops"
     AssertTrue NOT army_in_field(0), "slot 0 is no army"
-    CALL victory_forces(union_troops, rebel_troops)
-    AssertEqualInt 157, union_troops, "victory counts the train too"
+    AssertEqualInt 157, side_field_troops(SIDE_UNION), "victory counts the train too"
 END SUB
 
 ' A leader taken from the list, and one put back on it.
@@ -760,9 +1000,8 @@ SUB TestArmyAppointAndFreeLeader
     AssertEqualStr "Grant", army_name$(3), "the army takes the leader's name"
     AssertEqualInt 8, army_leader_rating(3), "and his rating"
     AssertEqualStr "", leader_name$(5), "he leaves the free leaders"
-    CALL army_free_leader(3, slot)
+    CALL army_free_leader(3)
     AssertEqualStr "Grant", leader_name$(3), "freed into the army's own slot"
-    AssertEqualInt 3, slot, "slot 3"
     AssertEqualInt 8, leader_rating(3), "with his rating"
 END SUB
 
@@ -771,16 +1010,16 @@ END SUB
 SUB TestArmyFreeLeaderTakesAFreeSlot
     leader_name$(1) = "McDowell": leader_name$(3) = "Banks": leader_rating(3) = 3
     army_name$(3) = "Fremont": army_leader_rating(3) = 2
-    CALL army_free_leader(3, slot)
-    AssertEqualInt 2, slot, "the first Union slot without a free leader"
-    AssertEqualStr "Fremont", leader_name$(2), "Fremont is there"
+    CALL army_free_leader(3)
+    AssertEqualStr "Fremont", leader_name$(2), "Fremont is in the first Union slot without a free leader"
     AssertEqualInt 2, leader_rating(2), "with his own rating"
     AssertEqualStr "Banks", leader_name$(3), "Banks stays"
     AssertEqualInt 3, leader_rating(3), "with his"
-    FOR i = 1 TO 20: leader_name$(i) = "Leader": NEXT i
-    CALL army_free_leader(3, slot)
-    AssertEqualInt 0, slot, "every Union slot holds a free leader: he is not kept"
-    AssertEqualStr "Leader", leader_name$(3), "and no one is written over"
+    FOR leader = 1 TO 20: leader_name$(leader) = "Leader": NEXT leader
+    CALL army_free_leader(3)
+    FOR leader = 1 TO 20
+        AssertEqualStr "Leader", leader_name$(leader), "every Union slot holds a free leader: he is not kept, and no one is written over: slot" + STR$(leader)
+    NEXT leader
 END SUB
 
 SUB TestDrillAddsALevelAndBusiesTheArmy
@@ -830,6 +1069,7 @@ SUB TestIncomeIsCitiesCapitalAndRaids
     raiding_side = 1: raid_loss = 5
     army_order(3) = 7
     CALL turn_collect_income
+    AssertEqualInt 7, army_order(3), "the orders are left as they are"
     AssertEqualInt 110, side_income(1), "a city and the capital"
     AssertEqualInt 110, side_cash(1), "the Union's cash"
     AssertEqualInt 20, side_income(2), "a city and no capital"
@@ -837,7 +1077,23 @@ SUB TestIncomeIsCitiesCapitalAndRaids
     AssertEqualInt 1, side_city_count(1), "the Union's cities"
     AssertEqualInt 1, side_city_count(2), "the Rebels' cities"
     AssertEqualInt 130, total_income, "both incomes"
-    AssertEqualInt 0, army_order(3), "orders cleared"
+END SUB
+
+SUB TestClearOrders
+    army_order(3) = 7: army_order(4) = ORDER_BUSY
+    CALL turn_clear_orders
+    AssertEqualInt ORDER_NONE, army_order(3), "a move order is cleared"
+    AssertEqualInt ORDER_NONE, army_order(4), "a busy army is free"
+END SUB
+
+' Troops is closed when it was closed for the month, or when the side cannot pay for a recruit.
+SUB TestTroopsClosed
+    current_side = 1: cost_recruit = 100: side_cash(1) = 100: turn_recruit_count = 0
+    AssertTrue NOT turn_troops_closed, "open with the money for a recruit"
+    side_cash(1) = 99
+    AssertTrue turn_troops_closed, "closed without the money"
+    side_cash(1) = 100: turn_recruit_count = RECRUIT_CLOSED
+    AssertTrue turn_troops_closed, "closed for the month"
 END SUB
 
 ' ------------------------- turn_set_move_order and turn_update_victory_points
@@ -848,6 +1104,14 @@ SUB TestMoveOrderPutsNoSuppliesLast
     CALL turn_set_move_order
     AssertEqualInt 905, move_order_key(1), "army 5, out of supplies, is the only one that moves"
     AssertEqualInt MOVE_KEY_NONE, move_order_key(2), "the others do not move"
+    AssertEqualInt ORDER_BUSY, army_order(7), "a busy army is left as it is"
+END SUB
+
+SUB TestFreeActedArmies
+    army_order(5) = 4: army_order(6) = ORDER_DONE: army_order(7) = ORDER_BUSY
+    CALL turn_free_acted_armies
+    AssertEqualInt 4, army_order(5), "an army with a move keeps it"
+    AssertEqualInt ORDER_NONE, army_order(6), "an army that moved is free again"
     AssertEqualInt ORDER_NONE, army_order(7), "a busy army is free again"
 END SUB
 
@@ -868,22 +1132,52 @@ SUB TestVictoryPointsStopAtZero
     CALL turn_update_victory_points(SIDE_REBEL)
     AssertEqualInt 0, side_victory_points(1), "the Union's -38 stops at 0"
     AssertEqualInt 0, side_victory_points(2), "the Rebels' -40 and 6 for their cities stops at 0 too"
-    AssertTrue ai_strength_ratio! = .7, "the Union holds 5 cities: the Rebel computer gains .7"
+    AssertTrue ai_strength_ratio! = 0, "the points leave the strength ratio as it is"
 END SUB
 
-' ---------------------------------------------------------- ai_count_armies
+SUB TestComputerShortOfCities
+    side_city_count(1) = 5: side_city_count(2) = 5
+    current_side = SIDE_REBEL
+    CALL turn_boost_computer_short_of_cities(SIDE_UNION)
+    AssertTrue ai_strength_ratio! = .7, "the Union holds 5 cities: the Rebel computer gains .7"
+    CALL turn_boost_computer_short_of_cities(SIDE_REBEL)
+    AssertTrue ai_strength_ratio! = .7, "the player's side gains nothing"
+    side_city_count(1) = 11
+    CALL turn_boost_computer_short_of_cities(SIDE_UNION)
+    AssertTrue ai_strength_ratio! = .7, "11 cities is not fewer than 11"
+END SUB
 
-SUB TestAiCountsItsArmies
+' ---------------------------------------- side_armies_in_cities and ai_has_armies_enough
+
+SUB TestSideArmiesInCities
     army_city(1) = 5: army_size(1) = 100
     army_city(21) = 25: army_size(21) = 100
     army_city(22) = 26: army_size(22) = 100
-    AssertEqualInt 2, ai_count_armies(2), "two armies, and more troops than the Union"
-    army_size(1) = 300
-    AssertEqualInt 0, ai_count_armies(2), "the Union has more troops: two fewer"
-    army_size(1) = 500
-    AssertEqualInt 0, ai_count_armies(2), "the Union has more than twice the troops: none"
-    army_size(22) = 250
-    AssertEqualInt 0, ai_count_armies(2), "500 against 350: two fewer"
+    AssertEqualInt 1, side_armies_in_cities(SIDE_UNION), "one Union army"
+    AssertEqualInt 2, side_armies_in_cities(SIDE_REBEL), "two Rebel armies"
+    army_size(23) = 100: train_army(SIDE_REBEL) = 23
+    AssertEqualInt 2, side_armies_in_cities(SIDE_REBEL), "the army on the train is not counted"
+    train_army(SIDE_REBEL) = 0
+END SUB
+
+' Three Rebel armies of 100 against one Union army. With no random spread, the computer has
+' armies enough when the armies it counts are more than the limit.
+SUB TestAiHasArmiesEnough
+    army_city(1) = 5: army_size(1) = 100
+    army_city(21) = 25: army_size(21) = 100
+    army_city(22) = 26: army_size(22) = 100
+    army_city(23) = 27: army_size(23) = 100
+    ai_armies_base = 0: ai_armies_per_side = 0: ai_armies_spread = 0: current_side = SIDE_UNION
+    AssertEqualInt TRUE, ai_has_armies_enough(SIDE_REBEL), "3 armies, more than 0"
+    army_size(1) = 400
+    AssertEqualInt TRUE, ai_has_armies_enough(SIDE_REBEL), "the Union has more troops: 1 counts"
+    army_size(1) = 700
+    AssertEqualInt FALSE, ai_has_armies_enough(SIDE_REBEL), "more than twice the troops: none counts"
+    AssertEqualInt 3, side_armies_in_cities(SIDE_REBEL), "all 3 armies are still in cities"
+    army_size(1) = 100: ai_armies_per_side = 1: current_side = SIDE_REBEL
+    AssertEqualInt TRUE, ai_has_armies_enough(SIDE_REBEL), "3 against a limit of 2"
+    ai_armies_per_side = 2
+    AssertEqualInt FALSE, ai_has_armies_enough(SIDE_REBEL), "3 against a limit of 4"
 END SUB
 
 ' ----------------------------------------------------- railroad_route_count
@@ -923,31 +1217,34 @@ SUB TestRailroadUnloadPutsTheArmyInItsCity
     AssertEqualInt 5, city_army(7), "army 5 holds city 7"
 END SUB
 
-' ------------------------------------------- ai_navy and menu_navy_items
+' ------------------------------------------- ai_navy_first_action and menu_navy_items
 
 SUB TestAiNavyChangesItsOrder
-    action = NAVY_ATTACK
-    CALL ai_navy(1, action)
-    AssertEqualInt NAVY_BUILD, action, "no fleet: build"
-    fleet_city(1) = 5: action = NAVY_ATTACK
-    CALL ai_navy(1, action)
-    AssertEqualInt NAVY_ATTACK, action, "a fleet in port: the order stands"
+    DIM action AS NavyOrder
+    action = NavyOrder.Attack
+    CALL ai_navy_first_action(1, action)
+    AssertEqualStr ENUMNAME$(NavyOrder.Build), ENUMNAME$(action), "no fleet: build"
+    fleet_city(1) = 5: action = NavyOrder.Attack
+    CALL ai_navy_first_action(1, action)
+    AssertEqualStr ENUMNAME$(NavyOrder.Attack), ENUMNAME$(action), "a fleet in port: the order stands"
     raiding_side = 2: raid_loss = 3
-    CALL ai_navy(1, action)
-    AssertEqualInt NAVY_RAID, action, "the Rebels' raiders sank commerce: raid back"
-    fleet_pursuit = 1
-    CALL ai_navy(1, action)
-    AssertEqualInt NAVY_SAIL, action, "the enemy's fleet is to be pursued: sail"
+    CALL ai_navy_first_action(1, action)
+    AssertEqualStr ENUMNAME$(NavyOrder.Raid), ENUMNAME$(action), "the Rebels' raiders sank commerce: raid back"
+    fleet_pursuit = TRUE
+    CALL ai_navy_first_action(1, action)
+    AssertEqualStr ENUMNAME$(NavyOrder.Sail), ENUMNAME$(action), "the enemy's fleet is to be pursued: sail"
 END SUB
 
 SUB TestNavyMenuOffersWhatTheFleetCanDo
-    CALL menu_navy_items(1)
+    DIM start_row AS INTEGER
+    CALL menu_navy_items(1, start_row)
+    AssertEqualInt 3, start_row, "no Build and no Attack: the menu starts on Sail"
     AssertEqualStr "-", menu_text$(1), "no money: no Build"
     AssertEqualStr "-", menu_text$(3), "no fleet: no Sail"
     AssertEqualStr "-", menu_text$(4), "no fleet: no Raid"
     AssertEqualInt 4, menu_item_count, "four entries"
     fleet_city(1) = 5: fleet_size(1) = 2
-    CALL menu_navy_items(1)
+    CALL menu_navy_items(1, start_row)
     AssertEqualStr "Sail", menu_text$(3), "a fleet may sail"
     AssertEqualStr "Raid", menu_text$(4), "and raid"
     AssertEqualStr "-", menu_text$(2), "off a neutral city: no Attack"
@@ -980,6 +1277,18 @@ SUB TestNavyFoundAndCancelANewFleet
     AssertEqualStr "", fleet_ships$(1), "none"
 END SUB
 
+' A fleet of no ships loses its port too, as when the computer's first Union ship is not built
+' at city 30. A fleet with ships keeps its port. Before 2026-11-26 the map's drawing cleared it.
+SUB TestNavyDropEmptyFleet
+    fleet_city(SIDE_UNION) = AI_UNION_FLEET_CITY: fleet_size(SIDE_UNION) = 0
+    fleet_city(SIDE_REBEL) = 24: fleet_ships$(SIDE_REBEL) = "W": fleet_size(SIDE_REBEL) = 1
+    CALL navy_drop_empty_fleet(SIDE_UNION)
+    CALL navy_drop_empty_fleet(SIDE_REBEL)
+    AssertEqualInt 0, fleet_city(SIDE_UNION), "no ships: no port"
+    AssertEqualInt 24, fleet_city(SIDE_REBEL), "ships: the port stays"
+    AssertEqualInt 1, fleet_size(SIDE_REBEL), "and its ship"
+END SUB
+
 SUB TestNavyBombardArmy
     RANDOMIZE 1
     fleet_size(1) = 4: army_size(21) = 100: army_supply(21) = 5
@@ -997,9 +1306,9 @@ SUB TestNavyShoreBatteryDamagesFort
         RANDOMIZE s
         fleet_ships$(1) = "W": fleet_size(1) = 1: fleet_city(1) = 5: city_fort(5) = 2
         CALL navy_shore_battery(1, 5, damaged)
-        IF damaged = 1 THEN EXIT FOR
+        IF damaged THEN EXIT FOR
     NEXT s
-    AssertEqualInt 1, damaged, "a seed where the fleet hits the fort"
+    AssertEqualInt TRUE, damaged, "a seed where the fleet hits the fort"
     AssertEqualInt 1, city_fort(5), "the fort loses a level"
     AssertEqualInt 1, fleet_size(1), "the ship is safe"
     AssertEqualInt 5, fleet_city(1), "the fleet stays"
@@ -1010,9 +1319,9 @@ SUB TestNavyShoreBatterySinksShip
         RANDOMIZE s
         fleet_ships$(1) = "WI": fleet_size(1) = 2: fleet_city(1) = 5: city_fort(5) = 2
         CALL navy_shore_battery(1, 5, damaged)
-        IF damaged = 0 THEN EXIT FOR
+        IF NOT damaged THEN EXIT FOR
     NEXT s
-    AssertEqualInt 0, damaged, "a seed where the battery hits"
+    AssertEqualInt FALSE, damaged, "a seed where the battery hits"
     AssertEqualInt 2, city_fort(5), "the fort stands"
     AssertEqualInt 1, fleet_size(1), "a ship is sunk"
     AssertEqualStr "W", fleet_ships$(1), "the last of the list"
@@ -1021,13 +1330,13 @@ END SUB
 SUB TestNavyShotIroncladBeatsWood
     fleet_ships$(1) = "I": fleet_ships$(2) = "W"
     RANDOMIZE 1
-    iron = 0: FOR k = 1 TO 200: iron = iron + navy_shot_hits(1): NEXT k
+    iron = 0: FOR k = 1 TO 200: iron = iron - navy_shot_hits(1): NEXT k
     RANDOMIZE 1
-    wood = 0: FOR k = 1 TO 200: wood = wood + navy_shot_hits(2): NEXT k
+    wood = 0: FOR k = 1 TO 200: wood = wood - navy_shot_hits(2): NEXT k
     AssertTrue iron > wood, "the same draws: the ironclad hits more often:" + STR$(iron) + STR$(wood)
     fleet_ships$(2) = "I"
     RANDOMIZE 1
-    even = 0: FOR k = 1 TO 200: even = even + navy_shot_hits(2): NEXT k
+    even = 0: FOR k = 1 TO 200: even = even - navy_shot_hits(2): NEXT k
     AssertTrue even > wood AND even < iron, "two ironclads: in between:" + STR$(even)
 END SUB
 
@@ -1036,9 +1345,9 @@ SUB TestNavyRaidRoundLosesAShip
         RANDOMIZE s
         raiding_side = 1: fleet_size(1) = 1: fleet_ships$(1) = "W": fleet_city(1) = FLEET_AT_SEA: raid_loss = 7
         CALL navy_raid_round(raider, sank)
-        IF sank = 0 THEN EXIT FOR
+        IF NOT sank THEN EXIT FOR
     NEXT s
-    AssertEqualInt 0, sank, "a seed where the raiders lose"
+    AssertEqualInt FALSE, sank, "a seed where the raiders lose"
     AssertEqualInt 1, raider, "the Union raided"
     AssertEqualInt 0, raid_loss, "they sank nothing"
     AssertEqualInt 0, fleet_size(1), "their last ship is gone"
@@ -1050,37 +1359,38 @@ END SUB
 SUB TestNavyRaidRoundLastShipEndsThePursuit
     FOR s = 1 TO 100
         RANDOMIZE USING s
-        current_side = 1: fleet_pursuit = 1
+        current_side = 1: fleet_pursuit = TRUE
         raiding_side = 1: fleet_size(1) = 1: fleet_ships$(1) = "W": fleet_city(1) = FLEET_AT_SEA
         CALL navy_raid_round(raider, sank)
-        IF sank = 0 THEN EXIT FOR
+        IF NOT sank THEN EXIT FOR
     NEXT s
-    AssertEqualInt 0, sank, "a seed where the raiders lose"
-    AssertEqualInt 0, fleet_pursuit, "the player's raiders are gone: no pursuit"
+    AssertEqualInt FALSE, sank, "a seed where the raiders lose"
+    AssertEqualInt FALSE, fleet_pursuit, "the player's raiders are gone: no pursuit"
     RANDOMIZE USING s
-    current_side = 2: fleet_pursuit = 1
+    current_side = 2: fleet_pursuit = TRUE
     raiding_side = 1: fleet_size(1) = 1: fleet_ships$(1) = "W": fleet_city(1) = FLEET_AT_SEA
     CALL navy_raid_round(raider, sank)
-    AssertEqualInt 0, sank, "the same seed"
-    AssertEqualInt 1, fleet_pursuit, "the computer's raiders lost: the pursuit stays"
+    AssertEqualInt FALSE, sank, "the same seed"
+    AssertEqualInt TRUE, fleet_pursuit, "the computer's raiders lost: the pursuit stays"
 END SUB
 
 SUB TestNavyFleetLostToTheBattery
-    current_side = 1: fleet_pursuit = 1: fleet_city(1) = 5
+    current_side = 1: fleet_pursuit = TRUE: fleet_city(1) = 5
     CALL navy_fleet_lost(1)
     AssertEqualInt 0, fleet_city(1), "no fleet"
     AssertEqualInt 5, side_victory_points(2), "5 points for the Rebels"
-    AssertEqualInt 0, fleet_pursuit, "no pursuit"
+    AssertEqualInt FALSE, fleet_pursuit, "no pursuit"
 END SUB
 
 SUB TestNavyBlastCapitalAndNeutral
+    DIM result AS BombardResult
     fleet_size(1) = 20: side_capital(2) = 25: fleet_city(1) = 25: city_owner(25) = 2
     CALL navy_blast(1, result)
-    AssertEqualInt BOMBARD_CAPITAL_HOLDS, result, "the capital stays loyal"
+    AssertEqualStr ENUMNAME$(BombardResult.CapitalHolds), ENUMNAME$(result), "the capital stays loyal"
     AssertEqualInt 2, city_owner(25), "still the Rebels'"
     fleet_city(1) = 7: city_owner(7) = 2: city_value(7) = 10
     CALL navy_blast(1, result)
-    AssertEqualInt BOMBARD_TURNS_NEUTRAL, result, "20 ships: the city always gives in"
+    AssertEqualStr ENUMNAME$(BombardResult.TurnsNeutral), ENUMNAME$(result), "20 ships: the city always gives in"
     AssertEqualInt 0, city_owner(7), "neutral"
     AssertEqualInt 10, side_victory_points(1), "its value for the Union"
 END SUB
@@ -1108,9 +1418,9 @@ SUB TestNavyRaidRound
     AssertEqualInt 0, raiding_side, "nobody raids"
     raiding_side = 1: fleet_size(1) = 10: side_income(2) = 100: current_side = 1
     CALL navy_raid_round(raider, sank)
-    AssertEqualInt 1, sank, "10 ships always sink commerce"
+    AssertEqualInt TRUE, sank, "10 ships always sink commerce"
     AssertEqualInt 30, raid_loss, "at most 30% of the income"
-    AssertEqualInt 1, fleet_pursuit, "the other fleet will pursue"
+    AssertEqualInt TRUE, fleet_pursuit, "the other fleet will pursue"
 END SUB
 
 SUB TestNavyShipHits
@@ -1155,14 +1465,12 @@ SUB TestNavyCanBuildAttackRaid
     AssertTrue NOT navy_can_raid(1), "not without ships"
 END SUB
 
-' A ship's letter in fleet_ships$, its price and its picture.
+' A ship's letter in fleet_ships$, and its price.
 SUB TestShipKinds
     AssertEqualStr "W", SHIP_WOODEN$, "the letter of a wooden ship"
     AssertEqualStr "I", SHIP_IRONCLAD$, "the letter of an ironclad"
     AssertEqualInt cost_ship, ship_cost(SHIP_WOODEN$), "a wooden ship"
     AssertEqualInt 2 * cost_ship, ship_cost(SHIP_IRONCLAD$), "an ironclad costs two"
-    AssertEqualInt 1, ship_icon(SHIP_WOODEN$), "the wooden ship's picture"
-    AssertEqualInt 2, ship_icon(SHIP_IRONCLAD$), "the ironclad's picture"
 END SUB
 
 SUB TestNavyFleetDefeated
@@ -1171,21 +1479,21 @@ SUB TestNavyFleetDefeated
     AssertEqualInt 0, fleet_city(2), "the Rebels' fleet is gone"
     AssertEqualInt 10, side_victory_points(1), "10 points for the winner"
     AssertEqualInt 0, side_victory_points(2), "none for the loser"
-    AssertEqualInt 1, fleet_pursuit, "the Union, whose turn it is, won: pursuit"
+    AssertEqualInt TRUE, fleet_pursuit, "the Union, whose turn it is, won: pursuit"
     CALL navy_fleet_defeated(1)
-    AssertEqualInt 0, fleet_pursuit, "the Union lost: no pursuit"
+    AssertEqualInt FALSE, fleet_pursuit, "the Union lost: no pursuit"
 END SUB
 
 SUB TestNavyRetreatPort
     city_owner(3) = 1: city_port_type(3) = PORT_SEA: fleet_city(1) = 3
     city_owner(8) = 1: city_port_type(8) = PORT_SEA
-    CALL navy_retreat_port(1, target)
+    CALL navy_retreat(1, target)
     AssertEqualInt 8, target, "the one other sea port"
     AssertEqualInt 8, fleet_city(1), "the fleet is there"
     AssertTrue navy_has_retreat_port(1), "a port to retreat to"
     city_owner(8) = 2: fleet_city(1) = 3
     AssertTrue NOT navy_has_retreat_port(1), "no other sea port"
-    CALL navy_retreat_port(1, target)
+    CALL navy_retreat(1, target)
     AssertEqualInt 0, target, "none left"
     AssertEqualInt 3, fleet_city(1), "the fleet stays where it is (G44)"
 END SUB
@@ -1208,15 +1516,15 @@ SUB TestAiArmyOrderAndWinter
     army_city(21) = 5: army_size(21) = 100: army_supply(21) = 5: city_army(5) = 21
     city_road(5, 1) = 6: city_value(6) = 10
     CALL ai_army_order(2, 21, ordered)
-    AssertEqualInt 1, ordered, "an order"
+    AssertEqualInt TRUE, ordered, "an order"
     AssertEqualInt 6, army_order(21), "to the neutral city next to it"
     army_order(21) = ORDER_NONE: turn_month = 1
     CALL ai_army_order(2, 21, ordered)
-    AssertEqualInt 0, ordered, "no winter campaigns: none in January"
+    AssertEqualInt FALSE, ordered, "no winter campaigns: none in January"
     AssertEqualInt ORDER_NONE, army_order(21), "left where it is"
     army_city(22) = 0
     CALL ai_army_order(2, 22, ordered)
-    AssertEqualInt 0, ordered, "an army without a city has none"
+    AssertEqualInt FALSE, ordered, "an army without a city has none"
 END SUB
 
 SUB TestAiStayWeight
@@ -1271,6 +1579,14 @@ SUB TestAiBeyondScore
     AssertEqualInt 20, ai_beyond_score(21, 1, 5, 1), "the enemy lost its capital (0): no city gets the 50"
 END SUB
 
+SUB TestAiOdds
+    army_size(21) = 300: army_size(1) = 100
+    AssertEqualSingle 3, ai_odds!(21, 1, 1), "300 against 100, no fort"
+    AssertEqualSingle 1, ai_odds!(21, 1, 3), "a fort of 2 triples the defender"
+    army_size(1) = 0
+    AssertEqualSingle 5, ai_odds!(21, 1, 3), "an occupant with no troops: 5"
+END SUB
+
 ' A fort multiplies the defender by the fort plus 1. Aggression 1 adds .5 to the odds.
 SUB TestAiAttackScoreCountsAFortOfTwo
     army_city(21) = 5: army_size(21) = 200: army_supply(21) = 5: opt_ai_aggression = 1
@@ -1279,6 +1595,25 @@ SUB TestAiAttackScoreCountsAFortOfTwo
     AssertEqualInt 95, ai_attack_score(21, 1, 6, 100), "a fort of 2: odds 2/3, 5 less"
     city_fort(6) = 1
     AssertEqualInt 110, ai_attack_score(21, 1, 6, 100), "a fort of 1: odds 1, 10 more"
+END SUB
+
+' Below aggression 3, an army under 40 does not attack at odds under .8: its score is 0, and
+' odds of .6 plus aggression's .5 take 5 more. Each knob moved past the army lets it attack.
+SUB TestAiAttackScoreOfACautiousComputer
+    army_city(21) = 5: army_size(21) = 30: army_supply(21) = 5: opt_ai_aggression = 1
+    army_city(1) = 6: army_size(1) = 50: city_army(6) = 1
+    AssertEqualInt -5, ai_attack_score(21, 1, 6, 100), "30 against 50 at aggression 1"
+    army_size(21) = 40: army_size(1) = 67
+    AssertEqualInt 95, ai_attack_score(21, 1, 6, 100), "an army of 40 is not held back"
+    army_size(21) = 30: army_size(1) = 50
+    ai_cautious_aggression = 1
+    AssertEqualInt 95, ai_attack_score(21, 1, 6, 100), "ai_cautious_aggression 1"
+    CALL tuning_defaults
+    ai_cautious_army_size = 30
+    AssertEqualInt 95, ai_attack_score(21, 1, 6, 100), "ai_cautious_army_size 30"
+    CALL tuning_defaults
+    ai_cautious_odds# = .5
+    AssertEqualInt 95, ai_attack_score(21, 1, 6, 100), "ai_cautious_odds .5"
 END SUB
 
 ' A cautious computer, on a roll above .9, weighs leader against leader and experience
@@ -1336,7 +1671,7 @@ END SUB
 
 SUB TestArmyRecruitCitiesKeptForTheMonth
     DIM cities(MAX_CITIES) AS INTEGER: DIM count AS INTEGER
-    current_side = 1: turn_recruit_state = 2
+    current_side = 1: turn_recruit_count = 2
     turn_recruit_city(1) = 7: turn_recruit_city(2) = 3
     city_name$(7) = "Boston": city_name$(3) = "Albany"
     CALL army_recruit_cities(1, cities(), count)
@@ -1345,13 +1680,17 @@ SUB TestArmyRecruitCitiesKeptForTheMonth
     AssertEqualInt 7, cities(2), "then Boston"
 END SUB
 
-' A side that holds no city has none to recruit in, and the month keeps no list.
+' A side that holds no city has none to recruit in. For the player, Troops closes for the
+' month, so opening it again does not draw again (G58). The computer's draw closes nothing.
 SUB TestArmyRecruitCitiesNoneHeld
     DIM cities(MAX_CITIES) AS INTEGER: DIM count AS INTEGER
-    current_side = 1: turn_recruit_state = 0
+    current_side = 1: turn_recruit_count = 0
+    CALL army_recruit_cities(2, cities(), count)
+    AssertEqualInt 0, count, "the computer: no city"
+    AssertEqualInt 0, turn_recruit_count, "the player's Troops stays open"
     CALL army_recruit_cities(1, cities(), count)
     AssertEqualInt 0, count, "no city"
-    AssertEqualInt 0, turn_recruit_state, "no list kept for the month"
+    AssertEqualInt RECRUIT_CLOSED, turn_recruit_count, "Troops is closed for the month"
 END SUB
 
 ' The Rebels' capital, city 2, is empty and the enemy is next to it: the train takes army 21
@@ -1366,6 +1705,39 @@ SUB TestAiRailroadCityToTheCapital
     army_city(1) = 5: army_size(1) = 50: city_army(5) = 1
     city_y(1) = 50: city_y(2) = 60: city_y(3) = 10: city_y(5) = 70
     AssertEqualInt 2, ai_railroad_city(2, 21), "the empty capital, with the enemy next to it"
+END SUB
+
+' City 4, at the end of the Rebels' line, has one piece of their track out of it: the road to
+' city 1, where army 21 waits. A Union army is next to it, in city 5. The computer's train goes
+' there at the default of ai_rail_destination_routes, 1, as in the original, and not at 2.
+SUB TestAiRailroadCityNeedsItsRoutes
+    current_side = 1
+    city_owner(1) = 2: city_owner(4) = 2: city_owner(5) = 1
+    city_road(1, 1) = 4
+    city_road(4, 1) = 1: city_road(4, 2) = 5
+    city_road(5, 1) = 4
+    army_city(21) = 1: army_size(21) = 100: city_army(1) = 21
+    army_city(1) = 5: army_size(1) = 50: city_army(5) = 1
+    city_y(1) = 50: city_y(4) = 10: city_y(5) = 5
+    AssertEqualInt 1, railroad_route_count(2, 4), "one piece of track: the road to city 1"
+    AssertEqualInt 4, ai_railroad_city(2, 21), "at least 1: city 4"
+    ai_rail_destination_routes = 2
+    AssertEqualInt 0, ai_railroad_city(2, 21), "at least 2: no city"
+END SUB
+
+' Army 21 waits in city 1, which has one piece of the Rebels' track out of it: the road to city
+' 4, a dead end. No enemy is near. At the default of ai_rail_departure_routes, 2, as in the
+' original, the computer sends no army by train; at 1 it sends army 21.
+SUB TestAiRailroadArmyNeedsItsRoutes
+    current_side = 1
+    city_owner(1) = 2: city_owner(4) = 2
+    city_road(1, 1) = 4
+    city_road(4, 1) = 1
+    army_city(21) = 1: army_size(21) = 100: city_army(1) = 21
+    AssertEqualInt 1, railroad_route_count(2, 1), "one piece of track: the road to city 4"
+    AssertEqualInt 0, ai_railroad_army(2), "at least 2: no army"
+    ai_rail_departure_routes = 1
+    AssertEqualInt 21, ai_railroad_army(2), "at least 1: army 21"
 END SUB
 
 SUB TestAiRecruitPickSmallArmy
@@ -1400,6 +1772,34 @@ SUB TestCityListSortAndMenu
     AssertEqualInt 2, menu_value(2), "and its city"
 END SUB
 
+SUB TestMenuHasValue
+    menu_item_count = 0
+    AssertTrue NOT menu_has_value(33), "an empty menu holds nothing"
+    CALL menu_add_row("Richmond", 33)
+    CALL menu_add_row("Mobile", 2)
+    AssertTrue menu_has_value(33), "the first row's city"
+    AssertTrue menu_has_value(2), "the last row's city"
+    AssertTrue NOT menu_has_value(9), "a city of no row"
+    menu_item_count = 1
+    AssertTrue NOT menu_has_value(2), "a row past the menu's end does not count"
+END SUB
+
+' A menu holds MENU_MAX_ROWS rows; a city or a row past them is left out.
+SUB TestMenuRowLimit
+    DIM cities(MAX_CITIES) AS INTEGER
+    DIM city AS INTEGER
+    FOR city = 1 TO MAX_CITIES
+        cities(city) = city
+        city_name$(city) = "City" + STR$(city)
+    NEXT city
+    CALL menu_set_cities(cities(), MAX_CITIES)
+    AssertEqualInt MENU_MAX_ROWS, menu_item_count, "40 cities: the first 21 rows"
+    AssertEqualInt MENU_MAX_ROWS, menu_value(MENU_MAX_ROWS), "the last row's city"
+    CALL menu_add_row("Richmond", 33)
+    AssertEqualInt MENU_MAX_ROWS, menu_item_count, "a full menu takes no row"
+    AssertTrue NOT menu_has_value(33), "and has not the city"
+END SUB
+
 ' ------------------------------------------------------ the special events
 ' The events are rows of the table read from scenarios\EVENTS.DAT. event_find gives the row
 ' of a name. script_dice$ gives event_roll its draws, as CWS_DICE does under a script: the
@@ -1421,32 +1821,32 @@ SUB TestLoadEventsReadsTheTable
     AssertEqualInt 18, event_count, "an announcement, nine events for the South and eight for the Union"
     AssertEqualStr "SPECIAL EVENT...", event_banner$, "the banner"
     AssertEqualInt 4, chance_count, "the chance has four factors"
-    AssertEqualInt CHANCE_YEAR, chance_kind(2), "the second: the years"
+    AssertEqualStr ENUMNAME$(ChanceKind.Year), ENUMNAME$(chance_kind(2)), "the second: the years"
     AssertEqualInt 1860, chance_value#(2), "since 1860"
-    AssertEqualInt 1, chance_has_most, "the chance has a cap"
+    AssertEqualInt TRUE, chance_has_most, "the chance has a cap"
     row = event_find("ironclads")
-    AssertEqualInt 1, event_before(row), "an announcement"
+    AssertEqualInt TRUE, event_before(row), "an announcement"
     AssertEqualInt SIDE_NONE, event_favors(row), "that favors no side"
     row = event_find("riots")
     AssertEqualInt SIDE_REBEL, event_favors(row), "the side by its name"
-    AssertEqualInt 0, event_before(row), "an event of the roll"
-    AssertEqualInt EFFECT_CITY_NEUTRAL, event_effect(row), "an effect without a number"
+    AssertEqualInt FALSE, event_before(row), "an event of the roll"
+    AssertEqualStr ENUMNAME$(EventEffect.CityNeutral), ENUMNAME$(event_effect(row)), "an effect without a number"
     AssertEqualStr " Riots have broken out in {city}", event_text$(row, 0), "quotes keep the space at the start"
     AssertEqualStr "{city} is now NEUTRAL !", event_outcome$(row), "the outcome"
     row = event_find("mercenaries")
     AssertEqualInt 2, event_text_count(row), "two texts"
     AssertEqualInt 2, event_if_count(row), "two conditions"
-    AssertEqualInt SUBJECT_CITIES, condition_subject(event_if_first(row) + 1), "the second: the cities"
-    AssertEqualInt RELATION_AT_LEAST, condition_relation(event_if_first(row) + 1), "at least"
+    AssertEqualStr ENUMNAME$(ConditionSubject.Cities), ENUMNAME$(condition_subject(event_if_first(row) + 1)), "the second: the cities"
+    AssertEqualStr ENUMNAME$(ConditionRelation.AtLeast), ENUMNAME$(condition_relation(event_if_first(row) + 1)), "at least"
     AssertEqualInt 30, condition_value!(event_if_first(row) + 1), "30"
     row = event_find("uprising")
     AssertEqualInt event_find("furloughs"), event_instead(row), "instead names an event further down"
     AssertEqualInt 2, event_instead_count(row), "with two conditions"
-    AssertEqualInt 0, event_listed(event_find("furloughs")), "which is not in the list"
+    AssertEqualInt FALSE, event_listed(event_find("furloughs")), "which is not in the list"
     row = event_find("emancipation")
     AssertEqualInt 100, event_amount!(row, 0), "the effect's first number"
     AssertEqualInt -100, event_amount!(row, 1), "and its second"
-    AssertEqualInt REDRAW_MAP, event_redraw(row), "the map is drawn again"
+    AssertEqualStr ENUMNAME$(EventRedraw.Map), ENUMNAME$(event_redraw(row)), "the map is drawn again"
     AssertEqualInt event_find("stanton"), event_then(event_find("rifles")), "then names an event"
 END SUB
 
@@ -1457,10 +1857,10 @@ SUB TestEventIroncladsMatchTheRule
     row = event_find("ironclads")
     first = event_if_first(row)
     AssertEqualInt 3, event_if_count(row), "the Realism setting, the year and the month"
-    AssertEqualInt SUBJECT_YEAR, condition_subject(first + 1), "the year"
+    AssertEqualStr ENUMNAME$(ConditionSubject.Year), ENUMNAME$(condition_subject(first + 1)), "the year"
     AssertEqualInt IRONCLAD_YEAR, condition_value!(first + 1), "is IRONCLAD_YEAR"
-    AssertEqualInt SUBJECT_MONTH, condition_subject(first + 2), "the month"
-    AssertEqualInt RELATION_BELOW, condition_relation(first + 2), "below"
+    AssertEqualStr ENUMNAME$(ConditionSubject.Month), ENUMNAME$(condition_subject(first + 2)), "the month"
+    AssertEqualStr ENUMNAME$(ConditionRelation.Below), ENUMNAME$(condition_relation(first + 2)), "below"
     AssertEqualInt IRONCLAD_MONTH, condition_value!(first + 2), "IRONCLAD_MONTH"
 END SUB
 
@@ -1585,6 +1985,40 @@ SUB TestLoadEventsReadsTheChance
     AssertEqualStr "too many factors in the chance", events_why$, "seven factors"
 END SUB
 
+' Tabs around a line, a name in brackets, a key or a value count as spaces.
+SUB TestLoadEventsTakesTabs
+    t$ = CHR$(9)
+    CALL events_from_text("[events]|banner" + t$ + "=" + t$ + "b|chance = .1|" + t$ + "[" + t$ + "rain" + t$ + "]" + t$ + "|" + t$ + "favors" + t$ + "=" + t$ + "2" + t$)
+    AssertEqualStr "", event_file_error$, "read"
+    AssertEqualStr "b", event_banner$, "the banner, with tabs around the ="
+    AssertEqualStr "rain", event_name$(1), "the name in brackets"
+    AssertEqualInt SIDE_REBEL, event_favors(1), "favors, with tabs around it"
+END SUB
+
+' Tabs around the parts of a value count as spaces: the conditions, the chance's factors and
+' its parts after them, and the event an instead line names.
+SUB TestLoadEventsTakesTabsInsideAValue
+    t$ = CHR$(9)
+    CALL events_from_text("[events]|banner = b|chance = .1" + t$ + " x " + t$ + "(year - " + t$ + "1860)," + t$ + "at most .9|[rain]|favors = 2|if = roll at most .1," + t$ + "cities at least 30|instead = snow" + t$ + " if roll above .5|[snow]|favors = 2")
+    AssertEqualStr "", event_file_error$, "read"
+    AssertEqualInt 2, chance_count, "the chance's two factors"
+    AssertEqualInt 1860, chance_value#(2), "a tab inside the brackets"
+    AssertEqualInt TRUE, chance_has_most, "the cap after a comma and a tab"
+    AssertEqualInt 2, event_if_count(1), "the two conditions"
+    AssertEqualStr ENUMNAME$(ConditionSubject.Cities), ENUMNAME$(condition_subject(event_if_first(1) + 1)), "the condition after a comma and a tab"
+    AssertEqualInt 2, event_instead(1), "the event named instead, snow, with a tab after it"
+END SUB
+
+' A file saved as "UTF-8 with BOM" reads, with a comment or a name in brackets on its first line.
+SUB TestLoadEventsTakesAByteOrderMark
+    bom$ = CHR$(239) + CHR$(187) + CHR$(191)
+    CALL events_from_text(bom$ + "; a comment|[events]|banner = b|chance = .1")
+    AssertEqualStr "", event_file_error$, "a comment after the mark"
+    CALL events_from_text(bom$ + "[events]|banner = b|chance = .1")
+    AssertEqualStr "", event_file_error$, "[events] after the mark"
+    AssertEqualStr "b", event_banner$, "and the lines after it"
+END SUB
+
 SUB TestLoadEventsChecksNamesAtTheEnd
     CALL events_from_text("[rain]|text = wet")
     AssertEqualStr TestTempDir$ + "events.dat, [rain]: has no favors line", event_file_error$, "favors is needed"
@@ -1600,10 +2034,40 @@ SUB TestLoadEventsChecksNamesAtTheEnd
     AssertEqualStr "[events] needs a chance line", events_why$, "the chance"
 END SUB
 
+' An announcement that favors no side may need none: no "cities" condition, and no effect of
+' an event it names. Before these checks the game stopped in play, or gave cash to side 0.
+SUB TestLoadEventsAnnouncementNeedsNoSide
+    CALL events_from_text("[news]|when = before|text = news|then = prize|[prize]|favors = 1|listed = no|effect = points 5|text = prize")
+    AssertEqualStr TestTempDir$ + "events.dat, [news]: has no side for the effect of prize: it needs a favors line", event_file_error$, "then"
+    CALL events_from_text("[news]|when = before|text = news|instead = prize if year above 1|[prize]|favors = 1|listed = no|effect = cash 5|text = prize")
+    AssertEqualStr TestTempDir$ + "events.dat, [news]: has no side for the effect of prize: it needs a favors line", event_file_error$, "instead"
+    CALL events_from_text("[news]|when = before|if = cities at least 5|text = news")
+    AssertEqualStr TestTempDir$ + "events.dat, [news]: has a cities condition but no side: it needs a favors line", event_file_error$, "cities in the if line"
+    CALL events_from_text("[news]|when = before|text = news|instead = more if cities at least 5|[more]|favors = 1|listed = no|text = more")
+    AssertEqualStr TestTempDir$ + "events.dat, [news]: has a cities condition but no side: it needs a favors line", event_file_error$, "cities in the instead line"
+    CALL events_from_text("[news]|when = before|text = news|instead = more if year above 1|[more]|favors = 1|listed = no|text = more|then = prize|[prize]|favors = 1|listed = no|effect = points 5|text = prize")
+    AssertEqualStr TestTempDir$ + "events.dat, [news]: has no side for the effect of prize: it needs a favors line", event_file_error$, "the then of the event taken instead"
+    CALL events_from_text("[events]|banner = b|chance = 1|[news]|when = before|text = news|then = gift|instead = more if year above 1|[gift]|favors = 1|for = 2|listed = no|effect = cash 5|text = gift|[more]|favors = 1|listed = no|text = more")
+    AssertEqualStr "", event_file_error$, "a for line gives the side, and an event without an effect needs none"
+    CALL events_from_text("[events]|banner = b|chance = 1|[news]|when = before|favors = 2|if = cities at least 5|text = news|then = prize|[prize]|favors = 1|listed = no|effect = points 5|text = prize")
+    AssertEqualStr "", event_file_error$, "an announcement that favors a side may have them all"
+END SUB
+
+SUB TestLoadEventsThenNeedsAText
+    CALL events_from_text("[rain]|favors = 1|text = wet|then = snow|[snow]|favors = 1|listed = no|effect = cash 1")
+    AssertEqualStr TestTempDir$ + "events.dat, [rain]: then names an event without a text: snow", event_file_error$, "its text would be shown empty"
+END SUB
+
+SUB TestLoadEventsWithoutTheFile
+    CALL load_events(TestTempDir$ + "none.dat")
+    AssertEqualStr TestTempDir$ + "none.dat: the file is not there", event_file_error$, "no file"
+    AssertEqualInt 0, event_count, "and no event"
+END SUB
+
 ' The last check that fails is the one given; the names are looked up.
 SUB TestEventRowProblemGivesTheLast
-    event_count = 2: event_name$(2) = "snow"
-    event_before(1) = 0: event_favors(1) = SIDE_NONE: event_for(1) = SIDE_NONE: event_effect(1) = EFFECT_NONE
+    event_count = 2: event_name$(2) = "snow": event_text_count(2) = 1
+    event_before(1) = FALSE: event_favors(1) = SIDE_NONE: event_for(1) = SIDE_NONE: event_effect(1) = EventEffect.None
     AssertEqualStr "has no favors line", event_row_problem$(1, "", ""), "no favors"
     AssertEqualStr "names an event that is not there: hail", event_row_problem$(1, "hail", ""), "the name wins"
     event_favors(1) = SIDE_UNION
@@ -1613,9 +2077,9 @@ SUB TestEventRowProblemGivesTheLast
 END SUB
 
 SUB TestEventGeneralProblem
-    AssertEqualStr "", event_general_problem$(1, 1), "both lines"
-    AssertEqualStr "[events] needs a banner line", event_general_problem$(0, 1), "no banner"
-    AssertEqualStr "[events] needs a chance line", event_general_problem$(0, 0), "neither: the chance, checked last"
+    AssertEqualStr "", event_general_problem$(TRUE, TRUE), "both lines"
+    AssertEqualStr "[events] needs a banner line", event_general_problem$(FALSE, TRUE), "no banner"
+    AssertEqualStr "[events] needs a chance line", event_general_problem$(FALSE, FALSE), "neither: the chance, checked last"
 END SUB
 
 SUB TestLoadEventsStopsAtTheLimits
@@ -1630,10 +2094,9 @@ SUB TestLoadEventsStopsAtTheLimits
 END SUB
 
 ' A file of the test's own: the code knows no event by name. The chance is that of Wars of
-' Napoleon. A third text is picked by a draw above two thirds, every comparison is used, and
-' {side} names the side.
+' Napoleon. A third text is picked by a draw above two thirds, and every comparison is used.
 SUB TestEventsOfAnotherWar
-    CALL events_from_text("[events]|banner = b|chance = .05 x (difficulty - 3), plus .1|[tribute]|favors = 1|when = roll|listed = yes|if = month below 3, cities at most 4, year at least 1805|effect = cash 10|text = a|text = b|text = {side} is paid|[calm]|favors = 1|effect = points 1|text = calm")
+    CALL events_from_text("[events]|banner = b|chance = .05 x (difficulty - 3), plus .1|[tribute]|favors = 1|when = roll|listed = yes|if = month below 3, cities at most 4, year at least 1805|effect = cash 10|text = a|text = b|text = paid|[calm]|favors = 1|effect = points 1|text = calm")
     AssertEqualStr "", event_file_error$, "read"
     opt_event_balance = 5: opt_difficulty = 3: current_side = 2: turn_year = 1863: turn_month = 2
     side_city_count(1) = 4
@@ -1642,7 +2105,6 @@ SUB TestEventsOfAnotherWar
     AssertEqualInt event_find("tribute"), event, "a draw of .1 passes the chance of .1, and side 1's first event holds"
     AssertEqualInt 2, variant, "a draw above two thirds: the third text"
     AssertEqualInt 30, side_cash(1), "its cash"
-    AssertEqualStr "Union is paid", event_message$(event_text$(event, variant)), "{side}"
     turn_month = 3: script_dice$ = "0,.9"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("calm"), event, "March: the next event"
@@ -1652,9 +2114,9 @@ SUB TestEventsOfAnotherWar
 END SUB
 
 ' An event favors one side and its effect is for the other, as Wars of Napoleon's Hapsburgs
-' give France cash. {side} names the side the effect is for.
+' give France cash.
 SUB TestEventForAnotherSide
-    CALL events_from_text("[events]|banner = b|chance = 1|[gold]|favors = 2|for = 1|effect = cash 100|text = gold for {side}")
+    CALL events_from_text("[events]|banner = b|chance = 1|[gold]|favors = 2|for = 1|effect = cash 100|text = gold")
     AssertEqualStr "", event_file_error$, "read"
     opt_event_balance = 5: opt_difficulty = 3: current_side = 2
     script_dice$ = "0,0"
@@ -1662,7 +2124,19 @@ SUB TestEventForAnotherSide
     AssertEqualInt event_find("gold"), event, "the event of side 2"
     AssertEqualInt 300, side_cash(1), "the cash goes to side 1"
     AssertEqualInt 0, side_cash(2), "not to side 2"
-    AssertEqualStr "gold for Union", event_message$(event_text$(event, variant)), "{side}"
+END SUB
+
+' Points an event takes away stop at 0 at once (G71).
+SUB TestEventPointsStopAtZero
+    event_effect(1) = EventEffect.Points: event_amount!(1, 0) = 10: event_amount!(1, 1) = -100
+    side_victory_points(1) = 40: side_victory_points(2) = 5
+    CALL event_apply(1, 2, 1)
+    AssertEqualInt 15, side_victory_points(2), "the good side gains 10"
+    AssertEqualInt 0, side_victory_points(1), "40 less 100 stops at 0"
+    event_effect(1) = EventEffect.EnemyPointsTimes: event_amount!(1, 0) = -1
+    side_victory_points(1) = 40
+    CALL event_apply(1, 2, 1)
+    AssertEqualInt 0, side_victory_points(1), "40 times -1 stops at 0"
 END SUB
 
 ' An announcement comes before the roll, also with random events off. One that favors a side
@@ -1675,7 +2149,7 @@ SUB TestEventAnnouncements
     script_dice$ = ".5"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("trafalgar"), event, "the announcement, with random events off"
-    AssertEqualInt 0, who, "rolled for no side"
+    AssertEqualInt 0, who, "good for no side"
     AssertEqualInt 45, side_victory_points(2), "the silent one first, then Trafalgar"
     script_dice$ = ".1"
     CALL event_roll(event, variant, who)
@@ -1721,7 +2195,7 @@ SUB TestEventLoanForTheSouth
     script_dice$ = "0,0,0,.5,.5,0"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("loan"), event, "no riot, no ships, no mercenaries: a loan"
-    AssertEqualInt SIDE_UNION, who, "an event rolled for the Union is good for the South"
+    AssertEqualInt SIDE_REBEL, who, "the side the event is good for: the South"
     AssertEqualInt 300, side_cash(2), "100 for each point of plus"
 END SUB
 
@@ -1830,7 +2304,7 @@ END SUB
 SUB TestEventMercenariesNeedAnArmySlot
     CALL events_for_test
     CALL mercenaries_for_test
-    FOR i = 21 TO 40: army_size(i) = 10: army_city(i) = 1: NEXT i
+    FOR army = 21 TO 40: army_size(army) = 10: army_city(army) = 1: NEXT army
     side_city_count(2) = 30
     script_dice$ = "0,0,0,.5,0,0"
     CALL event_roll(event, variant, who)
@@ -1840,8 +2314,8 @@ END SUB
 
 ' The Rebels with no army, the capital 25 empty, and Longstreet the first free leader.
 SUB mercenaries_for_test
-    DIM i AS INTEGER
-    FOR i = 21 TO 40: army_city(i) = 0: army_size(i) = 0: leader_name$(i) = "": NEXT i
+    DIM army AS INTEGER
+    FOR army = 21 TO 40: army_city(army) = 0: army_size(army) = 0: leader_name$(army) = "": NEXT army
     leader_name$(22) = "Longstreet": leader_rating(22) = 7
     side_capital(2) = 25: city_army(25) = 0
 END SUB
@@ -1882,7 +2356,7 @@ END SUB
 ' and the event is still the month's.
 SUB TestEventRiotsForTheSouth
     CALL events_for_test
-    opt_realism = REALISM_HIGH: turn_month = 5: side_city_count(1) = 5
+    opt_realism = REALISM_ON: turn_month = 5: side_city_count(1) = 5
     city_first_owner(7) = 2: city_owner(7) = 1: city_name$(7) = "Atlanta"
     script_dice$ = "0,0,.95,.15"
     CALL event_roll(event, variant, who)
@@ -1904,7 +2378,7 @@ SUB TestEventShipworks
     script_dice$ = "0,.9,0,.5"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("shipworks"), event, "the Union has a fleet, and the draw passes"
-    AssertEqualInt SIDE_REBEL, who, "an event rolled for the Rebels is good for the Union"
+    AssertEqualInt SIDE_UNION, who, "the side the event is good for: the Union"
     AssertEqualInt 5, fleet_size(1), "a ship for each point of plus"
     AssertEqualStr "WIWWW", fleet_ships$(1), "wooden"
     AssertEqualInt 5, fleet_city(1), "the fleet stays where it is"
@@ -1945,7 +2419,7 @@ SUB TestEventEmancipation
     AssertEqualInt event_find("emancipation"), event, "the Proclamation, once, after 1862"
     AssertEqualInt 300, side_victory_points(1), "100 points for the Union"
     AssertEqualInt 100, side_victory_points(2), "100 from the Rebels"
-    AssertEqualInt 1, event_done(event), "not again"
+    AssertEqualInt TRUE, event_done(event), "not again"
     script_dice$ = "0,.9,.5,0,.9"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("donations"), event, "the next time another event comes"
@@ -1954,17 +2428,22 @@ END SUB
 
 SUB TestEventReelection
     CALL events_for_test
-    turn_year = 1864: turn_month = 11: event_done(event_find("emancipation")) = 1
+    turn_year = 1864: turn_month = 11: event_done(event_find("emancipation")) = TRUE
     side_victory_points(2) = 200
     script_dice$ = "0,.9,.5,0"
     CALL event_roll(event, variant, who)
     AssertEqualInt event_find("reelection"), event, "November 1864"
     AssertEqualInt 100, side_victory_points(2), "the Rebels lose half their points"
+    ' The alternate map's months are even: its turn is December (G69).
+    turn_month = 12: event_done(event_find("reelection")) = FALSE
+    script_dice$ = "0,.9,.5,0"
+    CALL event_roll(event, variant, who)
+    AssertEqualInt event_find("reelection"), event, "December 1864, on the alternate map"
 END SUB
 
 SUB TestEventDeserters
     CALL events_for_test
-    event_done(event_find("emancipation")) = 1
+    event_done(event_find("emancipation")) = TRUE
     army_size(1) = 100: army_size(21) = 100
     script_dice$ = "0,.9,.5,0,0,.9"
     CALL event_roll(event, variant, who)
@@ -1976,7 +2455,7 @@ END SUB
 ' The rifles are followed by Stanton's prediction: its points and its text.
 SUB TestEventRiflesThenStanton
     CALL events_for_test
-    event_done(event_find("emancipation")) = 1
+    event_done(event_find("emancipation")) = TRUE
     army_experience(1) = 5: army_experience(2) = 9: army_experience(21) = 5
     script_dice$ = "0,.9,.5,0,0,0,.9"
     CALL event_roll(event, variant, who)
@@ -2002,46 +2481,106 @@ END SUB
 
 ' ------------------------------------------------------------------ victory
 
-SUB TestVictoryForcesCountArmiesInTheField
+SUB TestSideFieldTroopsCountsArmiesInField
     army_city(1) = 5: army_size(1) = 100: army_size(2) = 70
     army_city(21) = 9: army_size(21) = 60
-    CALL victory_forces(x, y)
-    AssertEqualInt 100, x, "the Union's army in a city; not army 2, which has none"
-    AssertEqualInt 60, y, "the Rebels'"
+    AssertEqualInt 100, side_field_troops(SIDE_UNION), "the Union's army in a city; not army 2, which has none"
+    AssertEqualInt 60, side_field_troops(SIDE_REBEL), "the Rebels'"
 END SUB
 
 SUB TestVictoryRuleMetByCities
     victory_rule(VICTORY_CITIES) = 24: side_city_count(1) = 24
-    CALL victory_rule_met(1, 100, 60, j)
-    AssertEqualInt 3, j, "24 cities: the cities rule"
-    CALL victory_rule_met(2, 100, 60, j)
-    AssertEqualInt 0, j, "the Rebels have met none"
+    CALL victory_rule_met(1, 100, 60, rule)
+    AssertEqualInt 3, rule, "24 cities: the cities rule"
+    CALL victory_rule_met(2, 60, 100, rule)
+    AssertEqualInt 0, rule, "the Rebels have met none"
+END SUB
+
+' The scenario file gives the cities rule in percent of the 40 cities.
+SUB TestVictoryCitiesOfPercent
+    AssertEqualInt 24, victory_cities_of_percent(60), "60 percent is 24 cities"
+    AssertEqualInt 24, victory_cities_of_percent(61), "61 percent rounds to 24"
+    AssertEqualInt 26, victory_cities_of_percent(64), "64 percent rounds up to 26"
+END SUB
+
+' The menu and the victory screen print the percent: 25 cities, after playing on, is 62.5.
+SUB TestVictoryCitiesPercent
+    AssertEqualStr " 60", STR$(victory_percent_of_cities#(24)), "24 cities is 60 percent"
+    AssertEqualStr " 62.5", STR$(victory_percent_of_cities#(25)), "25 cities is 62.5 percent"
 END SUB
 
 SUB TestVictoryEnemyWipedOut
     side_victory_points(1) = 50
-    CALL victory_rule_met(1, 100, 0, j)
-    AssertEqualInt 7, j, "the Rebels have no troops in the field"
-    AssertEqualInt 350, side_victory_points(1), "300 more points"
+    CALL victory_rule_met(1, 100, 0, rule)
+    AssertEqualInt 7, rule, "the Rebels have no troops in the field"
+    AssertEqualInt 50, side_victory_points(1), "the check gives no points: victory_won does"
 END SUB
 
 SUB TestVictoryTimeNear
     victory_rule(VICTORY_YEAR) = 1865: victory_rule(VICTORY_MONTH) = 3
     turn_year = 1865: turn_month = 1
-    AssertEqualInt 1, victory_time_near, "January 1865, the limit March 1865"
+    AssertEqualInt TRUE, victory_time_near, "January 1865, the limit March 1865"
     turn_month = 3
-    AssertEqualInt 0, victory_time_near, "March: the time is up, not near"
+    AssertEqualInt FALSE, victory_time_near, "March: the time is up, not near"
+    turn_year = 1866: turn_month = 1
+    AssertEqualInt FALSE, victory_time_near, "January 1866 is past the limit, not before it"
+END SUB
+
+SUB TestVictoryTimeUpInALaterYear
+    victory_rule(VICTORY_YEAR) = 1865: victory_rule(VICTORY_MONTH) = 12
+    turn_year = 1865: turn_month = 11
+    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    AssertEqualInt 0, rule, "November 1865, the limit December 1865: not yet"
+    turn_year = 1866: turn_month = 1
+    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    AssertEqualInt VICTORY_YEAR, rule, "January 1866 is past a December limit (G70)"
+    victory_rule(VICTORY_YEAR) = -1865
+    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    AssertEqualInt 0, rule, "the time limit turned off"
 END SUB
 
 SUB TestVictoryNearRules
     victory_rule(VICTORY_CITIES) = 20: side_city_count(1) = 18
-    AssertEqualInt 1, victory_near_cities(1), "18 of 20 cities: nine tenths"
+    AssertEqualInt TRUE, victory_near_cities(1), "18 of 20 cities: nine tenths"
+    CALL victory_rule_met(1, 100, 60, rule)
+    AssertEqualInt 0, rule, "18 of 20 warns but does not meet the rule"
     side_city_count(1) = 17
-    AssertEqualInt 0, victory_near_cities(1), "17: not yet"
+    AssertEqualInt FALSE, victory_near_cities(1), "17: not yet"
+    victory_rule(VICTORY_CITIES) = -20: side_city_count(1) = 20
+    AssertEqualInt FALSE, victory_near_cities(1), "the cities rule turned off: no warning"
+    CALL victory_rule_met(1, 100, 60, rule)
+    AssertEqualInt 0, rule, "the cities rule turned off: not met"
     victory_rule(VICTORY_FORCE_RATIO) = 3
-    AssertEqualInt 1, victory_near_force(1, 280, 100), "2.8 to 1 against 3"
-    AssertEqualInt 0, victory_near_force(2, 280, 100), "the Rebels are outnumbered"
-    AssertEqualInt 0, victory_near_force(1, 280, 0), "no Rebel troops: no ratio"
+    AssertEqualInt TRUE, victory_near_force(280, 100), "2.8 to 1 against 3"
+    AssertEqualInt FALSE, victory_near_force(100, 280), "the Rebels are outnumbered"
+    AssertEqualInt FALSE, victory_near_force(280, 0), "no Rebel troops: no ratio"
+END SUB
+
+' The ratio and the income share exactly at a rule's limit: the ratio rule asks for more than
+' the limit, the income rule for at least it.
+SUB TestVictoryRatioAndShareAtTheLimit
+    victory_rule(VICTORY_FORCE_RATIO) = 3
+    side_income(1) = 50: side_income(2) = 50
+    CALL victory_rule_met(1, 300, 100, rule)
+    AssertEqualInt 0, rule, "3 to 1 is not more than 3"
+    CALL victory_rule_met(1, 301, 100, rule)
+    AssertEqualInt VICTORY_FORCE_RATIO, rule, "3.01 to 1 is"
+    CALL victory_rule_met(2, 301, 100, rule)
+    AssertEqualInt VICTORY_FORCE_RATIO, rule, "the Rebels' ratio is theirs over the Union's"
+    AssertEqualInt FALSE, victory_near_force(270, 100), "2.7 to 1 is not more than .9 of 3"
+    AssertEqualInt TRUE, victory_near_force(271, 100), "2.71 to 1 is"
+    victory_rule(VICTORY_FORCE_RATIO) = 0
+    victory_rule(VICTORY_INCOME) = 60
+    side_income(1) = 60: side_income(2) = 40
+    CALL victory_rule_met(1, 100, 100, rule)
+    AssertEqualInt VICTORY_INCOME, rule, "60 of 100 meets 60 percent"
+    side_income(1) = 59: side_income(2) = 41
+    CALL victory_rule_met(1, 100, 100, rule)
+    AssertEqualInt 0, rule, "59 of 100 does not"
+    side_income(1) = 54: side_income(2) = 46
+    AssertEqualInt TRUE, victory_near_income(1), "54 of 100 is nine tenths of 60 percent"
+    side_income(1) = 53: side_income(2) = 47
+    AssertEqualInt FALSE, victory_near_income(1), "53 is not"
 END SUB
 
 SUB TestVictoryPlayOn
@@ -2055,13 +2594,13 @@ END SUB
 SUB TestVictoryWonAndTechnical
     side_victory_points(2) = 100
     CALL victory_won(2, 7)
-    AssertEqualInt 200, side_victory_points(2), "100 more for wiping out the enemy"
-    AssertEqualInt 2, victory_reason, "marked for the battle summary"
-    AssertEqualInt 1, game_over, "the game is over"
+    AssertEqualInt 500, side_victory_points(2), "300 and 100 more for wiping out the enemy"
+    AssertEqualInt 2, victory_side, "marked for the battle summary"
+    AssertEqualInt TRUE, game_over, "the game is over"
     side_victory_points(1) = 100
     CALL victory_technical_points
     AssertEqualInt 70, side_victory_points(1), "seven tenths"
-    AssertEqualInt 140, side_victory_points(2), "for both sides"
+    AssertEqualInt 350, side_victory_points(2), "for both sides"
 END SUB
 
 ' When time runs out the Rebels win, though the Union is tested first. The original marked the
@@ -2073,8 +2612,8 @@ SUB TestVictoryWinner
 END SUB
 
 SUB TestHallOfFamePlaceAndInsert
-    DIM hall_name$(2, 5): DIM hall_score(2, 5)
-    FOR i = 1 TO 5: hall_name$(1, i) = "N" + LTRIM$(STR$(i)): hall_score(1, i) = 600 - 100 * i: NEXT i
+    DIM hall_name$(2, HALL_OF_FAME_PLACES): DIM hall_score(2, HALL_OF_FAME_PLACES)
+    FOR place = 1 TO HALL_OF_FAME_PLACES: hall_name$(1, place) = "N" + LTRIM$(STR$(place)): hall_score(1, place) = 600 - 100 * place: NEXT place
     side_victory_points(1) = 350
     AssertEqualInt 3, hall_of_fame_place(1, hall_score()), "350 reaches the third, 300"
     CALL hall_of_fame_insert(1, 3, "Grant", hall_name$(), hall_score())
@@ -2084,6 +2623,35 @@ SUB TestHallOfFamePlaceAndInsert
     AssertEqualStr "N4", hall_name$(1, 5), "and the old fourth; the fifth drops out"
     side_victory_points(1) = 50
     AssertEqualInt 0, hall_of_fame_place(1, hall_score()), "50 reaches none"
+END SUB
+
+' hall_of_fame_name$ drops quotes, which WRITE # does not escape, and keeps 12 characters, the
+' width of the table's name column.
+SUB TestHallOfFameName
+    AssertEqualStr "Grant", hall_of_fame_name$("Grant"), "a short name as typed"
+    AssertEqualStr "Ulysses S. G", hall_of_fame_name$("Ulysses S. Grant"), "cut to 12"
+    AssertEqualStr "Bobs", hall_of_fame_name$("Bob" + CHR$(34) + "s"), "without the quote"
+    AssertEqualStr "", hall_of_fame_name$(CHR$(34)), "only a quote: nothing, so it is asked again"
+END SUB
+
+' hall_of_fame_load leaves the entries empty when HISCORE.CWS is missing, and those past the
+' end of a short file.
+SUB TestHallOfFameLoadMissingOrShortFile
+    DIM hall_name$(2, HALL_OF_FAME_PLACES): DIM hall_score(2, HALL_OF_FAME_PLACES)
+    CHDIR TestTempDir$
+    IF _FILEEXISTS(HALL_OF_FAME_FILE) THEN KILL HALL_OF_FAME_FILE
+    CALL hall_of_fame_load(hall_name$(), hall_score())
+    AssertEqualStr "", hall_name$(SIDE_REBEL, 5), "no file: empty"
+    AssertEqualInt 0, hall_score(SIDE_REBEL, 5), "no file: no score"
+    f = FREEFILE: OPEN HALL_OF_FAME_FILE FOR OUTPUT AS #f
+    WRITE #f, "Grant", 350: WRITE #f, "Sherman", 300
+    CLOSE #f
+    CALL hall_of_fame_load(hall_name$(), hall_score())
+    AssertEqualStr "Sherman", hall_name$(SIDE_UNION, 2), "the file's entries"
+    AssertEqualInt 300, hall_score(SIDE_UNION, 2), "with their scores"
+    AssertEqualStr "", hall_name$(SIDE_UNION, 3), "past the end: empty"
+    AssertEqualStr "", hall_name$(SIDE_REBEL, 1), "the Rebels too"
+    KILL HALL_OF_FAME_FILE
 END SUB
 
 ' ------------------------------------------------------- the month's moves
@@ -2097,21 +2665,28 @@ SUB TestTurnAdvanceMonth
     AssertEqualInt 3, turn_month, "then March"
 END SUB
 
+SUB TestTurnAdvanceMonthFromDecember
+    turn_month = 12: turn_year = 1861
+    CALL turn_advance_month
+    AssertEqualInt 2, turn_month, "December to February: two months, as every turn (G69)"
+    AssertEqualInt 1862, turn_year, "of the next year"
+END SUB
+
 SUB TestTurnArmySupplyInWinter
     turn_month = 1: army_city(1) = 5: army_size(1) = 100: army_supply(1) = 2: side_cash(1) = 100
     CALL turn_army_supply(1, blockaded, starved)
     AssertEqualInt 80, side_cash(1), "a day of supply for 10,000 troops costs 20"
     AssertEqualInt 2, army_supply(1), "bought one, used one away from a sea port in winter"
-    AssertEqualInt 0, blockaded, "not blockaded"
-    AssertEqualInt 0, starved, "not starved"
+    AssertEqualInt FALSE, blockaded, "not blockaded"
+    AssertEqualInt FALSE, starved, "not starved"
 END SUB
 
 SUB TestTurnArmySupplyBlockaded
     turn_month = 8: army_city(21) = 9: city_port_type(9) = PORT_SEA: fleet_city(1) = 9
     army_size(21) = 40: army_supply(21) = 1
     CALL turn_army_supply(21, blockaded, starved)
-    AssertEqualInt 1, blockaded, "the Union's fleet is in port 9"
-    AssertEqualInt 1, starved, "the day it had is gone"
+    AssertEqualInt TRUE, blockaded, "the Union's fleet is in port 9"
+    AssertEqualInt TRUE, starved, "the day it had is gone"
     AssertEqualInt 0, army_supply(21), "no supplies"
     AssertEqualInt 40, army_size(21), "an army of 50 or fewer keeps its troops"
 END SUB
@@ -2120,6 +2695,12 @@ SUB TestTurnStrengthRatio
     current_side = 1: army_size(1) = 100: army_size(21) = 50: army_city(1) = 3: army_city(21) = 7
     CALL turn_strength_ratio
     AssertTrue ai_strength_ratio! = .5, "the computer's 5,000 against the player's 10,000:" + STR$(ai_strength_ratio!)
+    current_side = 2
+    CALL turn_strength_ratio
+    AssertTrue ai_strength_ratio! = 2, "the Rebels' turn: the Union's over theirs:" + STR$(ai_strength_ratio!)
+    army_city(21) = 0
+    CALL turn_strength_ratio
+    AssertTrue ai_strength_ratio! = 1, "the current side has no strength: 1"
 END SUB
 
 ' The army report's Enemy Forces: the troops of the armies that hold a city, whatever the
@@ -2139,11 +2720,11 @@ SUB TestTurnArmyMarches
     army_supply(1) = 2
     CALL turn_army_marches(1, starved)
     AssertEqualInt 1, army_supply(1), "a day used"
-    AssertEqualInt 0, starved, "it had one"
+    AssertEqualInt FALSE, starved, "it had one"
     army_supply(1) = 0
     CALL turn_army_marches(1, starved)
     AssertEqualInt 0, army_supply(1), "not below 0"
-    AssertEqualInt 1, starved, "it had none"
+    AssertEqualInt TRUE, starved, "it had none"
 END SUB
 
 SUB TestTurnBattleExperience
@@ -2162,12 +2743,12 @@ SUB TestTurnWithdrawAndHalt
     AssertEqualInt ORDER_DONE, army_order(2), "done for the month"
     army_leader_rating(21) = 11: army_order(21) = 7
     CALL turn_defender_halts(21, halted, old_order)
-    AssertEqualInt 0, halted, "a leader rated 11 always keeps his order"
+    AssertEqualInt FALSE, halted, "a leader rated 11 always keeps his order"
     AssertEqualInt 7, army_order(21), "kept"
     RANDOMIZE 1
     army_leader_rating(22) = 0: army_order(22) = 8
     CALL turn_defender_halts(22, halted, old_order)
-    AssertEqualInt 1, halted, "a leader rated 0 loses it"
+    AssertEqualInt TRUE, halted, "a leader rated 0 loses it"
     AssertEqualInt 8, old_order, "the order it had"
     AssertEqualInt ORDER_DONE, army_order(22), "lost"
 END SUB
@@ -2244,14 +2825,35 @@ END SUB
 ' ------------------------------------------ the Utility menu's settings
 ' The option_ SUBs of rules/setup.bm, and victory_toggle_rule.
 
+' The Union's Troops list of the month goes with the swap: the Rebels, who hold neither city,
+' are offered none of them (G64).
+SUB TestOptionSwapSideDropsTheTroopsList
+    DIM cities(MAX_CITIES) AS INTEGER
+    opt_players = PLAYERS_ONE: current_side = SIDE_UNION
+    city_owner(5) = SIDE_UNION: city_owner(6) = SIDE_UNION
+    city_name$(5) = "Alpha": city_name$(6) = "Beta"
+    turn_recruit_count = 2: turn_recruit_city(1) = 5: turn_recruit_city(2) = 6
+    CALL option_swap_side
+    AssertEqualInt 0, turn_recruit_count, "the list is gone"
+    CALL army_recruit_cities(current_side, cities(), count)
+    AssertEqualInt 0, count, "the Rebels hold no city, so they are offered none"
+    turn_recruit_count = RECRUIT_CLOSED
+    CALL option_swap_side
+    AssertEqualInt 0, turn_recruit_count, "Troops closed for one side is open for the other"
+END SUB
+
 SUB TestOptionSwapSide
-    current_side = SIDE_UNION
+    current_side = SIDE_UNION: opt_event_balance = 5
     CALL option_swap_side
     AssertEqualInt SIDE_REBEL, current_side, "the Rebels"
     AssertEqualInt 3, opt_event_balance, "events favor the Union"
     CALL option_swap_side
     AssertEqualInt SIDE_UNION, current_side, "the Union again"
     AssertEqualInt 7, opt_event_balance, "events favor the Rebels"
+    opt_event_balance = 0
+    CALL option_swap_side
+    AssertEqualInt SIDE_REBEL, current_side, "the Rebels again"
+    AssertEqualInt 0, opt_event_balance, "events that are off stay off (G59)"
 END SUB
 
 ' Vary Start reloads the scenario, then may move the Rebel capital to Montgomery (city 25).
@@ -2313,7 +2915,7 @@ SUB TestVaryStartKeepsSettingsAndRules
     AssertEqualInt REALISM_ON, opt_realism, "Realism, not cws.cfg's"
     AssertEqualInt 0, army_size(8), "an army raised before Vary Start is gone"
     AssertEqualInt 0, city_army(4), "and its city is empty"
-    AssertEqualInt 1, vary_start_open, "Vary Start may be used again"
+    AssertEqualInt TRUE, vary_start_open, "Vary Start may be used again"
 END SUB
 
 ' A Rebel fleet of no ships is no fleet (G41).
@@ -2338,12 +2940,12 @@ SUB TestVaryStartIroncladsBySide
     FOR s = 1 TO 100
         RANDOMIZE s
         CALL vary_start_conditions
-        FOR k = SIDE_UNION TO SIDE_REBEL
-            ships(k) = ships(k) + LEN(fleet_ships$(k))
-            FOR i = 1 TO LEN(fleet_ships$(k))
-                IF MID$(fleet_ships$(k), i, 1) = SHIP_IRONCLAD$ THEN ironclads(k) = ironclads(k) + 1
-            NEXT i
-        NEXT k
+        FOR side = SIDE_UNION TO SIDE_REBEL
+            ships(side) = ships(side) + LEN(fleet_ships$(side))
+            FOR position = 1 TO LEN(fleet_ships$(side))
+                IF MID$(fleet_ships$(side), position, 1) = SHIP_IRONCLAD$ THEN ironclads(side) = ironclads(side) + 1
+            NEXT position
+        NEXT side
     NEXT s
     AssertTrue ironclads(1) > .45 * ships(1), "the Union's:" + STR$(ironclads(1)) + " of" + STR$(ships(1))
     AssertTrue ironclads(2) < .2 * ships(2), "the Rebels':" + STR$(ironclads(2)) + " of" + STR$(ships(2))
@@ -2352,9 +2954,9 @@ END SUB
 ' Vary Start is offered until the first End Turn of a new game, and not in a loaded game.
 SUB TestVaryStartOpenUntilTheFirstEndTurn
     CALL game_reset
-    AssertEqualInt 1, vary_start_open, "a new game"
+    AssertEqualInt TRUE, vary_start_open, "a new game"
     CALL turn_next_player(month_over)
-    AssertEqualInt 0, vary_start_open, "after End Turn"
+    AssertEqualInt FALSE, vary_start_open, "after End Turn"
 END SUB
 
 ' The Cancel menu's names: a name of more than 10 characters loses its first word.
@@ -2398,11 +3000,40 @@ SUB TestOptionCyclesStartAgain
     CALL option_next_aggression: AssertEqualInt 0, opt_ai_aggression, "after 5, 0"
 END SUB
 
+' ------------------------------------------------------------------ numbers
+' A value held within limits, and the next value of a range.
+
+SUB TestNumbersHoldAValueWithinLimits
+    AssertEqualInt 1, at_least(-3, 1), "below the lowest"
+    AssertEqualInt 4, at_least(4, 1), "above it, kept"
+    AssertEqualInt 9, at_most(12, 9), "above the highest"
+    AssertEqualInt 9, at_most(9, 9), "at it, kept"
+    AssertEqualInt 0, kept_between(-1, 0, 5), "below"
+    AssertEqualInt 5, kept_between(7, 0, 5), "above"
+    AssertEqualInt 3, kept_between(3, 0, 5), "within"
+    AssertEqualInt 4, kept_between(9, 4, 2), "lowest above highest: lowest"
+    AssertEqualInt 4, kept_between(0, 4, 2), "lowest above highest, from below: lowest"
+    AssertEqualInt 3, cycle_next(2, 0, 3), "the next"
+    AssertEqualInt 0, cycle_next(3, 0, 3), "after the highest, the lowest"
+END SUB
+
 SUB TestOptionDisplaySpeed
     CALL option_set_display_speed(2)
     AssertTrue opt_pause! = 2, "Normal is 2 seconds:" + STR$(opt_pause!)
     CALL option_set_display_speed(4)
     AssertTrue opt_pause! = 8, "Very Slow is 8 seconds:" + STR$(opt_pause!)
+    AssertEqualInt 4, option_display_row, "the menu starts on Very Slow"
+    CALL option_set_display_speed(2)
+    AssertEqualInt 2, option_display_row, "the menu starts on Normal"
+END SUB
+
+' A row the Display menu does not have changes nothing, as Esc does.
+SUB TestOptionDisplaySpeedIgnoresOtherRows
+    CALL option_set_display_speed(3)
+    CALL option_set_display_speed(DISPLAY_SPEED_ROWS + 1)
+    AssertTrue opt_pause! = SPEED_SLOW, "the row past Very Slow"
+    CALL option_set_display_speed(MENU_ESCAPED)
+    AssertTrue opt_pause! = SPEED_SLOW, "Esc"
 END SUB
 
 SUB TestOptionSetBalance
@@ -2412,16 +3043,33 @@ SUB TestOptionSetBalance
     AssertEqualInt 480, union_income_bonus, "the Union's extra income follows it"
 END SUB
 
+' The Balance as the player's side sees it: the Rebels see it as set, the Union with 1 and 5
+' traded.
+SUB TestBalanceSeenByPlayer
+    opt_difficulty = 4
+    current_side = SIDE_REBEL
+    AssertEqualInt 4, balance_seen_by_player, "the Rebels"
+    current_side = SIDE_UNION
+    AssertEqualInt 2, balance_seen_by_player, "the Union"
+    opt_difficulty = DIFFICULTY_LOWEST
+    AssertEqualInt DIFFICULTY_HIGHEST, balance_seen_by_player, "the Union at the lowest"
+END SUB
+
 SUB TestOptionSetEventBalance
     CALL option_set_event_balance(2): AssertEqualInt 3, opt_event_balance, "favor the Union"
     CALL option_set_event_balance(3): AssertEqualInt 5, opt_event_balance, "neutral"
     CALL option_set_event_balance(4): AssertEqualInt 7, opt_event_balance, "favor the Rebels"
     CALL option_set_event_balance(MENU_ESCAPED): AssertEqualInt 7, opt_event_balance, "Esc changes nothing"
     CALL option_set_event_balance(1): AssertEqualInt 0, opt_event_balance, "off"
+    DIM row AS INTEGER
+    FOR row = 1 TO 4
+        CALL option_set_event_balance(row)
+        AssertEqualInt row, option_event_balance_row, "the menu starts on the row picked"
+    NEXT row
 END SUB
 
 ' Realism on and off both work the Union's extra income out again; the original did it only
-' for on. From high realism (2) the switch gives -1, which counts as on (as in the original).
+' for on.
 SUB TestOptionToggleRealism
     opt_players = PLAYERS_ONE: opt_difficulty = 3
     CALL option_toggle_realism
@@ -2430,20 +3078,6 @@ SUB TestOptionToggleRealism
     CALL option_toggle_realism
     AssertEqualInt REALISM_OFF, opt_realism, "off"
     AssertEqualInt 360, union_income_bonus, "all of it again"
-    opt_realism = REALISM_HIGH: union_income_bonus = 0
-    CALL option_toggle_realism
-    AssertEqualInt -1, opt_realism, "from high realism: -1 (as in the original)"
-    AssertEqualInt 360, union_income_bonus, "worked out, without the seven tenths"
-END SUB
-
-' With realism going on, a Rebel player's event balance of 1 becomes 3. No menu sets 1.
-SUB TestOptionToggleRealismEventBalance
-    current_side = SIDE_REBEL: opt_event_balance = 1
-    CALL option_toggle_realism
-    AssertEqualInt 3, opt_event_balance, "1 becomes 3"
-    opt_realism = REALISM_OFF: opt_event_balance = 5
-    CALL option_toggle_realism
-    AssertEqualInt 5, opt_event_balance, "any other value stays"
 END SUB
 
 SUB TestVictoryToggleRule
@@ -2461,8 +3095,8 @@ SUB TestArmySetOrder
     AssertEqualInt 17, army_order(3), "a city to march to"
     CALL army_set_order(3, ORDER_NONE)
     AssertEqualInt ORDER_NONE, army_order(3), "cancelled"
-    CALL turn_set_moves_done(1): AssertEqualInt 1, turn_moves_done, "no army left to move"
-    CALL turn_set_moves_done(0): AssertEqualInt 0, turn_moves_done, "open again"
+    CALL turn_set_moves_done(TRUE): AssertEqualInt TRUE, turn_moves_done, "no army left to move"
+    CALL turn_set_moves_done(FALSE): AssertEqualInt FALSE, turn_moves_done, "open again"
 END SUB
 
 SUB TestCityBuildFort
@@ -2516,7 +3150,7 @@ END SUB
 SUB TestArmyRelieveLeader
     army_name$(3) = "Fremont": army_leader_rating(3) = 2: army_experience(3) = 4
     leader_name$(7) = "Grant": leader_rating(7) = 9: leader_rating(3) = 6
-    CALL army_free_leader(3, slot)
+    CALL army_free_leader(3)
     AssertEqualStr "Fremont", leader_name$(3), "free again, in the army's slot"
     AssertEqualInt 2, leader_rating(3), "his own rating, not the slot's 6"
     CALL army_take_leader(3, 7)
@@ -2535,10 +3169,14 @@ SUB TestArmyTakeLeaderAtZero
     AssertEqualInt 0, army_experience(3), "no experience stays none"
 END SUB
 
-' The cities where armies can combine: a city of the side with an army that holds it and
-' another army that has no order.
+' The cities where armies can combine: a city of the side with two armies or more that have
+' troops and no order.
 SUB TestArmyListCombineCities
     DIM cities(MAX_CITIES) AS INTEGER: DIM count AS INTEGER
+    DIM army AS INTEGER
+    FOR army = 1 TO 9
+        army_size(army) = 100
+    NEXT army
     city_name$(7) = "Paducah": city_owner(7) = SIDE_UNION: city_army(7) = 1
     army_city(1) = 7: army_city(2) = 7
     city_name$(3) = "Cairo": city_owner(3) = SIDE_UNION: city_army(3) = 4
@@ -2551,14 +3189,56 @@ SUB TestArmyListCombineCities
     AssertEqualInt 0, count, "none for the other side"
 END SUB
 
+' The army that holds the city has acted, and one other army is free: that one would join
+' alone, so the city is not listed. The original listed it (G57). A third free army, or one
+' without troops, decides it.
+SUB TestArmyListCombineCitiesHolderHasActed
+    DIM cities(MAX_CITIES) AS INTEGER: DIM count AS INTEGER
+    city_name$(7) = "Paducah": city_owner(7) = SIDE_UNION: city_army(7) = 1
+    army_city(1) = 7: army_size(1) = 100: army_order(1) = ORDER_DONE
+    army_city(2) = 7: army_size(2) = 100
+    army_city(3) = 7
+    CALL army_list_combine_cities(SIDE_UNION, cities(), count)
+    AssertEqualInt 0, count, "one free army with troops: nothing to combine"
+    army_size(3) = 50
+    CALL army_list_combine_cities(SIDE_UNION, cities(), count)
+    AssertEqualInt 1, count, "two free armies: Paducah"
+    AssertEqualInt 7, cities(1), "Paducah"
+END SUB
+
+' An army may join in its own city when it has no order and has troops. Join lists a city and
+' takes its armies by this one test.
+SUB TestArmyMayJoin
+    army_city(1) = 7: army_size(1) = 100
+    AssertTrue army_may_join(1, 7), "in the city, no order, troops"
+    AssertTrue NOT army_may_join(1, 8), "another city"
+    army_order(1) = ORDER_BUSY
+    AssertTrue NOT army_may_join(1, 7), "it has acted this month"
+    army_order(1) = 9
+    AssertTrue NOT army_may_join(1, 7), "it has a move"
+    army_order(1) = ORDER_NONE: army_size(1) = 0
+    AssertTrue NOT army_may_join(1, 7), "no troops"
+END SUB
+
+' An army is idle when it holds a city and has no order.
+SUB TestArmyIsIdle
+    AssertTrue NOT army_is_idle(1), "an empty slot"
+    army_city(1) = 7
+    AssertTrue army_is_idle(1), "in a city, no order"
+    army_order(1) = 9
+    AssertTrue NOT army_is_idle(1), "it has a move"
+    army_order(1) = ORDER_DONE
+    AssertTrue NOT army_is_idle(1), "it has acted this month"
+END SUB
+
 ' The computer razes a fort it takes without a battle under realism, in the map's lower part.
 SUB TestAiRazesFort
     city_y(5) = 151: city_y(6) = 150
     opt_realism = REALISM_OFF
-    AssertEqualInt 0, ai_razes_fort(5), "not without realism"
+    AssertEqualInt FALSE, ai_razes_fort(5), "not without realism"
     opt_realism = REALISM_ON
-    AssertEqualInt 1, ai_razes_fort(5), "with realism, below line 150"
-    AssertEqualInt 0, ai_razes_fort(6), "not at line 150 or above"
+    AssertEqualInt TRUE, ai_razes_fort(5), "with realism, below line 150"
+    AssertEqualInt FALSE, ai_razes_fort(6), "not at line 150 or above"
 END SUB
 
 ' ------------------------------------------ the army and fleet state, by name
@@ -2566,9 +3246,9 @@ END SUB
 
 SUB TestArmyStateByName
     army_city(1) = 0: army_order(1) = ORDER_NONE
-    AssertEqualInt 0, army_exists(1), "an empty slot"
+    AssertEqualInt 0, army_in_city(1), "an empty slot"
     army_city(1) = 7
-    AssertEqualInt -1, army_exists(1), "an army in city 7"
+    AssertEqualInt -1, army_in_city(1), "an army in city 7"
     AssertEqualInt 0, army_has_move(1), "ORDER_NONE is no move"
     AssertEqualInt 0, army_has_acted(1), "ORDER_NONE has not acted"
     army_order(1) = 12
@@ -2594,6 +3274,17 @@ SUB TestFleetStateByName
     AssertEqualInt 0, fleet_exists(SIDE_REBEL), "the other side's is apart"
 END SUB
 
+SUB TestFleetsMeet
+    fleet_city(SIDE_UNION) = 30: fleet_city(SIDE_REBEL) = 28
+    AssertEqualInt 0, fleets_meet, "off two cities"
+    fleet_city(SIDE_REBEL) = 30
+    AssertEqualInt -1, fleets_meet, "off one city"
+    fleet_city(SIDE_UNION) = FLEET_AT_SEA
+    AssertEqualInt 0, fleets_meet, "one at sea, one off a city"
+    fleet_city(SIDE_REBEL) = FLEET_AT_SEA
+    AssertEqualInt -1, fleets_meet, "both at sea"
+END SUB
+
 ' --------------------------------------- the fleets' small rules (phase 9)
 
 SUB TestNavyMarkSideAndCountShips
@@ -2602,21 +3293,21 @@ SUB TestNavyMarkSideAndCountShips
     fleet_ships$(SIDE_UNION) = "IWW": fleet_size(SIDE_UNION) = 7
     CALL navy_count_ships(SIDE_UNION)
     AssertEqualInt 3, fleet_size(SIDE_UNION), "counted from the list of ships"
-    CALL turn_set_navy_done(1)
-    AssertEqualInt 1, turn_navy_done, "the fleet has acted"
+    CALL turn_set_navy_done(TRUE)
+    AssertEqualInt TRUE, turn_navy_done, "the fleet has acted"
 END SUB
 
 SUB TestNavyHasIronclads
     opt_realism = REALISM_OFF: turn_year = 1861: turn_month = 5
-    AssertEqualInt 1, navy_has_ironclads, "without realism: always"
+    AssertEqualInt TRUE, navy_has_ironclads, "without realism: always"
     opt_realism = REALISM_ON
-    AssertEqualInt 0, navy_has_ironclads, "with realism: not in 1861"
+    AssertEqualInt FALSE, navy_has_ironclads, "with realism: not in 1861"
     turn_year = IRONCLAD_YEAR: turn_month = 1
-    AssertEqualInt 0, navy_has_ironclads, "nor in January 1862"
+    AssertEqualInt FALSE, navy_has_ironclads, "nor in January 1862"
     turn_month = IRONCLAD_MONTH
-    AssertEqualInt 1, navy_has_ironclads, "from March 1862"
+    AssertEqualInt TRUE, navy_has_ironclads, "from March 1862"
     turn_year = 1863: turn_month = 1
-    AssertEqualInt 1, navy_has_ironclads, "and in every later year"
+    AssertEqualInt TRUE, navy_has_ironclads, "and in every later year"
 END SUB
 
 ' The ports for a new fleet are the side's sea ports without the one the enemy's fleet lies
@@ -2636,6 +3327,22 @@ SUB TestNavyListsOfPorts
     AssertEqualInt 2, count, "two ports to sail to: every sea port but the fleet's own"
     AssertEqualInt 8, cities(1), "Norfolk"
     AssertEqualInt 9, cities(2), "Mobile, the enemy's"
+END SUB
+
+SUB TestNavyShipyardAndRetreatPortPredicates
+    city_port_type(5) = PORT_SEA: city_owner(5) = SIDE_UNION
+    city_port_type(8) = PORT_SEA: city_owner(8) = SIDE_UNION
+    city_port_type(9) = PORT_SEA: city_owner(9) = SIDE_REBEL
+    city_port_type(11) = PORT_RIVER: city_owner(11) = SIDE_UNION
+    fleet_city(SIDE_REBEL) = 8: fleet_city(SIDE_UNION) = 5
+    a = navy_is_shipyard(SIDE_UNION, 5): AssertEqualInt -1, a, "the Union's own sea port"
+    a = navy_is_shipyard(SIDE_UNION, 8): AssertEqualInt 0, a, "the enemy's fleet lies off it"
+    a = navy_is_shipyard(SIDE_UNION, 9): AssertEqualInt 0, a, "the enemy's port"
+    a = navy_is_shipyard(SIDE_UNION, 11): AssertEqualInt 0, a, "a river port"
+    a = navy_is_retreat_port(SIDE_UNION, 5): AssertEqualInt 0, a, "the fleet is in it"
+    a = navy_is_retreat_port(SIDE_UNION, 8): AssertEqualInt -1, a, "another sea port of its own"
+    a = navy_is_retreat_port(SIDE_UNION, 9): AssertEqualInt 0, a, "not the enemy's"
+    a = navy_is_retreat_port(SIDE_UNION, 11): AssertEqualInt 0, a, "nor a river port"
 END SUB
 
 ' A fleet of two ships or more, in port off a neutral city, can land an army; the Rebels'
@@ -2659,6 +3366,7 @@ END SUB
 ' Off an enemy city with an army, on a roll above .5, the computer's fleet sails on and does
 ' not bombard the army. The seed is the first whose first number is above .5.
 SUB TestAiNavyAttackSailsFromAnArmy
+    DIM action AS NavyOrder
     fleet_city(2) = 5: fleet_size(2) = 2: fleet_ships$(2) = STRING$(2, SHIP_WOODEN$)
     city_owner(5) = 1: city_army(5) = 3: army_city(3) = 5: army_size(3) = 50
     FOR seed = 1 TO 100
@@ -2666,26 +3374,27 @@ SUB TestAiNavyAttackSailsFromAnArmy
         IF RND > .5 THEN EXIT FOR
     NEXT seed
     RANDOMIZE USING seed
-    action = NAVY_ATTACK: again = 0
+    action = NavyOrder.Attack: again = FALSE
     CALL ai_navy_attack(2, action, again)
-    AssertEqualInt NAVY_SAIL, action, "the order is Sail"
-    AssertEqualInt 1, again, "the fleet goes on to sail"
+    AssertEqualStr ENUMNAME$(NavyOrder.Sail), ENUMNAME$(action), "the order is Sail"
+    AssertEqualInt TRUE, again, "the fleet goes on to sail"
     AssertEqualInt 50, army_size(3), "the army is not bombarded"
 END SUB
 
 ' The Rebel computer weighs an invasion by the enemy near the city its own fleet lies off.
 ' The Union's fleet at sea, city 99, stopped the game before (G50).
 SUB TestAiNavyAdjustInvadesByItsOwnCity
+    DIM action AS NavyOrder
     current_side = SIDE_UNION: opt_realism = REALISM_OFF
     fleet_city(SIDE_REBEL) = 6: fleet_size(SIDE_REBEL) = 2: fleet_ships$(SIDE_REBEL) = "WW"
     fleet_city(SIDE_UNION) = FLEET_AT_SEA: fleet_size(SIDE_UNION) = 1: fleet_ships$(SIDE_UNION) = "W"
-    action = NAVY_SAIL: quit = 0
+    action = NavyOrder.Sail: quit = FALSE
     CALL ai_navy_adjust(SIDE_REBEL, action, quit)
-    AssertEqualInt NAVY_INVADE, action, "no enemy near city 6: it invades"
+    AssertEqualStr ENUMNAME$(NavyOrder.Invade), ENUMNAME$(action), "no enemy near city 6: it invades"
     city_road(6, 1) = 7: city_owner(7) = SIDE_UNION: city_army(7) = 1: army_city(1) = 7: army_size(1) = 900
-    action = NAVY_SAIL
+    action = NavyOrder.Sail
     CALL ai_navy_adjust(SIDE_REBEL, action, quit)
-    AssertEqualInt NAVY_SAIL, action, "90,000 Union troops beside city 6: it does not"
+    AssertEqualStr ENUMNAME$(NavyOrder.Sail), ENUMNAME$(action), "90,000 Union troops beside city 6: it does not"
 END SUB
 
 ' ------------------- the tuning files (io/tuning_file.bm, io/tuning_knobs.bm)
@@ -2746,6 +3455,42 @@ SUB TestTuningFileRefusesBadLines
     CALL tuning_read("bad.dat")
     AssertEqualStr "bad.dat, line 1: cost_fort needs a whole number", tuning_error$, "a fraction"
     AssertEqualInt 150, cost_fort, "a refused value leaves the knob as the first file set it"
+    f = FREEFILE: OPEN "bad.dat" FOR OUTPUT AS #f: PRINT #f, "; a comment": PRINT #f, "cost_fort 150 ; = in the comment": CLOSE #f
+    CALL tuning_read("bad.dat")
+    AssertEqualStr "bad.dat, line 2: the line has no =", tuning_error$, "an = only in the comment does not count"
+END SUB
+
+' Tabs around a name, a value or a comment count as spaces.
+SUB TestTuningFileTakesTabs
+    CHDIR TestTempDir$
+    CALL tuning_defaults
+    tuning_error$ = ""
+    f = FREEFILE: OPEN "tabs.dat" FOR OUTPUT AS #f
+    PRINT #f, CHR$(9) + "cost_fort" + CHR$(9) + "=" + CHR$(9) + "150" + CHR$(9) + "; cheaper forts"
+    PRINT #f, CHR$(9) + "; a comment after a tab"
+    CLOSE #f
+    CALL tuning_read("tabs.dat")
+    AssertEqualStr "", tuning_error$, "read"
+    AssertEqualInt 150, cost_fort, "set, with tabs around the name and the value"
+END SUB
+
+' A file saved as "UTF-8 with BOM" reads, with a comment or a knob on its first line.
+SUB TestTuningFileTakesAByteOrderMark
+    CHDIR TestTempDir$
+    CALL tuning_defaults
+    tuning_error$ = ""
+    f = FREEFILE: OPEN "bom.dat" FOR OUTPUT AS #f
+    PRINT #f, CHR$(239) + CHR$(187) + CHR$(191) + "; a comment": PRINT #f, "cost_fort = 150"
+    CLOSE #f
+    CALL tuning_read("bom.dat")
+    AssertEqualStr "", tuning_error$, "a comment after the mark"
+    AssertEqualInt 150, cost_fort, "and the lines after it"
+    f = FREEFILE: OPEN "bom.dat" FOR OUTPUT AS #f
+    PRINT #f, CHR$(239) + CHR$(187) + CHR$(191) + "cost_ship = 80"
+    CLOSE #f
+    CALL tuning_read("bom.dat")
+    AssertEqualStr "", tuning_error$, "a knob after the mark"
+    AssertEqualInt 80, cost_ship, "the knob is set"
 END SUB
 
 ' A new game reads scenarios/TUNING.DAT and then the scenario's own, on top.
@@ -2761,6 +3506,216 @@ SUB TestTuningOfAScenario
     AssertEqualInt 100, cost_recruit, "a knob no file names goes back to its default"
     AssertEqualInt 80, cost_ship, "from scenarios/TUNING.DAT"
     AssertEqualInt 300, cost_fort, "the scenario's file counts on top"
+END SUB
+
+' Writes themes/THEMES.LST with two themes, "first" and "second", and the THEME.DAT of the second
+' as text$, its lines parted by "|". The list is read again by the next load_theme. The default
+' font, graphics/TERMINUS.TTF, and the second theme's MINE.TTF are empty files: the reader checks
+' only that a font is there.
+SUB WriteTestThemes (text$)
+    CHDIR TestTempDir$
+    IF NOT _DIREXISTS("themes") THEN MKDIR "themes"
+    IF NOT _DIREXISTS("themes/first") THEN MKDIR "themes/first"
+    IF NOT _DIREXISTS("themes/second") THEN MKDIR "themes/second"
+    IF NOT _DIREXISTS("graphics") THEN MKDIR "graphics"
+    f = FREEFILE: OPEN "graphics/TERMINUS.TTF" FOR OUTPUT AS #f: CLOSE #f
+    f = FREEFILE: OPEN "themes/second/MINE.TTF" FOR OUTPUT AS #f: CLOSE #f
+    f = FREEFILE: OPEN "themes/THEMES.LST" FOR OUTPUT AS #f
+    WRITE #f, "first", "First": WRITE #f, "second", "Second"
+    CLOSE #f
+    rest$ = text$
+    f = FREEFILE: OPEN "themes/second/THEME.DAT" FOR OUTPUT AS #f
+    DO WHILE rest$ <> ""
+        PRINT #f, text_take_item$(rest$, "|")
+    LOOP
+    CLOSE #f
+    theme_count = 0
+END SUB
+
+' A theme's file sets its values on top of the defaults; a comment and spaces do not count, and a
+' theme with no file has the defaults.
+SUB TestThemeReadSetsItsValues
+    CALL WriteTestThemes("; a comment|  city_names = STROKES ; the capitals||font = MINE.TTF")
+    opt_theme$ = "second"
+    CALL load_theme
+    AssertEqualStr "", theme_error$, "read"
+    AssertEqualInt 2, theme_now, "the theme CWS.CFG names"
+    AssertEqualInt THEME_CITY_NAMES_STROKES, theme_city_names, "a word, whatever its case"
+    AssertEqualStr "MINE.TTF", theme_font$, "a file's name keeps its case"
+    AssertEqualStr "themes/second/MINE.TTF", theme_file$(theme_font$), "a file of the theme's folder"
+    AssertTrue theme_change(1), "the first theme has no file"
+    AssertEqualInt THEME_CITY_NAMES_PRINTED, theme_city_names, "so it has the defaults"
+    AssertEqualStr "TERMINUS.TTF", theme_font$, "the font too"
+END SUB
+
+' CWS.CFG's theme is looked up in the list whatever its case; a theme the list does not hold, and
+' a CWS.CFG from before themes, give the list's first theme.
+SUB TestLoadThemeFallsBackToTheFirst
+    CALL WriteTestThemes("")
+    opt_theme$ = "SECOND": CALL load_theme
+    AssertEqualInt 2, theme_now, "whatever its case"
+    opt_theme$ = "gone": CALL load_theme
+    AssertEqualStr "", theme_error$, "not an error"
+    AssertEqualInt 1, theme_now, "a theme that is gone"
+    opt_theme$ = "": CALL load_theme
+    AssertEqualInt 1, theme_now, "no theme named"
+    AssertEqualInt 2, theme_count, "the two themes of the list"
+    AssertEqualStr "Second", theme_title$(2), "with their names"
+END SUB
+
+' Without themes/THEMES.LST, or with one that names no theme, the game cannot start.
+SUB TestThemeListMissingOrEmpty
+    CHDIR TestTempDir$
+    CALL load_theme
+    AssertEqualStr "The list of themes themes/THEMES.LST is missing.", theme_error$, "missing"
+    MKDIR "themes"
+    f = FREEFILE: OPEN "themes/THEMES.LST" FOR OUTPUT AS #f: PRINT #f, "": CLOSE #f
+    CALL load_theme
+    AssertEqualStr "The list of themes themes/THEMES.LST names no theme.", theme_error$, "empty"
+END SUB
+
+' A line of THEMES.LST is a folder and a name, each in quotes or not; blank lines do not count.
+SUB TestThemeListReadsEachLine
+    CHDIR TestTempDir$
+    MKDIR "themes"
+    f = FREEFILE: OPEN "themes/THEMES.LST" FOR OUTPUT AS #f
+    PRINT #f, CHR$(34) + "modern" + CHR$(34) + ", " + CHR$(34) + "Modern" + CHR$(34)
+    PRINT #f, ""
+    PRINT #f, "  plain ,  Plain Look  "
+    CLOSE #f
+    CALL load_theme_list
+    AssertEqualInt 2, theme_count, "two themes"
+    AssertEqualStr "modern", theme_folder$(1), "a folder in quotes"
+    AssertEqualStr "Modern", theme_title$(1), "a name in quotes"
+    AssertEqualStr "plain", theme_folder$(2), "a folder without"
+    AssertEqualStr "Plain Look", theme_title$(2), "a name without"
+END SUB
+
+' A line the reader cannot take names the file and the line and says why.
+SUB TestThemeReadErrors
+    CALL WriteTestThemes("font = MINE.TTF|colour_land = 2")
+    opt_theme$ = "second": CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 2: unknown name: colour_land", theme_error$, "an unknown name"
+    CALL WriteTestThemes("city_names strokes")
+    CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 1: the line has no =", theme_error$, "no ="
+    CALL WriteTestThemes("city_names =")
+    CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 1: city_names needs a value", theme_error$, "no value"
+    CALL WriteTestThemes("city_names = round")
+    CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 1: city_names must be one of: printed, strokes", theme_error$, "not one of the words"
+    CALL WriteTestThemes("font = fonts/MINE.TTF")
+    CALL load_theme
+    AssertEqualStr "themes/second/THEME.DAT, line 1: font names a file in the theme's folder or in graphics/, without a folder", theme_error$, "a folder"
+END SUB
+
+' A font file is looked for in the theme's folder, then in graphics/; one in neither is an error.
+SUB TestThemeFontIsLookedForInTwoFolders
+    CALL WriteTestThemes("font = NONE.TTF")
+    opt_theme$ = "second": CALL load_theme
+    AssertEqualStr "The font NONE.TTF of the theme second is in neither themes/second/ nor graphics/.", theme_error$, "in neither"
+    CALL WriteTestThemes("font = MINE.TTF")
+    CALL load_theme
+    AssertEqualStr "themes/second/MINE.TTF", theme_font_file$, "in the theme's folder"
+    CALL WriteTestThemes("")
+    CALL load_theme
+    AssertEqualStr "graphics/TERMINUS.TTF", theme_font_file$, "else in graphics/"
+END SUB
+
+' A picture in the theme's folder takes the place of the one of the same name in graphics/.
+SUB TestGraphicFileTakesTheThemesOwn
+    CALL WriteTestThemes("")
+    f = FREEFILE: OPEN "themes/second/MTN.PNG" FOR OUTPUT AS #f: CLOSE #f
+    opt_theme$ = "second": CALL load_theme
+    AssertEqualStr "themes/second/MTN.PNG", graphic_file$("MTN.PNG"), "the theme's own"
+    AssertEqualStr "graphics/FACE1.PNG", graphic_file$("FACE1.PNG"), "one it does not have"
+    AssertTrue theme_change(1), "the first theme"
+    AssertEqualStr "graphics/MTN.PNG", graphic_file$("MTN.PNG"), "has none of its own"
+END SUB
+
+' A theme whose file cannot be read is not used: the theme in use stays, with its values.
+SUB TestThemeChangeKeepsTheThemeOnAnError
+    CALL WriteTestThemes("city_names = strokes|font = a/b")
+    opt_theme$ = "first": CALL load_theme
+    AssertTrue NOT theme_change(2), "refused"
+    AssertEqualInt 1, theme_now, "the first theme stays"
+    AssertEqualInt THEME_CITY_NAMES_PRINTED, theme_city_names, "with its values, not those read before the error"
+    AssertEqualStr "themes/second/THEME.DAT, line 2: font names a file in the theme's folder or in graphics/, without a folder", theme_error$, "and why"
+END SUB
+
+' A color is a number from 0 to 15 or a color's name, whatever its case.
+SUB TestThemeColor
+    why$ = ""
+    AssertEqualInt 10, theme_color("x", "10", why$), "a number"
+    AssertEqualInt 10, theme_color("x", "Light Green", why$), "a name"
+    AssertEqualInt 8, theme_color("x", "dark gray", why$), "a name of two words"
+    AssertEqualInt 0, theme_color("x", "black", why$), "black"
+    AssertEqualStr "", why$, "all of them colors"
+    n = theme_color("x", "16", why$)
+    AssertEqualStr "x must be a color: a number from 0 to 15, or a color's name", why$, "16"
+    why$ = "": n = theme_color("x", "2.5", why$)
+    AssertTrue why$ <> "", "a fraction"
+    why$ = "": n = theme_color("x", "light  green", why$)
+    AssertTrue why$ <> "", "two spaces"
+    FOR n = 0 TO 15
+        why$ = ""
+        AssertEqualInt n, theme_color("x", theme_color_name$(n), why$), "each color's name: " + theme_color_name$(n)
+    NEXT n
+END SUB
+
+' A red, green and blue is six hexadecimal digits, whatever their case.
+SUB TestThemeRgb
+    why$ = ""
+    AssertTrue theme_rgb&("x", "ff8000", why$) = &HFF8000&, "orange"
+    AssertTrue theme_rgb&("x", "FFFFFF", why$) = &HFFFFFF&, "white, in capitals"
+    AssertTrue theme_rgb&("x", "000000", why$) = 0, "black"
+    AssertEqualStr "", why$, "all of them colors"
+    c& = theme_rgb&("x", "blue", why$)
+    AssertEqualStr "x must be six hexadecimal digits of red, green and blue, as ff8000", why$, "a name"
+    why$ = "": c& = theme_rgb&("x", "fff", why$)
+    AssertTrue why$ <> "", "three digits"
+    why$ = "": c& = theme_rgb&("x", "00g000", why$)
+    AssertTrue why$ <> "", "a g"
+END SUB
+
+' A theme that sets one color of the palette changes that color only, and the screen takes the
+' palette: an image of SCREEN 12 gets the theme's 16 colors.
+SUB TestThemePaletteSetsOneColor
+    DIM image AS LONG
+    CALL WriteTestThemes("palette_2 = 004000")
+    opt_theme$ = "second"
+    CALL load_theme
+    AssertEqualStr "", theme_error$, "read"
+    AssertTrue theme_palette_2& = &H004000&, "the green it sets"
+    AssertTrue theme_palette_1& = &H0000AA&, "blue as in SCREEN 12"
+    AssertTrue theme_palette_15& = &HFFFFFF&, "white as in SCREEN 12"
+    image = _NEWIMAGE(64, 48, 12)
+    CALL theme_apply_palette(image)
+    AssertTrue _PALETTECOLOR(2, image) = &HFF004000~&, "the image's green"
+    AssertTrue _PALETTECOLOR(6, image) = &HFFAA5500~&, "the image's brown"
+    _FREEIMAGE image
+    CALL WriteTestThemes("palette_1 = blue")
+    CALL load_theme
+    AssertTrue INSTR(theme_error$, "palette_1 must be six hexadecimal digits") > 0, "a name is refused"
+    AssertTrue theme_palette_1& = &H0000AA&, "and the palette stays SCREEN 12's"
+END SUB
+
+' A theme's roles reach the code that colors with them: a side's color by name, a panel by number;
+' a role out of range refuses the theme.
+SUB TestThemeRolesColorTheSides
+    CALL WriteTestThemes("union = light green|rebel_panel = 4")
+    opt_theme$ = "second"
+    CALL load_theme
+    AssertEqualStr "", theme_error$, "read"
+    AssertEqualInt COLOR_LIGHT_GREEN, side_color_of(SIDE_UNION), "the Union's color, by name"
+    AssertEqualInt COLOR_GRAY, side_color_of(SIDE_REBEL), "the Rebels' color as in modern"
+    AssertEqualInt COLOR_RED, side_panel_color(SIDE_REBEL), "the Rebels' panel, by number"
+    AssertEqualInt COLOR_BLUE, side_panel_color(SIDE_UNION), "the Union's panel as in modern"
+    CALL WriteTestThemes("menu_pick = 16")
+    CALL load_theme
+    AssertTrue INSTR(theme_error$, "menu_pick must be a color") > 0, "16 is refused"
+    AssertEqualInt COLOR_CYAN, theme_menu_pick, "and the role keeps modern's color"
 END SUB
 
 ' The Union computer's bonus comes from its knobs.
@@ -2784,6 +3739,9 @@ SUB TestTuningRulesBetweenKnobs
     new_army_supply_spread = 6
     AssertEqualStr "new_army_supply, new_army_supply_spread and union_new_army_supply may add up to 10 at most", tuning_relations$, "a sum too large"
     CALL tuning_defaults
+    min_detach_size = 2: detach_share# = .99
+    AssertEqualStr "min_detach_size times 1 minus detach_share must be 1 or more", tuning_relations$, "an army of 2 at .99 would keep no troops"
+    CALL tuning_defaults
     CHDIR TestTempDir$
     f = FREEFILE: OPEN "big.dat" FOR OUTPUT AS #f: PRINT #f, "cost_ship = 6000": CLOSE #f
     CALL tuning_read("big.dat")
@@ -2797,6 +3755,212 @@ SUB TestBattleRealismDefenseCap
     army_size(1) = 1000: army_size(21) = 1000: army_supply(1) = 5: army_supply(21) = 5
     CALL battle_strengths(1, 21, attack_steps(), defend_steps())
     AssertEqualInt 20, defend_steps(1), ".02 * 1000 + 2 is 22: at most 20"
+END SUB
+
+' CWS.CFG's Realism is made off or on: below off is off, and above on is on (G60).
+SUB TestConfigReadClampsRealism
+    CHDIR TestTempDir$
+    opt_realism = -1
+    CALL config_write(SIDE_UNION)
+    CALL config_read(side)
+    AssertEqualInt REALISM_OFF, opt_realism, "-1 is off"
+    opt_realism = 2
+    CALL config_write(SIDE_UNION)
+    CALL config_read(side)
+    AssertEqualInt REALISM_ON, opt_realism, "2 is on"
+    opt_realism = REALISM_ON
+    CALL config_write(SIDE_UNION)
+    CALL config_read(side)
+    AssertEqualInt REALISM_ON, opt_realism, "on stays"
+END SUB
+
+' CWS.CFG's History is off or on. Any value but 0 is on: some places asked for 1 and others
+' for more than 0, so 2 was on for some and off for others.
+SUB TestConfigReadClampsHistory
+    CHDIR TestTempDir$
+    opt_history = 2
+    CALL config_write(SIDE_UNION)
+    CALL config_read(side)
+    AssertEqualInt HISTORY_ON, opt_history, "2 is on"
+    opt_history = -1
+    CALL config_write(SIDE_UNION)
+    CALL config_read(side)
+    AssertEqualInt HISTORY_ON, opt_history, "-1 is on"
+    opt_history = HISTORY_OFF
+    CALL config_write(SIDE_UNION)
+    CALL config_read(side)
+    AssertEqualInt HISTORY_OFF, opt_history, "off stays"
+END SUB
+
+' CWS.CFG's settings are made values the game sets: a scale is held to its ends, and a
+' choice the menus do not offer becomes the default (G62). The values the menus offer stay.
+SUB TestConfigReadMakesSettingsValid
+    CHDIR TestTempDir$
+    opt_graphics = -1: opt_sound = -1: opt_difficulty = 0: opt_players = 0: opt_pause! = 0
+    opt_event_balance = 1: train_capacity(SIDE_UNION) = -5: train_capacity(SIDE_REBEL) = -5
+    opt_winter_campaigns = -1: opt_ai_aggression = -1
+    CALL config_write(SIDE_NONE)
+    CALL config_read(side)
+    AssertEqualInt SIDE_UNION, side, "no side: the Union"
+    AssertEqualInt GRAPHICS_OFF, opt_graphics, "Graphics below 0: off"
+    AssertEqualInt SOUND_OFF, opt_sound, "Sound below 0: off"
+    AssertEqualInt DIFFICULTY_LOWEST, opt_difficulty, "Balance below 1: 1"
+    AssertEqualInt PLAYERS_ONE, opt_players, "0 players: one"
+    AssertTrue opt_pause! = SPEED_NORMAL, "a speed below 1: Normal"
+    AssertEqualInt EVENTS_NEUTRAL, opt_event_balance, "events at 1: neutral"
+    AssertEqualInt 0, train_capacity(SIDE_UNION), "the Union's railroad: at least 0"
+    AssertEqualInt 0, train_capacity(SIDE_REBEL), "the Rebels' railroad: at least 0"
+    AssertEqualInt 1, opt_winter_campaigns, "January campaigns at -1: allowed"
+    AssertEqualInt AGGRESSION_LOWEST, opt_ai_aggression, "Aggression below 0: 0"
+
+    opt_graphics = 9: opt_sound = 9: opt_difficulty = 9: opt_players = 3: opt_pause! = 5
+    opt_event_balance = 9: opt_winter_campaigns = 2: opt_ai_aggression = 9
+    CALL config_write(3)
+    CALL config_read(side)
+    AssertEqualInt SIDE_UNION, side, "side 3: the Union"
+    AssertEqualInt GRAPHICS_FULL, opt_graphics, "Graphics above 3: full"
+    AssertEqualInt SOUND_MUSIC, opt_sound, "Sound above 2: music"
+    AssertEqualInt DIFFICULTY_HIGHEST, opt_difficulty, "Balance above 5: 5"
+    AssertEqualInt PLAYERS_ONE, opt_players, "3 players: one"
+    AssertTrue opt_pause! = SPEED_NORMAL, "a speed no menu row gives: Normal"
+    AssertEqualInt EVENTS_NEUTRAL, opt_event_balance, "events at 9: neutral"
+    AssertEqualInt 1, opt_winter_campaigns, "January campaigns at 2: allowed"
+    AssertEqualInt AGGRESSION_HIGHEST, opt_ai_aggression, "Aggression above 5: 5"
+
+    opt_graphics = GRAPHICS_NAMES: opt_sound = SOUND_EFFECTS: opt_difficulty = 4: opt_players = PLAYERS_TWO
+    opt_pause! = 8: opt_event_balance = 0: train_capacity(SIDE_UNION) = 600: train_capacity(SIDE_REBEL) = 300
+    opt_winter_campaigns = 0: opt_ai_aggression = 3
+    CALL config_write(SIDE_REBEL)
+    CALL config_read(side)
+    AssertEqualInt SIDE_REBEL, side, "the Rebels stay"
+    AssertEqualInt GRAPHICS_NAMES, opt_graphics, "Graphics stays"
+    AssertEqualInt SOUND_EFFECTS, opt_sound, "Sound stays"
+    AssertEqualInt 4, opt_difficulty, "Balance stays"
+    AssertEqualInt PLAYERS_TWO, opt_players, "two players stay"
+    AssertTrue opt_pause! = 8, "Very Slow stays"
+    AssertEqualInt 0, opt_event_balance, "events off stay off"
+    AssertEqualInt 600, train_capacity(SIDE_UNION), "the Union's railroad stays"
+    AssertEqualInt 300, train_capacity(SIDE_REBEL), "the Rebels' railroad stays"
+    AssertEqualInt 0, opt_winter_campaigns, "no January campaigns stays"
+    AssertEqualInt 3, opt_ai_aggression, "Aggression stays"
+END SUB
+
+' Every value the Utility menus set comes back from CWS.CFG as it was, and on the same menu row.
+' A menu that offered a new value without config_read's knowing it would fail here.
+SUB TestConfigReadKeepsWhatTheMenusSet
+    DIM row AS INTEGER
+    DIM pause_set!
+    DIM value AS INTEGER
+    CHDIR TestTempDir$
+    FOR row = 1 TO DISPLAY_SPEED_ROWS
+        CALL option_set_display_speed(row)
+        pause_set! = opt_pause!
+        CALL config_write(SIDE_UNION)
+        CALL config_read(side)
+        AssertTrue opt_pause! = pause_set!, "the display speed of row" + STR$(row) + ":" + STR$(opt_pause!)
+        AssertEqualInt row, option_display_row, "the display speed's row"
+    NEXT row
+    FOR row = 1 TO EVENT_BALANCE_ROWS
+        CALL option_set_event_balance(row)
+        value = opt_event_balance
+        CALL config_write(SIDE_UNION)
+        CALL config_read(side)
+        AssertEqualInt value, opt_event_balance, "the events of row" + STR$(row)
+        AssertEqualInt row, option_event_balance_row, "the events' row"
+    NEXT row
+    FOR row = DIFFICULTY_LOWEST TO DIFFICULTY_HIGHEST
+        CALL option_set_balance(row)
+        CALL config_write(SIDE_UNION)
+        CALL config_read(side)
+        AssertEqualInt row, opt_difficulty, "Balance"
+    NEXT row
+    opt_ai_aggression = AGGRESSION_HIGHEST
+    FOR row = AGGRESSION_LOWEST TO AGGRESSION_HIGHEST
+        CALL option_next_aggression
+        value = opt_ai_aggression
+        CALL config_write(SIDE_UNION)
+        CALL config_read(side)
+        AssertEqualInt value, opt_ai_aggression, "Aggression"
+    NEXT row
+    AssertEqualInt AGGRESSION_HIGHEST, opt_ai_aggression, "a step for each level ends on the highest again"
+END SUB
+
+' config_write writes CONFIG_FIELDS fields, and the battle totals of all games from field
+' CONFIG_TOTALS_FIELD on, where config_write_totals puts them.
+SUB TestConfigLayoutMatchesConfigWrite
+    DIM field$(CONFIG_FIELDS)
+    DIM item AS INTEGER
+    DIM f AS INTEGER
+    CHDIR TestTempDir$
+    all_battles_won&(SIDE_UNION) = 11: all_battles_won&(SIDE_REBEL) = 22
+    all_casualties&(SIDE_UNION) = 33: all_casualties&(SIDE_REBEL) = 44
+    opt_theme$ = "original"
+    CALL config_write(SIDE_UNION)
+    f = FREEFILE
+    OPEN SETTINGS_FILE FOR INPUT AS #f
+    FOR item = 1 TO CONFIG_FIELDS
+        INPUT #f, field$(item)
+    NEXT item
+    AssertTrue EOF(f), "no field after the last"
+    CLOSE #f
+    AssertEqualStr "11", field$(CONFIG_TOTALS_FIELD), "the Union's battles won"
+    AssertEqualStr "22", field$(CONFIG_TOTALS_FIELD + 1), "the Rebels'"
+    AssertEqualStr "33", field$(CONFIG_TOTALS_FIELD + 2), "the Union's losses"
+    AssertEqualStr "44", field$(CONFIG_TOTALS_FIELD + 3), "the Rebels'"
+    AssertEqualStr "original", field$(CONFIG_THEME_FIELD), "the theme"
+END SUB
+
+' CWS.CFG keeps the theme's folder as its last field, in quotes, once a theme is named. Without
+' one it has the 17 fields of a file from before themes, and that file gives no theme.
+SUB TestConfigKeepsTheTheme
+    CHDIR TestTempDir$
+    opt_theme$ = ""
+    CALL config_write(SIDE_UNION)
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
+    AssertEqualStr "1,", LEFT$(text$, 2), "a file of 17 fields"
+    AssertTrue RIGHT$(text$, 1) <> CHR$(34), "with no theme"
+    opt_theme$ = "kept": CALL config_read(side)
+    AssertEqualStr "", opt_theme$, "a file from before themes gives none"
+    opt_theme$ = "original": CALL config_write_theme
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, after$: CLOSE #f
+    AssertEqualStr text$ + "," + CHR$(34) + "original" + CHR$(34), after$, "the Theme menu adds it to the file as it was"
+    opt_theme$ = "": CALL config_read(side)
+    AssertEqualStr "original", opt_theme$, "and it is read"
+    all_battles_won&(SIDE_UNION) = 9
+    CALL config_write_totals
+    opt_theme$ = "": CALL config_read(side)
+    AssertEqualStr "original", opt_theme$, "the battle totals keep it"
+    AssertTrue all_battles_won&(SIDE_UNION) = 9, "with the totals"
+    opt_theme$ = "modern": CALL config_write(SIDE_REBEL)
+    opt_theme$ = "": CALL config_read(side)
+    AssertEqualStr "modern", opt_theme$, "Save and New Game write it"
+    AssertEqualInt SIDE_REBEL, side, "with the settings"
+END SUB
+
+' The game's files take their numbers from FREEFILE, so a file held open as #1 or #2 does not
+' stop them. A fixed number would stop the program with "File already open".
+SUB TestFilesOpenWhileOthersAreOpen
+    DIM hall_name$(2, HALL_OF_FAME_PLACES): DIM hall_score(2, HALL_OF_FAME_PLACES)
+    DIM side AS INTEGER
+    CHDIR TestTempDir$
+    OPEN "held1.txt" FOR OUTPUT AS #1
+    OPEN "held2.txt" FOR OUTPUT AS #2
+    all_battles_won&(SIDE_UNION) = 7
+    CALL config_write(SIDE_REBEL)
+    all_battles_won&(SIDE_UNION) = 0
+    CALL config_read(side)
+    AssertEqualInt SIDE_REBEL, side, "cws.cfg written and read"
+    AssertTrue all_battles_won&(SIDE_UNION) = 7, "with its totals"
+    hall_name$(SIDE_UNION, 1) = "Grant": hall_score(SIDE_UNION, 1) = 350
+    CALL hall_of_fame_save(hall_name$(), hall_score())
+    hall_name$(SIDE_UNION, 1) = ""
+    CALL hall_of_fame_load(hall_name$(), hall_score())
+    AssertEqualStr "Grant", hall_name$(SIDE_UNION, 1), "the Hall of Fame written and read"
+    IF _FILEEXISTS(HISTORY_FILE) THEN KILL HISTORY_FILE
+    CALL history_start
+    AssertTrue _FILEEXISTS(HISTORY_FILE), "the history file started"
+    CLOSE #1, #2
+    KILL "held1.txt": KILL "held2.txt": KILL HALL_OF_FAME_FILE: KILL HISTORY_FILE
 END SUB
 
 ' Each side loses at most a number of times the other's losses. With both knobs at 1, the side
@@ -2823,16 +3987,14 @@ SUB TestAiAttackScoreWithoutSupply
 END SUB
 
 ' A saved game holds the knobs that are off their defaults, and loading it sets them again. A
-' save with every knob at its default has no line for them, and loading it sets the defaults.
+' save with every knob at its default has "" for them, and loading it sets the defaults.
 SUB TestSaveGameKeepsTheTuning
     CHDIR TestTempDir$
     cost_fort = 150: detach_share# = .4
     CALL config_write(1)
-    CALL WriteTestLeaders
-    CALL save_game(3)
+    CALL SaveTestGame(3)
     CALL tuning_defaults: cost_ship = 80
-    CALL load_game(3, problem$)
-    AssertEqualStr "", problem$, "loaded"
+    CALL LoadTestGame(3)
     AssertEqualStr "cost_fort=150;detach_share=.4;", tuning_changes$, "the saved knobs, and no other"
     CALL tuning_defaults
     CALL save_game(4)
@@ -2844,11 +4006,11 @@ END SUB
 ' ------------------------------------------------- saved games (io/files.bm)
 
 SUB TestTurnResetCommands
-    turn_recruit_state = -1: turn_moves_done = 1: turn_navy_done = 1
+    turn_recruit_count = -1: turn_moves_done = TRUE: turn_navy_done = TRUE
     CALL turn_reset_commands
-    AssertEqualInt 0, turn_recruit_state, "Troops open"
-    AssertEqualInt 0, turn_moves_done, "Moves open"
-    AssertEqualInt 0, turn_navy_done, "Ships open"
+    AssertEqualInt 0, turn_recruit_count, "Troops open"
+    AssertEqualInt FALSE, turn_moves_done, "Moves open"
+    AssertEqualInt FALSE, turn_navy_done, "Ships open"
 END SUB
 
 ' Before each main menu: Ships is closed when the side has no fleet and under 100 in cash.
@@ -2857,18 +4019,18 @@ SUB TestTurnCheckCommands
     current_side = SIDE_UNION: opt_players = PLAYERS_ONE
     side_cash(SIDE_UNION) = cost_ship - 1: fleet_city(SIDE_UNION) = 30
     CALL turn_check_commands
-    AssertEqualInt 0, turn_navy_done, "a fleet: Ships stays open"
+    AssertEqualInt FALSE, turn_navy_done, "a fleet: Ships stays open"
     fleet_city(SIDE_UNION) = 0: side_cash(SIDE_UNION) = cost_ship
     CALL turn_check_commands
-    AssertEqualInt 0, turn_navy_done, "no fleet, the price of a ship: open"
+    AssertEqualInt FALSE, turn_navy_done, "no fleet, the price of a ship: open"
     side_cash(SIDE_UNION) = cost_ship - 1
     CALL turn_check_commands
-    AssertEqualInt 1, turn_navy_done, "no fleet and too little cash: closed"
+    AssertEqualInt TRUE, turn_navy_done, "no fleet and too little cash: closed"
     current_side = SIDE_NONE: opt_players = PLAYERS_TWO
     CALL turn_check_commands
     AssertEqualInt SIDE_UNION, current_side, "two players and no side: the Union"
     CALL turn_close_recruiting
-    AssertEqualInt -1, turn_recruit_state, "Troops closed"
+    AssertEqualInt -1, turn_recruit_count, "Troops closed"
 END SUB
 
 ' After a turn ends: with one player the month is played. With two, the Rebels' turn follows
@@ -2876,34 +4038,34 @@ END SUB
 SUB TestTurnNextPlayer
     opt_players = PLAYERS_ONE: current_side = SIDE_REBEL
     CALL turn_next_player(over)
-    AssertEqualInt 1, over, "one player: the month is played"
+    AssertEqualInt TRUE, over, "one player: the month is played"
     AssertEqualInt SIDE_REBEL, current_side, "and the player keeps the side"
     opt_players = PLAYERS_TWO: current_side = SIDE_UNION
     CALL turn_next_player(over)
-    AssertEqualInt 0, over, "two players, after the Union: no month yet"
+    AssertEqualInt FALSE, over, "two players, after the Union: no month yet"
     AssertEqualInt SIDE_REBEL, current_side, "the Rebels' turn"
     CALL turn_next_player(over)
-    AssertEqualInt 1, over, "after the Rebels: the month is played"
+    AssertEqualInt TRUE, over, "after the Rebels: the month is played"
     AssertEqualInt SIDE_UNION, current_side, "then the Union again"
 END SUB
 
 SUB TestGameReset
-    game_over = 1: turn_recruit_state = -1: saves_exist = 0: event_done(3) = 1: union_income_bonus = 252
+    game_over = TRUE: turn_recruit_count = -1: saves_exist = FALSE: event_done(3) = TRUE: union_income_bonus = 252
     army_size(7) = 90: army_city(7) = 12: army_order(7) = 5: army_leader_rating(7) = 4: army_name$(7) = "Banks"
     fleet_size(SIDE_REBEL) = 3: fleet_city(SIDE_REBEL) = 27: train_army(SIDE_UNION) = 7: train_city(SIDE_UNION) = 30
     side_victory_points(SIDE_UNION) = 400: victory_rule(VICTORY_MONTH) = 3
-    turn_moves_done = 1: turn_navy_done = 1
-    raiding_side = SIDE_REBEL: raid_loss = 40: fleet_pursuit = 1
+    turn_moves_done = TRUE: turn_navy_done = TRUE
+    raiding_side = SIDE_REBEL: raid_loss = 40: fleet_pursuit = TRUE
     CALL game_reset
-    AssertEqualInt 0, game_over, "the game is on"
-    AssertEqualInt 0, turn_recruit_state, "Troops open"
-    AssertEqualInt 0, turn_moves_done, "Moves open"
-    AssertEqualInt 0, turn_navy_done, "Ships open"
+    AssertEqualInt FALSE, game_over, "the game is on"
+    AssertEqualInt 0, turn_recruit_count, "Troops open"
+    AssertEqualInt FALSE, turn_moves_done, "Moves open"
+    AssertEqualInt FALSE, turn_navy_done, "Ships open"
     AssertEqualInt SIDE_NONE, raiding_side, "no side raids"
     AssertEqualInt 0, raid_loss, "no income lost to raiders"
-    AssertEqualInt 0, fleet_pursuit, "no fleet pursues"
-    AssertEqualInt 1, saves_exist, "Load open"
-    AssertEqualInt 0, event_done(3), "no event has happened yet"
+    AssertEqualInt FALSE, fleet_pursuit, "no fleet pursues"
+    AssertEqualInt TRUE, saves_exist, "Load open"
+    AssertEqualInt FALSE, event_done(3), "no event has happened yet"
     AssertEqualInt 0, union_income_bonus, "no extra income yet"
     AssertEqualInt 0, army_size(7) + army_city(7) + army_order(7) + army_leader_rating(7), "no army"
     AssertEqualStr "", army_name$(7), "nor its name"
@@ -2927,14 +4089,12 @@ END SUB
 SUB TestGameApplySettingsUnion
     RANDOMIZE 1
     opt_realism = REALISM_ON: turn_year = 1861: fleet_ships$(SIDE_UNION) = "WIIW"
-    opt_players = 0: current_side = SIDE_NONE: opt_pause! = 0: opt_difficulty = 1
-    side_cash(SIDE_UNION) = 300: side_cash(SIDE_REBEL) = 50
+    opt_players = PLAYERS_ONE: current_side = SIDE_UNION: opt_pause! = 2: opt_difficulty = 1
+    side_cash(SIDE_UNION) = 300: side_cash(SIDE_REBEL) = 50: opt_event_balance = 5
     CALL game_apply_settings
     AssertEqualStr "WWWW", fleet_ships$(SIDE_UNION), "no ironclads before 1862 under realism"
-    AssertEqualInt PLAYERS_ONE, opt_players, "one player when the setting is not 1 or 2"
-    AssertEqualInt SIDE_UNION, current_side, "the Union when no side is set"
+    AssertEqualInt SIDE_UNION, current_side, "the Union player stays the Union"
     AssertEqualInt 7, opt_event_balance, "events favor the Rebels"
-    AssertTrue opt_pause! = 2, "the display speed is Normal when not set"
     AssertEqualInt 300, side_income(SIDE_UNION), "the Union's income is its cash"
     AssertEqualInt 550, side_income(SIDE_REBEL), "the Rebels' cash and income with 500 for Rebel ++"
     AssertTrue side_cash(SIDE_UNION) >= 300 AND side_cash(SIDE_UNION) <= 350, "up to 50 more:" + STR$(side_cash(SIDE_UNION))
@@ -2945,16 +4105,18 @@ SUB TestGameApplySettingsRebel
     RANDOMIZE 1
     opt_realism = REALISM_OFF: turn_year = 1861: fleet_ships$(SIDE_UNION) = "WI"
     opt_players = PLAYERS_ONE: current_side = SIDE_REBEL: opt_pause! = 8: opt_difficulty = 5
-    side_cash(SIDE_UNION) = 300: side_cash(SIDE_REBEL) = 50
+    side_cash(SIDE_UNION) = 300: side_cash(SIDE_REBEL) = 50: opt_event_balance = 5
     CALL game_apply_settings
     AssertEqualStr "WI", fleet_ships$(SIDE_UNION), "ironclads stay"
     AssertEqualInt 3, opt_event_balance, "events favor the Union"
-    AssertTrue opt_pause! = 8, "a display speed that is set stays"
     AssertEqualInt 800, side_income(SIDE_UNION), "the Union's cash and income with 500 for Union ++"
     AssertEqualInt 50, side_income(SIDE_REBEL), "the Rebels' income"
     opt_players = PLAYERS_TWO
     CALL game_apply_settings
     AssertEqualInt SIDE_UNION, current_side, "two players: the Union starts"
+    opt_event_balance = 0
+    CALL game_apply_settings
+    AssertEqualInt 0, opt_event_balance, "events that are off stay off (G59)"
 END SUB
 
 ' A game saved in a slot and loaded again, in a folder of the test's own. save_game also
@@ -2970,8 +4132,7 @@ SUB TestSaveGameAndLoadItAgain
     fleet_ships$(SIDE_UNION) = "WWI": fleet_city(SIDE_UNION) = 30
     train_army(SIDE_REBEL) = 22: train_city(SIDE_REBEL) = 25
     opt_difficulty = 4: opt_history = 1
-    CALL WriteTestLeaders
-    CALL save_game(3)
+    CALL SaveTestGame(3)
     AssertEqualInt -1, _FILEEXISTS("cws3.sav"), "the slot's file"
 
     turn_month = 0: turn_year = 0: union_income_bonus = 0: current_side = SIDE_UNION
@@ -2982,8 +4143,7 @@ SUB TestSaveGameAndLoadItAgain
     fleet_ships$(SIDE_UNION) = "": fleet_city(SIDE_UNION) = 0: fleet_size(SIDE_UNION) = 0
     train_army(SIDE_REBEL) = 0: train_city(SIDE_REBEL) = 0
     opt_difficulty = 0: opt_history = 0
-    CALL load_game(3, problem$)
-    AssertEqualStr "", problem$, "loaded"
+    CALL LoadTestGame(3)
     AssertEqualInt 7, turn_month, "the month"
     AssertEqualInt 1863, turn_year, "the year"
     AssertEqualInt 252, union_income_bonus, "the Union's extra income"
@@ -3020,14 +4180,12 @@ SUB TestLoadGameClearsTheRaid
     CHDIR TestTempDir$
     fleet_ships$(SIDE_UNION) = "": fleet_city(SIDE_UNION) = 0
     fleet_ships$(SIDE_REBEL) = "WW": fleet_city(SIDE_REBEL) = FLEET_AT_SEA
-    CALL WriteTestLeaders
-    CALL save_game(3)
-    raiding_side = SIDE_UNION: raid_loss = 40: fleet_pursuit = 1
-    CALL load_game(3, problem$)
-    AssertEqualStr "", problem$, "loaded"
+    CALL SaveTestGame(3)
+    raiding_side = SIDE_UNION: raid_loss = 40: fleet_pursuit = TRUE
+    CALL LoadTestGame(3)
     AssertEqualInt SIDE_REBEL, raiding_side, "the Rebel fleet saved at sea raids"
     AssertEqualInt 0, raid_loss, "no loss from the game before"
-    AssertEqualInt 0, fleet_pursuit, "no pursuit from the game before"
+    AssertEqualInt FALSE, fleet_pursuit, "no pursuit from the game before"
     fleet_city(SIDE_REBEL) = 24
     CALL save_game(3)
     raiding_side = SIDE_UNION
@@ -3046,22 +4204,80 @@ SUB WriteTestLeaders
     CLOSE #f
 END SUB
 
+' Saves the game in a slot, with the leaders as they are now (WriteTestLeaders), so that
+' LoadTestGame can load it in the test's folder.
+SUB SaveTestGame (slot)
+    CALL WriteTestLeaders
+    CALL save_game(slot)
+END SUB
+
+' Loads the game of a slot, and checks that it was loaded.
+SUB LoadTestGame (slot)
+    CALL load_game(slot, problem$)
+    AssertEqualStr "", problem$, "loaded"
+END SUB
+
 ' A leader whom the game before the load used up is free again after it, when the saved game
 ' has no army of his. The scenario is the same, so load_game reads no other scenario (G33).
 SUB TestLoadGameFreesTheScenariosLeaders
     CHDIR TestTempDir$
     leader_name$(21) = "Lee": leader_rating(21) = 9
     leader_name$(22) = "Jackson": leader_rating(22) = 7
-    CALL WriteTestLeaders
     army_name$(21) = "Lee": army_size(21) = 100: army_leader_rating(21) = 9: army_city(21) = 12
     city_army(12) = 21
-    CALL save_game(3)
+    CALL SaveTestGame(3)
     leader_name$(21) = "": leader_name$(22) = "": leader_rating(22) = 0
-    CALL load_game(3, problem$)
-    AssertEqualStr "", problem$, "loaded"
+    CALL LoadTestGame(3)
     AssertEqualStr "Jackson", leader_name$(22), "used up before the load, free again"
     AssertEqualInt 7, leader_rating(22), "with his rating"
     AssertEqualStr "", leader_name$(21), "Lee commands an army of the saved game"
+END SUB
+
+' A saved game with Lee's army on the train, loaded in a session that has no train in memory.
+SUB SaveAndLoadWithATrain
+    CHDIR TestTempDir$
+    leader_name$(21) = "Lee": leader_rating(21) = 9
+    army_name$(21) = "Lee": army_size(21) = 100: army_leader_rating(21) = 9: army_city(21) = 12
+    city_army(12) = 21: city_owner(12) = SIDE_REBEL: city_owner(13) = SIDE_REBEL
+    CALL railroad_board(SIDE_REBEL, 21, 13)
+    CALL SaveTestGame(3)
+    train_from_city(SIDE_REBEL) = 0
+    CALL LoadTestGame(3)
+    AssertEqualInt 21, train_army(SIDE_REBEL), "Lee's army rides the train"
+END SUB
+
+' The leader of the army on the train commands it, so he is not free after the load (R4).
+SUB TestLoadGameKeepsTheTrainsLeader
+    CALL SaveAndLoadWithATrain
+    AssertEqualStr "", leader_name$(21), "Lee is not among the free leaders"
+END SUB
+
+' The train of a loaded game left from the city it waits beside. Its arrival makes no army the
+' occupier of city 0 (G63).
+SUB TestLoadGameKeepsTheTrainsCity
+    CALL SaveAndLoadWithATrain
+    AssertEqualInt 12, train_from_city(SIDE_REBEL), "the train left city 12"
+    CALL railroad_unload(SIDE_REBEL)
+    AssertEqualInt 13, army_city(21), "the army got off in city 13"
+    AssertEqualInt 0, city_army(0), "city 0 holds no army"
+END SUB
+
+' The screen names where the side to move sends its train. In a two-player game it does not
+' name where the other side's is going, unless the knob train_destination_hidden is 0 (G68).
+SUB TestTrainDestinationShown
+    DIM players AS INTEGER
+    players = opt_players
+    current_side = SIDE_REBEL
+    train_destination_hidden = 1
+    opt_players = PLAYERS_TWO
+    AssertEqualInt TRUE, train_destination_shown(SIDE_REBEL), "the side to move sees its own"
+    AssertEqualInt FALSE, train_destination_shown(SIDE_UNION), "the other side's is hidden"
+    train_destination_hidden = 0
+    AssertEqualInt TRUE, train_destination_shown(SIDE_UNION), "the knob at 0 shows it, as the original did"
+    train_destination_hidden = 1
+    opt_players = PLAYERS_ONE
+    AssertEqualInt TRUE, train_destination_shown(SIDE_UNION), "one player: the computer's is shown"
+    opt_players = players
 END SUB
 
 ' The computer's strength ratio of the game before is not kept by a new game or a load. It is 0,
@@ -3071,12 +4287,21 @@ SUB TestNewGameAndLoadClearTheStrengthRatio
     CALL game_reset
     AssertTrue ai_strength_ratio! = 0, "a new game"
     CHDIR TestTempDir$
-    CALL WriteTestLeaders
-    CALL save_game(3)
+    CALL SaveTestGame(3)
     ai_strength_ratio! = 2.5
-    CALL load_game(3, problem$)
-    AssertEqualStr "", problem$, "loaded"
+    CALL LoadTestGame(3)
     AssertTrue ai_strength_ratio! = 0, "a load"
+END SUB
+
+' The total income of the army report is the saved game's after a load, not the game's played
+' before (U20).
+SUB TestLoadGameSetsTheTotalIncome
+    CHDIR TestTempDir$
+    side_income(SIDE_UNION) = 410: side_income(SIDE_REBEL) = 290
+    CALL SaveTestGame(3)
+    total_income = 1234
+    CALL LoadTestGame(3)
+    AssertEqualInt 700, total_income, "both saved incomes"
 END SUB
 
 ' A saved game keeps the victory rules, as switched off (negative) and as raised by playing on,
@@ -3085,18 +4310,16 @@ END SUB
 SUB TestSaveGameKeepsVictoryRulesAndEvents
     CHDIR TestTempDir$
     event_count = 3: event_name$(1) = "emancipation": event_name$(2) = "riots": event_name$(3) = "reelection"
-    event_done(1) = 1: event_done(3) = 1
+    event_done(1) = TRUE: event_done(3) = TRUE
     victory_rule(1) = 3: victory_rule(2) = 1865: victory_rule(3) = 34: victory_rule(4) = -60
     victory_rule(5) = 0: victory_rule(6) = 4
-    CALL WriteTestLeaders
-    CALL save_game(3)
-    event_done(1) = 0: event_done(2) = 1: event_done(3) = 0
-    FOR i = 1 TO 6: victory_rule(i) = 99: NEXT i
-    CALL load_game(3, problem$)
-    AssertEqualStr "", problem$, "loaded"
-    AssertEqualInt 1, event_done(1), "the Emancipation Proclamation has happened"
-    AssertEqualInt 0, event_done(2), "riots done since, not in the saved game"
-    AssertEqualInt 1, event_done(3), "the reelection has happened"
+    CALL SaveTestGame(3)
+    event_done(1) = FALSE: event_done(2) = TRUE: event_done(3) = FALSE
+    FOR rule = 1 TO 6: victory_rule(rule) = 99: NEXT rule
+    CALL LoadTestGame(3)
+    AssertEqualInt TRUE, event_done(1), "the Emancipation Proclamation has happened"
+    AssertEqualInt FALSE, event_done(2), "riots done since, not in the saved game"
+    AssertEqualInt TRUE, event_done(3), "the reelection has happened"
     AssertEqualInt 3, victory_rule(1), "the month"
     AssertEqualInt 1865, victory_rule(2), "the year"
     AssertEqualInt 34, victory_rule(3), "the cities, raised by playing on"
@@ -3110,15 +4333,13 @@ END SUB
 SUB TestSaveGameFindsEventsByName
     CHDIR TestTempDir$
     event_count = 2: event_name$(1) = "emancipation": event_name$(2) = "riots"
-    event_done(1) = 1: event_done(2) = 1
-    CALL WriteTestLeaders
-    CALL save_game(3)
+    event_done(1) = TRUE: event_done(2) = TRUE
+    CALL SaveTestGame(3)
     event_count = 2: event_name$(1) = "riots": event_name$(2) = "reelection"
-    event_done(1) = 0: event_done(2) = 0
-    CALL load_game(3, problem$)
-    AssertEqualStr "", problem$, "loaded"
-    AssertEqualInt 1, event_done(1), "riots, now row 1"
-    AssertEqualInt 0, event_done(2), "the reelection was not saved"
+    event_done(1) = FALSE: event_done(2) = FALSE
+    CALL LoadTestGame(3)
+    AssertEqualInt TRUE, event_done(1), "riots, now row 1"
+    AssertEqualInt FALSE, event_done(2), "the reelection was not saved"
 END SUB
 
 ' A game saved before saves held the victory rules and the events ends after the sides'
@@ -3127,18 +4348,83 @@ SUB TestSaveGameWithoutVictoryRulesLoads
     CHDIR TestTempDir$
     event_count = 1: event_name$(1) = "emancipation": event_done(1) = 1
     victory_rule(3) = 32: turn_year = 1863
-    CALL WriteTestLeaders
-    CALL save_game(3)
+    CALL SaveTestGame(3)
     f = FREEFILE: OPEN "cws3.sav" FOR INPUT AS #f
     g = FREEFILE: OPEN "cws4.sav" FOR OUTPUT AS #g
     FOR i = 1 TO 86: LINE INPUT #f, text$: PRINT #g, text$: NEXT i
     CLOSE #f, #g
     victory_rule(3) = 30: turn_year = 0
-    CALL load_game(4, problem$)
-    AssertEqualStr "", problem$, "loaded"
+    CALL LoadTestGame(4)
     AssertEqualInt 1863, turn_year, "the year"
     AssertEqualInt 30, victory_rule(3), "the victory rules stay as they were"
-    AssertEqualInt 0, event_done(1), "no event done"
+    AssertEqualInt FALSE, event_done(1), "no event done"
+END SUB
+
+' A saved game holds its own battle totals. Those of all games are in cws.cfg, and a load keeps
+' those of the game played, which cws.cfg may not have yet.
+SUB TestSaveGameKeepsTheBattleTotals
+    CHDIR TestTempDir$
+    side_battles_won(1) = 3: side_battles_won(2) = 5: side_casualties&(1) = 410: side_casualties&(2) = 620
+    all_battles_won&(1) = 30: all_battles_won&(2) = 50: all_casualties&(1) = 4100: all_casualties&(2) = 6200
+    CALL SaveTestGame(3)
+    side_battles_won(1) = 0: side_battles_won(2) = 0: side_casualties&(1) = 0: side_casualties&(2) = 0
+    all_battles_won&(1) = 31: all_casualties&(2) = 6250
+    CALL LoadTestGame(3)
+    AssertEqualInt 3, side_battles_won(1), "the game's battles won by the Union"
+    AssertEqualInt 5, side_battles_won(2), "by the Rebels"
+    AssertEqualInt 410, side_casualties&(1), "the game's Union losses"
+    AssertEqualInt 620, side_casualties&(2), "the Rebels'"
+    AssertEqualInt 31, all_battles_won&(1), "all games': a battle since the save, not cws.cfg's 30"
+    AssertEqualInt 6250, all_casualties&(2), "and the losses since"
+    CALL config_read(side)
+    AssertEqualInt 30, all_battles_won&(1), "cws.cfg holds all games' totals of the save"
+    AssertEqualInt 50, all_battles_won&(2), "the Rebels'"
+    AssertEqualInt 4100, all_casualties&(1), "the Union's losses"
+    AssertEqualInt 6200, all_casualties&(2), "the Rebels'"
+END SUB
+
+' The game's end and Quit write the battle totals of all games to cws.cfg and leave its settings
+' as they are there, not as the game played has them.
+SUB TestConfigWriteTotalsKeepsTheSettings
+    CHDIR TestTempDir$
+    opt_players = 1: opt_pause! = 3: opt_ai_aggression = 3
+    all_battles_won&(1) = 1: all_casualties&(2) = 2
+    CALL config_write(1)
+    opt_players = 2: opt_pause! = 8: opt_ai_aggression = 5
+    all_battles_won&(1) = 40000: all_battles_won&(2) = 7: all_casualties&(1) = 90000: all_casualties&(2) = 345
+    CALL config_write_totals
+    all_battles_won&(1) = 0: all_battles_won&(2) = 0: all_casualties&(1) = 0: all_casualties&(2) = 0
+    CALL config_read(side)
+    AssertEqualInt 1, side, "the side, from cws.cfg"
+    AssertEqualInt 1, opt_players, "the players, from cws.cfg"
+    AssertTrue opt_pause! = 3, "the display speed, from cws.cfg"
+    AssertEqualInt 3, opt_ai_aggression, "the aggression, the last field"
+    AssertTrue all_battles_won&(1) = 40000, "the Union's battles won in all games, past an INTEGER"
+    AssertEqualInt 7, all_battles_won&(2), "the Rebels'"
+    AssertTrue all_casualties&(1) = 90000, "the Union's losses, a LONG"
+    AssertTrue all_casualties&(2) = 345, "the Rebels'"
+END SUB
+
+' A game saved before saves held its battle totals ends with the tuning knobs. Its game
+' starts again from none.
+SUB TestSaveGameWithoutBattleTotalsLoads
+    CHDIR TestTempDir$
+    cost_fort = 150
+    side_battles_won(1) = 3: side_casualties&(2) = 620
+    CALL SaveTestGame(3)
+    line_count = 0
+    f = FREEFILE: OPEN "cws3.sav" FOR INPUT AS #f
+    DO WHILE NOT EOF(f): LINE INPUT #f, text$: line_count = line_count + 1: LOOP
+    CLOSE #f
+    f = FREEFILE: OPEN "cws3.sav" FOR INPUT AS #f
+    g = FREEFILE: OPEN "cws4.sav" FOR OUTPUT AS #g
+    FOR i = 1 TO line_count - 1: LINE INPUT #f, text$: PRINT #g, text$: NEXT i
+    CLOSE #f, #g
+    cost_fort = 0
+    CALL LoadTestGame(4)
+    AssertEqualStr "cost_fort=150;", tuning_changes$, "the knobs, the old file's last line"
+    AssertEqualInt 0, side_battles_won(1), "no battle won in the game"
+    AssertEqualInt 0, side_casualties&(2), "no loss"
 END SUB
 
 ' A new game on another scenario counts only that scenario's cities, as the program does
@@ -3167,13 +4453,11 @@ SUB TestSaveGameNamesItsScenario
     CHDIR TestTempDir$
     scenario_count = 2: scenario_folder$(1) = "standard": scenario_folder$(2) = "alternate": scenario_now = 2
     turn_month = 9
-    CALL WriteTestLeaders
-    CALL save_game(3)
+    CALL SaveTestGame(3)
     f = FREEFILE: OPEN "cws3.sav" FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
     AssertEqualStr CHR$(34) + "alternate" + CHR$(34), text$, "the first line"
     turn_month = 0
-    CALL load_game(3, problem$)
-    AssertEqualStr "", problem$, "loaded"
+    CALL LoadTestGame(3)
     AssertEqualInt 9, turn_month, "the month, after the scenario's line"
     AssertEqualInt 2, scenario_now, "still the same scenario"
 END SUB
@@ -3184,16 +4468,14 @@ SUB TestSaveGameWithoutAScenarioLoads
     CHDIR TestTempDir$
     scenario_count = 1: scenario_folder$(1) = "standard": scenario_now = 1
     turn_month = 9: turn_year = 1864
-    CALL WriteTestLeaders
-    CALL save_game(3)
+    CALL SaveTestGame(3)
     ' The same file without its first line, as the game wrote it before.
     f = FREEFILE: OPEN "cws3.sav" FOR INPUT AS #f: LINE INPUT #f, text$
     g = FREEFILE: OPEN "cws4.sav" FOR OUTPUT AS #g
     DO WHILE NOT EOF(f): LINE INPUT #f, text$: PRINT #g, text$: LOOP
     CLOSE #f, #g
     turn_month = 0: turn_year = 0
-    CALL load_game(4, problem$)
-    AssertEqualStr "", problem$, "loaded"
+    CALL LoadTestGame(4)
     AssertEqualInt 9, turn_month, "the month"
     AssertEqualInt 1864, turn_year, "the year"
     AssertEqualInt 1, scenario_now, "the first scenario"
@@ -3216,12 +4498,12 @@ END SUB
 ' saves_exist is 0 when no saved game is on the disk, and 1 again once a game is saved.
 SUB TestSavedGamesCheck
     CHDIR TestTempDir$
-    saves_exist = 1
+    saves_exist = TRUE
     CALL saved_games_check
-    AssertEqualInt 0, saves_exist, "no saved game"
+    AssertEqualInt FALSE, saves_exist, "no saved game"
     CALL save_game(1)
     CALL saved_games_check
-    AssertEqualInt 1, saves_exist, "1 after a save"
+    AssertEqualInt TRUE, saves_exist, "set after a save"
 END SUB
 
 ' any_saved_game looks at the nine slots only: another .sav file is not a saved game.
@@ -3258,8 +4540,16 @@ END SUB
 
 SUB TestScriptdateIsFixedUnderAScript
     AssertEqualStr DATE$, script_date$, "not scripted: today"
-    scripted = 1
+    scripted = TRUE
     AssertEqualStr "01-01-2000", script_date$, "scripted"
+END SUB
+
+SUB TestScriptrndTakesANumberOrR
+    script_dice_now$ = ".25,r"
+    AssertEqualSingle .25, script_rnd!, "a number"
+    x! = script_rnd!
+    AssertTrue x! >= 0 AND x! < 1, "r: a real RND"
+    AssertEqualStr "", script_dice_now$, "the group is used up"
 END SUB
 
 ' history_start keeps the last game's history as oldhist.ory, replacing an older one, and
@@ -3281,7 +4571,32 @@ SUB TestHistoryStartKeepsTheLastHistory
     AssertTrue _FILEEXISTS("oldhist.ory"), "with no older one to replace"
 END SUB
 
+' ------------------------------------------------- the tunes (game/tunes.bm)
+' tune_note_end% cuts a tune into pieces of one note each, so that a key can stop it.
+
+SUB TestTuneNoteEndCutsAfterEachNote
+    t$ = "T90MFMNo1c4f8f8f4."
+    AssertEqualInt 11, tune_note_end%(t$, 1), "the commands and the first note"
+    AssertEqualInt 13, tune_note_end%(t$, 12), "the next note"
+    AssertEqualInt 18, tune_note_end%(t$, 16), "the last note runs to the end"
+    t$ = "g8a8b-8o2d8"
+    AssertEqualInt 7, tune_note_end%(t$, 5), "a flat"
+    AssertEqualInt 11, tune_note_end%(t$, 8), "an octave goes with the note after it"
+    t$ = "f#8MLg16a16MSb4"
+    AssertEqualInt 3, tune_note_end%(t$, 1), "a sharp, and a mode goes with the note after it"
+    AssertEqualInt 8, tune_note_end%(t$, 4), "the B, F or N of a mode is not a note"
+    AssertEqualInt 15, tune_note_end%(t$, 12), "MS and B4"
+    t$ = "P2N36d2 o1e8"
+    AssertEqualInt 2, tune_note_end%(t$, 1), "a pause is a note"
+    AssertEqualInt 5, tune_note_end%(t$, 3), "so is N"
+    AssertEqualInt 8, tune_note_end%(t$, 6), "a space stays with the note before it"
+END SUB
+
 '$INCLUDE: '../rules/army.bm'
+'$INCLUDE: '../rules/army/combine.bm'
+'$INCLUDE: '../rules/army/leaders.bm'
+'$INCLUDE: '../rules/army/recruit.bm'
+'$INCLUDE: '../rules/army/supply.bm'
 '$INCLUDE: '../rules/city.bm'
 '$INCLUDE: '../rules/battle.bm'
 '$INCLUDE: '../rules/navy.bm'
@@ -3290,6 +4605,7 @@ END SUB
 '$INCLUDE: '../rules/events.bm'
 '$INCLUDE: '../rules/turn.bm'
 '$INCLUDE: '../rules/victory.bm'
+'$INCLUDE: '../rules/numbers.bm'
 '$INCLUDE: '../ai/forces.bm'
 '$INCLUDE: '../ai/army.bm'
 '$INCLUDE: '../ai/navy.bm'
@@ -3315,6 +4631,7 @@ END SUB
 '$INCLUDE: '../ui/ai.bm'
 '$INCLUDE: '../ui/events.bm'
 '$INCLUDE: '../ui/victory.bm'
+'$INCLUDE: '../ui/help.bm'
 '$INCLUDE: '../draw/map.bm'
 '$INCLUDE: '../draw/icons.bm'
 '$INCLUDE: '../draw/ships.bm'
@@ -3323,7 +4640,10 @@ END SUB
 '$INCLUDE: '../game/tunes.bm'
 '$INCLUDE: '../game/colors.bm'
 '$INCLUDE: '../io/files.bm'
+'$INCLUDE: '../io/text.bm'
 '$INCLUDE: '../io/events_file.bm'
 '$INCLUDE: '../io/tuning_file.bm'
 '$INCLUDE: '../io/tuning_knobs.bm'
+'$INCLUDE: '../io/theme_file.bm'
+'$INCLUDE: '../io/theme_values.bm'
 '$INCLUDE: '../io/script.bm'

@@ -1,22 +1,23 @@
 ' The rules of victory and of the Hall of Fame. They draw nothing; the screens are in
 ' ui/victory.bm.
 
-' The troops in the field: union_troops the Union's and rebel_troops the Rebels', in hundreds.
-' An army on a train counts (army_in_field).
-SUB victory_forces (union_troops, rebel_troops)
-    DIM j AS INTEGER
-    union_troops = 0
-    FOR j = 1 TO ARMIES_PER_SIDE
-        IF army_in_field(j) THEN
-            union_troops = union_troops + army_size(j)
-        END IF
-    NEXT j
-    rebel_troops = 0
-    FOR j = ARMIES_PER_SIDE + 1 TO MAX_ARMIES
-        IF army_in_field(j) THEN
-            rebel_troops = rebel_troops + army_size(j)
-        END IF
-    NEXT j
+' The side's share of both sides' income, from 0 to 1. A DOUBLE, so that a comparison with a
+' rule's limit comes out as it did when the division was written in the comparison.
+FUNCTION victory_income_share# (side)
+    victory_income_share# = side_income(side) / (side_income(SIDE_UNION) + side_income(SIDE_REBEL))
+END FUNCTION
+
+' A side's troops divided by the enemy's, which must not be 0. A DOUBLE, as
+' victory_income_share#.
+FUNCTION victory_troop_ratio# (own_troops, enemy_troops)
+    victory_troop_ratio# = own_troops / enemy_troops
+END FUNCTION
+
+' Victory points below 0 become 0. Called where points are taken away. The original did this
+' only when it drew the top bar (CWSTRAT2.BAS:1344), so a side's points could stay negative
+' until the next menu was drawn (G71).
+SUB side_points_not_below_zero (side)
+    side_victory_points(side) = at_least(side_victory_points(side), 0)
 END SUB
 
 ' Turns a victory rule on or off (the Utility menu's End Cond). A rule that is off keeps
@@ -25,26 +26,46 @@ SUB victory_toggle_rule (rule)
     victory_rule(rule) = -victory_rule(rule)
 END SUB
 
-' 1 when the time limit's year has come and its month is still ahead.
+' A date as a count of months, so that two dates compare as one number.
+FUNCTION victory_date_months& (year, month)
+    victory_date_months& = CLNG(year) * MONTHS_PER_YEAR + month
+END FUNCTION
+
+' Whether the time limit's date has come: the game's date is that month of that year or later.
+' The original asked for the year and the month each, so a later year's earlier month did not
+' count, and a limit in December was never met while the months were odd (G70).
+FUNCTION victory_time_up
+    victory_time_up = (victory_date_months&(turn_year, turn_month) >= victory_date_months&(victory_rule(VICTORY_YEAR), victory_rule(VICTORY_MONTH)))
+END FUNCTION
+
+' TRUE when the time limit's year has come and its date is still ahead.
 FUNCTION victory_time_near
-    victory_time_near = 0
-    IF victory_rule(VICTORY_YEAR) > 0 AND turn_year >= victory_rule(VICTORY_YEAR) AND turn_month < victory_rule(VICTORY_MONTH) THEN
-        victory_time_near = 1
-    END IF
+    victory_time_near = (victory_rule(VICTORY_YEAR) > 0 AND turn_year >= victory_rule(VICTORY_YEAR) AND NOT victory_time_up)
+END FUNCTION
+
+' Converts a percent of the map's cities to a number of cities, rounded. The scenario file gives
+' the cities rule as a percent, and load_scenario stores it as a count.
+FUNCTION victory_cities_of_percent (percent)
+    victory_cities_of_percent = percent * MAX_CITIES / 100
+END FUNCTION
+
+' Converts a number of cities to a percent of the map's cities, for the Victory menu and the
+' victory screen.
+FUNCTION victory_percent_of_cities# (cities)
+    victory_percent_of_cities# = cities * 100 / MAX_CITIES
 END FUNCTION
 
 ' The victory rule that the side has met, in rule: 2 time, 3 cities, 4 income, 5 the capital,
-' 6 the strength ratio, 7 the enemy wiped out, which also gives 300 victory points. rule is 0
-' when it has met none. union_troops and rebel_troops are the sides' troops (victory_forces).
-SUB victory_rule_met (side, union_troops, rebel_troops, rule)
+' 6 the strength ratio, 7 the enemy wiped out. rule is 0 when it has met none. own_troops and
+' enemy_troops are the troops in the field of the side and of the enemy (side_field_troops).
+SUB victory_rule_met (side, own_troops, enemy_troops, rule)
     rule = 0
-    IF (side = SIDE_UNION AND rebel_troops = 0) OR (side = SIDE_REBEL AND union_troops = 0) THEN
+    IF enemy_troops = 0 THEN
         rule = VICTORY_WIPED_OUT
-        side_victory_points(side) = side_victory_points(side) + wiped_out_points
         EXIT SUB
     END IF
 
-    IF turn_year >= victory_rule(VICTORY_YEAR) AND turn_month >= victory_rule(VICTORY_MONTH) AND victory_rule(VICTORY_YEAR) > 0 THEN
+    IF victory_rule(VICTORY_YEAR) > 0 AND victory_time_up THEN
         rule = VICTORY_YEAR
         EXIT SUB
     END IF
@@ -52,7 +73,7 @@ SUB victory_rule_met (side, union_troops, rebel_troops, rule)
         rule = VICTORY_CITIES
         EXIT SUB
     END IF
-    IF side_income(side) / (side_income(SIDE_UNION) + side_income(SIDE_REBEL)) >= .01 * victory_rule(VICTORY_INCOME) AND victory_rule(VICTORY_INCOME) > 0 THEN
+    IF victory_income_share#(side) >= .01 * victory_rule(VICTORY_INCOME) AND victory_rule(VICTORY_INCOME) > 0 THEN
         rule = VICTORY_INCOME
         EXIT SUB
     END IF
@@ -61,53 +82,31 @@ SUB victory_rule_met (side, union_troops, rebel_troops, rule)
         EXIT SUB
     END IF
 
+    ' The enemy's troops are not 0 here: the wiped-out rule above took that case.
     IF victory_rule(VICTORY_FORCE_RATIO) > 0 THEN
-        IF side = SIDE_UNION THEN
-            IF rebel_troops = 0 THEN
-                rule = VICTORY_WIPED_OUT
-                EXIT SUB
-            END IF
-            IF union_troops / rebel_troops > victory_rule(VICTORY_FORCE_RATIO) THEN
-                rule = VICTORY_FORCE_RATIO
-                EXIT SUB
-            END IF
-        END IF
-        IF side = SIDE_REBEL THEN
-            IF union_troops = 0 THEN
-                rule = VICTORY_WIPED_OUT
-                EXIT SUB
-            END IF
-            IF rebel_troops / union_troops > victory_rule(VICTORY_FORCE_RATIO) THEN
-                rule = VICTORY_FORCE_RATIO
-                EXIT SUB
-            END IF
+        IF victory_troop_ratio#(own_troops, enemy_troops) > victory_rule(VICTORY_FORCE_RATIO) THEN
+            rule = VICTORY_FORCE_RATIO
         END IF
     END IF
 END SUB
 
-' 1 when the side holds nine tenths of the cities the cities rule asks for.
+' TRUE when the side holds nine tenths of the cities the cities rule asks for.
 FUNCTION victory_near_cities (side)
-    victory_near_cities = 0
-    IF victory_rule(VICTORY_CITIES) > 0 AND side_city_count(side) >= .9 * victory_rule(VICTORY_CITIES) THEN
-        victory_near_cities = 1
-    END IF
+    victory_near_cities = (victory_rule(VICTORY_CITIES) > 0 AND side_city_count(side) >= .9 * victory_rule(VICTORY_CITIES))
 END FUNCTION
 
-' 1 when the side has nine tenths of the share of the income the income rule asks for.
+' TRUE when the side has nine tenths of the share of the income the income rule asks for.
 FUNCTION victory_near_income (side)
-    victory_near_income = 0
-    IF victory_rule(VICTORY_INCOME) > 0 AND side_income(side) / (side_income(SIDE_UNION) + side_income(SIDE_REBEL)) >= .009 * victory_rule(VICTORY_INCOME) THEN
-        victory_near_income = 1
-    END IF
+    victory_near_income = (victory_rule(VICTORY_INCOME) > 0 AND victory_income_share#(side) >= .009 * victory_rule(VICTORY_INCOME))
 END FUNCTION
 
-' 1 when the side has nine tenths of the strength ratio the ratio rule asks for. union_troops and
-' rebel_troops are the sides' troops.
-FUNCTION victory_near_force (side, union_troops, rebel_troops)
-    victory_near_force = 0
-    IF victory_rule(VICTORY_FORCE_RATIO) > 0 AND union_troops > 0 AND rebel_troops > 0 THEN
-        IF (side = SIDE_UNION AND union_troops / rebel_troops > .9 * victory_rule(VICTORY_FORCE_RATIO)) OR (side = SIDE_REBEL AND rebel_troops / union_troops > .9 * victory_rule(VICTORY_FORCE_RATIO)) THEN
-            victory_near_force = 1
+' TRUE when the side has nine tenths of the strength ratio the ratio rule asks for. own_troops and
+' enemy_troops are the troops of the side and of the enemy.
+FUNCTION victory_near_force (own_troops, enemy_troops)
+    victory_near_force = FALSE
+    IF victory_rule(VICTORY_FORCE_RATIO) > 0 AND own_troops > 0 AND enemy_troops > 0 THEN
+        IF victory_troop_ratio#(own_troops, enemy_troops) > .9 * victory_rule(VICTORY_FORCE_RATIO) THEN
+            victory_near_force = TRUE
         END IF
     END IF
 END FUNCTION
@@ -131,45 +130,61 @@ FUNCTION victory_winner (side, rule)
     END IF
 END FUNCTION
 
-' The game ends with the side's victory by the rule in rule: 100 more victory points when the enemy was
-' wiped out (7), the side marked for the battle summary, and the game over.
+' The game ends with the side's victory by the rule in rule: wiped_out_points and
+' victory_points_bonus more victory points when the enemy was wiped out (7), the side marked for
+' the battle summary, and the game over.
 SUB victory_won (side, rule)
     IF rule = VICTORY_WIPED_OUT THEN
-        side_victory_points(side) = side_victory_points(side) + victory_points_bonus
+        side_victory_points(side) = side_victory_points(side) + wiped_out_points + victory_points_bonus
     END IF
-    victory_reason = side
-    game_over = 1
+    victory_side = side
+    game_over = TRUE
 END SUB
 
-' A technical victory when the time ran out: both sides keep seven tenths of their points.
+' A technical victory when the time ran out: both sides keep time_limit_points_share of their
+' points.
 SUB victory_technical_points
-    DIM k AS INTEGER
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        side_victory_points(k) = time_limit_points_share# * side_victory_points(k)
-    NEXT k
+    DIM side AS INTEGER
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        side_victory_points(side) = time_limit_points_share# * side_victory_points(side)
+    NEXT side
 END SUB
 
 ' The place in the side's Hall of Fame that its score earns: the first whose score it reaches, or
 ' 0 when it reaches none.
 FUNCTION hall_of_fame_place (side, hall_score())
-    DIM i AS INTEGER
+    DIM place AS INTEGER
     hall_of_fame_place = 0
-    FOR i = 1 TO 5
-        IF side_victory_points(side) >= hall_score(side, i) THEN
-            hall_of_fame_place = i
+    FOR place = 1 TO HALL_OF_FAME_PLACES
+        IF side_victory_points(side) >= hall_score(side, place) THEN
+            hall_of_fame_place = place
             EXIT FUNCTION
         END IF
-    NEXT i
+    NEXT place
 END FUNCTION
 
-' Puts commander name$ in the side's Hall of Fame at place i, with the side's score. The entries
+' Puts commander name$ in the side's Hall of Fame at place, with the side's score. The entries
 ' below move down one, and the last drops out.
 SUB hall_of_fame_insert (side, place, name$, hall_name$(), hall_score())
-    DIM j AS INTEGER
-    FOR j = 5 TO place + 1 STEP -1
-        hall_score(side, j) = hall_score(side, j - 1)
-        hall_name$(side, j) = hall_name$(side, j - 1)
-    NEXT j
+    DIM lower_place AS INTEGER
+    FOR lower_place = HALL_OF_FAME_PLACES TO place + 1 STEP -1
+        hall_score(side, lower_place) = hall_score(side, lower_place - 1)
+        hall_name$(side, lower_place) = hall_name$(side, lower_place - 1)
+    NEXT lower_place
     hall_name$(side, place) = name$
     hall_score(side, place) = side_victory_points(side)
 END SUB
+
+' The name that the Hall of Fame keeps for a commander's typed$: without quotes, which WRITE #
+' does not escape, and at most 12 characters, which fit the name's column of the table. A
+' longer name pushed the score into the next column or past the box.
+FUNCTION hall_of_fame_name$ (typed$)
+    DIM position AS INTEGER
+    DIM kept$
+    FOR position = 1 TO LEN(typed$)
+        IF MID$(typed$, position, 1) <> CHR$(34) THEN
+            kept$ = kept$ + MID$(typed$, position, 1)
+        END IF
+    NEXT position
+    hall_of_fame_name$ = LEFT$(kept$, HALL_OF_FAME_NAME_LENGTH)
+END FUNCTION

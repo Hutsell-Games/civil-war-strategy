@@ -27,48 +27,40 @@ SUB flag_picture_restore (city)
     PUT (flag_x(city) - 9, flag_y(city) - 7), saved_under_army(), PSET
 END SUB
 
-' Animate the army flag icon as it moves between locations.
-SUB animate_army (army, picture_taken)
+' Animate the army flag icon as it moves between locations. The caller has already recorded
+' the city's other occupier (city_update_occupier_without), whose flag is drawn there.
+SUB animate_army (army, picture_taken AS ArmyPicture)
     DIM step_y AS INTEGER
     DIM from_city AS INTEGER
     DIM to_city AS INTEGER
-    DIM i AS INTEGER
+    DIM tenths AS INTEGER
     DIM step_x AS INTEGER
     from_city = army_city(army)
     to_city = army_order(army)
-    army_city(army) = 0
-    step_x = .5 * (city_x(to_city) + city_x(from_city))
-    step_y = .5 * (city_y(to_city) + city_y(from_city))
 
-    CALL city_update_occupier(from_city)
-    IF city_army(from_city) > 0 THEN
-        CALL draw_army_flag(city_army(from_city))
-    END IF
+    CALL draw_city_flag(from_city)
 
-    IF picture_taken <= 0 THEN
+    IF picture_taken = ArmyPicture.Take THEN
         CALL flag_picture_save(from_city)
         IF city_army(from_city) = 0 THEN
             CALL draw_erase_flag(from_city)
         END IF
     END IF
 
-    FOR i = 2 TO 8
-        step_x = .1 * (i * city_x(to_city) + (10 - i) * city_x(from_city))
-        step_y = .1 * (i * city_y(to_city) + (10 - i) * city_y(from_city))
+    FOR tenths = 2 TO 8
+        step_x = .1 * (tenths * city_x(to_city) + (10 - tenths) * city_x(from_city))
+        step_y = .1 * (tenths * city_y(to_city) + (10 - tenths) * city_y(from_city))
         GET (step_x - 10, step_y - 10)-(step_x + 9, step_y + 9), saved_under_marker()
         PUT (step_x - 10, step_y - 10), saved_under_army(), PSET
-        IF opt_pause! > 1 THEN
+        IF opt_pause! > SPEED_FAST THEN
             CALL wait_seconds(.1)
         ELSE
             CALL wait_seconds(.02)
         END IF
-        IF opt_sound >= SOUND_EFFECTS THEN
-            SOUND 200, .1
-            SOUND 50, .1
-        END IF
+        CALL sound_effect(200, .1)
+        CALL sound_effect(50, .1)
         PUT (step_x - 10, step_y - 10), saved_under_marker(), PSET
-    NEXT i
-    army_city(army) = from_city
+    NEXT tenths
 END SUB
 
 ' Flash the city icon.
@@ -94,14 +86,14 @@ SUB draw_army_flag (army)
         x = x - 3
         y = y + 4
         PSET (x, y), 13
-        DRAW "C11S8"
-        DRAW map_font$(19)
-        DRAW "S4"
+        DRAW "S16"
+        CALL draw_map_letter(map_font$(19), 11)
+        DRAW "S8"
     END IF
 END SUB
 
-' Shows the side's train beside its current city, or erases it when show is 0.
-SUB draw_train (side, show)
+' Shows the side's train beside its current city, or erases it when show is TrainDraw.Erase.
+SUB draw_train (side, show AS TrainDraw)
     DIM city AS INTEGER
     DIM x AS INTEGER
     DIM side_color AS INTEGER
@@ -113,36 +105,36 @@ SUB draw_train (side, show)
     x = flag_x(city)
     y = flag_y(city)
     SELECT CASE show
-        CASE IS > 0
+        CASE TrainDraw.Show
             LINE (x - 8, y - 6)-(x + 10, y + 7), 10, BF
             PSET (x - 6, y - 2), 3
             side_color = side_bright_color(side)
-            DRAW "C0S2" + TRAIN_OUTLINE$ + "U8L2U5BF4S4"
-            x = POINT(0)
-            y = POINT(1)
-            PAINT (x, y), side_color, 0
-        CASE ELSE
+            DRAW "C0S4" + TRAIN_OUTLINE$ + "U8L2U5BF4S8"
+            CALL paint_at_pen(side_color, 0)
+        CASE TrainDraw.Erase
             CALL draw_erase_flag(city)
+            ' The outline's tail reaches past the flag's box, just above the city's dot: three pixels.
+            LINE (x + 11, y + 4)-(x + 11, y + 5), 2
+            PSET (x + 12, y + 5), 2
     END SELECT
 END SUB
 
 SUB draw_flag_icon (x, y, side)
     LINE (x - 5, y - 3)-(x + 10, y + 8), 0, BF
     SELECT CASE side
-        CASE 1
+        CASE SIDE_UNION
             LINE (x - 7, y - 5)-(x + 7, y + 5), 4, BF
             LINE (x - 7, y - 5)-(x - 1, y), 1, BF
             LINE (x, y - 2)-(x + 7, y - 1), 7, B
             LINE (x - 7, y + 2)-(x + 7, y + 3), 7, B
             LINE (x - 8, y - 6)-(x + 8, y + 6), 0, B
-        CASE 2
+        CASE SIDE_REBEL
             LINE (x - 7, y - 5)-(x + 7, y + 5), 4, BF
             LINE (x - 8, y - 6)-(x + 8, y + 6), 0, B
             LINE (x - 7, y - 4)-(x + 6, y + 5), 9
             LINE (x - 7, y + 4)-(x + 6, y - 5), 9
             LINE (x - 7, y - 5)-(x + 7, y + 5), 9
             LINE (x - 7, y + 5)-(x + 7, y - 5), 9
-        CASE ELSE
     END SELECT
 END SUB
 
@@ -161,7 +153,7 @@ SUB draw_large_flag (side, x_offset, top_y)
         y = top_y
     END IF
     SELECT CASE side
-        CASE 1
+        CASE SIDE_UNION
             LINE (x - 17, y - 15)-(x + 17, y + 7), 4, BF
             FOR i = -13 TO 9 STEP 5
                 LINE (x - 17, y + i)-(x + 17, y + i - 1), 7, B
@@ -177,7 +169,7 @@ SUB draw_large_flag (side, x_offset, top_y)
                     PSET (x + i, y + j), 7
                 NEXT j
             NEXT i
-        CASE 2
+        CASE SIDE_REBEL
             LINE (x - 17, y - 15)-(x + 17, y + 7), 4, BF
             LINE (x - 17, y - 13)-(x + 15, y + 7), 7
             LINE (x - 15, y - 15)-(x + 17, y + 5), 7
@@ -198,6 +190,5 @@ SUB draw_large_flag (side, x_offset, top_y)
                 LOCATE 10, 70
                 PRINT "R E B E L"
             END IF
-        CASE ELSE
     END SELECT
 END SUB

@@ -1,56 +1,56 @@
 ' The Files menu and the menus of saved games. The file work is in io/files.bm.
 
 ' The Files menu: Load, Save, New Game and Quit. action tells the main module what
-' follows: the main menu (FILES_BACK), a new game or the program's end. Load with no saved
+' follows: the main menu (FilesAction.Back), a new game or the program's end. Load with no saved
 ' game, the "-" row, shows the menu again.
-SUB menu_files (action)
+SUB menu_files (action AS FilesAction)
     DIM again AS INTEGER
-    action = FILES_BACK
+    DIM start_row AS INTEGER
+    action = FilesAction.Back
     CALL saved_games_check
     DO
-        menu_choice = MENU_START + 2
+        start_row = FILES_SAVE
         IF turn_year = FIRST_YEAR THEN
-            menu_choice = MENU_START + 1
+            start_row = FILES_LOAD
         END IF
         menu_text$(0) = "Options"
-        menu_text$(1) = "Load"
-        IF saves_exist = 0 THEN
-            menu_text$(1) = "-"
-            menu_choice = MENU_START + 2
+        menu_text$(FILES_LOAD) = menu_entry$("Load", NOT saves_exist)
+        IF menu_entry_closed(FILES_LOAD) THEN
+            start_row = FILES_SAVE
         END IF
-        menu_text$(2) = "Save"
-        menu_text$(3) = "New Game"
-        menu_text$(4) = "Quit"
-        menu_item_count = 4
+        menu_text$(FILES_SAVE) = "Save"
+        menu_text$(FILES_NEW_GAME) = "New Game"
+        menu_text$(FILES_QUIT) = "Quit"
+        menu_item_count = FILES_QUIT
         menu_col = PANEL_COL
         menu_row = 15
-        CALL menu_select(MENU_PLAIN)
+        CALL menu_select(MENU_PLAIN, start_row)
         CALL clear_right_panel
-        again = 0
+        again = FALSE
         SELECT CASE menu_choice
-            CASE 1
-                IF saves_exist > 0 THEN
+            CASE FILES_LOAD
+                IF saves_exist THEN
                     CALL menu_load_game
                 ELSE
-                    again = 1
+                    again = TRUE
                 END IF
-            CASE 2
+            CASE FILES_SAVE
                 CALL menu_save_game
-            CASE 3
+            CASE FILES_NEW_GAME
                 CALL config_write(current_side)
                 CLS
-                action = FILES_NEW_GAME
-            CASE 4
+                action = FilesAction.NewGame
+            CASE FILES_QUIT
                 CALL menu_quit(action)
         END SELECT
-    LOOP WHILE again > 0
+    LOOP WHILE again
 END SUB
 
 ' Load, and the title menu's Resume Saved Game: the player picks a saved game, and the map is
 ' drawn with it. With no saved game, or one whose scenario is not in the list, it loads
 ' nothing. A game loaded opens the month's Troops, Moves and Ships again.
 SUB menu_load_game
-    DIM k AS INTEGER
+    DIM slot AS INTEGER
     DIM file$
     DIM problem$
     IF NOT any_saved_game THEN
@@ -59,24 +59,20 @@ SUB menu_load_game
     END IF
     menu_text$(0) = "Load"
     menu_item_count = 0
-    FOR k = 1 TO 9
-        file$ = save_file_name$(k)
+    FOR slot = 1 TO SAVE_SLOTS
+        file$ = save_file_name$(slot)
         IF _FILEEXISTS(file$) THEN
-            menu_item_count = menu_item_count + 1
-            menu_text$(menu_item_count) = file$
-            menu_value(menu_item_count) = k
+            CALL menu_add_row(LTRIM$(STR$(slot)) + " " + file$, slot)
         END IF
-    NEXT k
-    CALL menu_bubble_sort((menu_item_count))
+    NEXT slot
     menu_col = PANEL_COL
     menu_row = 14 - .5 * menu_item_count
-    CALL menu_select(MENU_PLAIN)
+    CALL menu_select(MENU_PLAIN, 1)
     CALL clear_right_panel
     IF menu_choice < 1 THEN
         EXIT SUB
     END IF
-    COLOR COLOR_LIGHT_CYAN
-    CALL clear_bottom_line
+    CALL start_bottom_message
     PRINT "Loading";
     CALL load_game(menu_value(menu_choice), problem$)
     IF problem$ <> "" THEN
@@ -89,38 +85,34 @@ SUB menu_load_game
         EXIT SUB
     END IF
     PRINT STRING$(MAX_CITIES, ".");
-    SCREEN 12
     CLS
     CALL draw_map
     CALL clear_bottom_line
-    FOR k = SIDE_UNION TO SIDE_REBEL
-        IF train_army(k) > 0 THEN
-            CALL draw_train(k, DRAW_SHOW)
-        END IF
-    NEXT k
     CALL turn_reset_commands
 END SUB
 
-' Save: the player picks one of nine slots; a slot with a saved game has a mark.
+' Save: the player picks one of nine slots, by its number or the arrows. A slot with a saved
+' game has a mark after its name. A row has at most 11 characters, as the right panel has room
+' for no more.
 SUB menu_save_game
-    DIM k AS INTEGER
+    DIM row AS INTEGER
     DIM slot AS INTEGER
     menu_text$(0) = "Save Game"
-    FOR k = 1 TO 9
-        menu_text$(k) = save_file_name$(k)
-        IF _FILEEXISTS(menu_text$(k)) THEN
-            menu_text$(k) = menu_text$(k) + " û"
+    FOR row = 1 TO SAVE_SLOTS
+        menu_text$(row) = LTRIM$(STR$(row)) + " " + save_file_name$(row)
+        IF _FILEEXISTS(save_file_name$(row)) THEN
+            menu_text$(row) = menu_text$(row) + CHR$(251) ' Checkmark
         END IF
-    NEXT k
+    NEXT row
     menu_col = PANEL_COL
-    menu_item_count = 9
-    CALL menu_select(MENU_PLAIN)
+    menu_item_count = SAVE_SLOTS
+    CALL menu_select(MENU_PLAIN, 1)
     IF menu_choice < 1 THEN
-        clear_right_panel: EXIT SUB
+        CALL clear_right_panel
+        EXIT SUB
     END IF
     slot = menu_choice
-    COLOR COLOR_LIGHT_CYAN
-    CALL clear_bottom_line
+    CALL start_bottom_message
     PRINT "Saving";
     CALL save_game(slot)
     PRINT STRING$(MAX_CITIES, ".");
@@ -128,16 +120,17 @@ SUB menu_save_game
     CALL draw_map
 END SUB
 
-' Quit: Yes or No. action becomes FILES_QUIT on Yes.
-SUB menu_quit (action)
-    menu_choice = MENU_START + 2
+' Quit: Yes or No. action becomes FilesAction.Quit on Yes, and cws.cfg keeps the battle totals of
+' all games, with the battles fought since it was last written.
+SUB menu_quit (action AS FilesAction)
     CALL menu_set_two("Quit", "Yes", "No")
-    menu_color = COLOR_MAGENTA
+    menu_color = theme_menu_dialog
     menu_col = PANEL_COL
     menu_row = 15
-    CALL menu_select(MENU_PLAIN)
+    CALL menu_select(MENU_PLAIN, 2)
     CALL clear_right_panel
     IF menu_choice = 1 THEN
-        action = FILES_QUIT
+        action = FilesAction.Quit
+        CALL config_write_totals
     END IF
 END SUB

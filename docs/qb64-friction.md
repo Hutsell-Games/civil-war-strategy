@@ -7,8 +7,49 @@ has not been completed.
 
 The strongest case so far is for scope and visibility across files. Smaller cases
 concern named groups of constants, parameter intent and diagnostics. These are
-inputs to a QB64Rust decision, not decisions to add features. The game continues
-to use source accepted by both QB64Rust and QB64pe.
+inputs to a QB64Rust decision, not decisions to add features. The game no longer
+needs to build with QB64pe (user, 2026-11-30), so it may use QB64Rust's language
+extensions once they are built.
+
+## What QB64Rust makes of this list (2026-11-28)
+
+Reviewed on 2026-11-28 from QB64Rust's side. Its records are in QB64Rust's
+`docs\DECISIONS.md` and `docs\SOMEDAY.md`; this section only says where each item went.
+
+- **Built as lints, which change no program (sections 6 and 7).** `never-set`
+  warns about a SUB's or FUNCTION's local variable that is read but never set. It
+  names the array of the same name when there is one, as `side_cash()` was for
+  `ai_fortify`. `single-fraction` warns where a SINGLE variable holding a fraction
+  such as `.3` is multiplied and the result stored in an integer. Both are given in
+  included files too, since this game's code is all in `.bm` files. On the port
+  before commit `87c054d`, `never-set` reports `side_cash` in `ai/forces.bm`. On the
+  original `CWSTRAT.BAS` (QB64Rust's `tests\programs\civil-war-strategy`), it reports
+  `index` in `SUB events`, the mercenaries of rule change G20, and `index` in
+  `SUB menu`, line 4809, where `CASE 5` prints `armyname$(index)` with `index`
+  always 0. Whether the port's menu keeps that is not checked.
+- **Worth building behind the extension switch, when it exists (sections 4, 5 and 7).**
+  `ENUM` comes first, as a checked type that would catch a `REDRAW_*` value passed
+  where a `VICTORY_*` one belongs. Constants with a scope alone would not. QB64Rust
+  built it on 2026-11-30 (OpenSpec change `extensions-switch-enum`, not yet in a
+  release): a file turns it on with `$EXTENSIONS:ENUM`, and QB64pe then rejects
+  that file. The game turned it on for every file on 2026-11-30 (`qb64rust.toml`). The
+  five kinds of the events table's entries, four results that a SUB gives back
+  and seven modes that a SUB takes are enums now, in `cws.bi`; their
+  `SELECT CASE` blocks must name every member or have a `CASE ELSE`. `BYVAL`
+  for BASIC procedures comes second; it would replace calls such as
+  `menu_army_recruit((current_side))`. After them come defaults on `TYPE` fields
+  and fields by name, which would replace most of `make_knobs.py`'s output. The
+  knobs would first have to move into a `TYPE`.
+- **Worth it, but only after a design (sections 1 and 2).** Module scope has the
+  strongest evidence and the most risk. Private names alone would not have saved
+  `fleet_at_sea`, since both names were meant to be seen everywhere; that needs
+  qualified names. Keeping drawing and keyboard input out of `rules\` stays a
+  project check under any module system. Revisit it when the engine split has an
+  interface, as "Keeping the evidence current" says.
+- **Not a compiler feature (sections 3 and 8).** One `.bm` file that includes the
+  procedure files, included by both `cws.bas` and `tests/rules_test.bas`, removes
+  the double list in plain BASIC. The positional `CITIES.GRD` is the game's format
+  choice.
 
 ## 1. Files do not give names a scope
 
@@ -19,7 +60,7 @@ to `game\` changes its home but does not give it a private namespace. During the
 `fleet_at_sea`: it collides with `FLEET_AT_SEA` because names ignore case. The
 function is now `fleet_is_at_sea` in [rules/navy.bm](../rules/navy.bm).
 The failed name is recorded in the
-[completed structure review](archived/structure-review-completed.md), under
+[completed structure review](archived/devnotes-completed.md#done-the-review-of-the-structure-of-the-games-code), under
 "Item 2, the state predicates".
 
 **Cost and current answer.** Names need project-wide coordination. Subject
@@ -36,8 +77,9 @@ compilation, a package manager or dynamic plugins.
 **Evidence.** Rules and computer decisions once used the menu's shared arrays
 and selection as scratch space and results. The completed structure review's
 "The menu's globals are a return channel" records the uses and their removal.
-Current [rules/army.bm](../rules/army.bm), `army_list_combine_cities` and
-`army_recruit_cities`, fill caller-provided arrays instead.
+Current [rules/army/combine.bm](../rules/army/combine.bm), `army_list_combine_cities`,
+and [rules/army/recruit.bm](../rules/army/recruit.bm), `army_recruit_cities`, fill caller-provided
+arrays instead.
 [tests/test_layers.py](../tests/test_layers.py) checks forbidden calls, screen
 statements and access to menu state. Its `ALLOWED` table is currently empty.
 
@@ -60,7 +102,7 @@ BASIC modules became one included program and why procedures and picture arrays
 had to be moved so tests could include them without the main loop.
 
 **Cost and current answer.** A file move must update both entry points. The
-[modernization archive](archived/modernize-plan-completed.md), phase 9 step 7,
+[modernization archive](archived/devnotes-completed.md#done-modernizing-the-code-of-civil-war-strategy), phase 9 step 7,
 records a preceding commit that renamed files without updating the includes;
 the next step repaired the build. Explicit include lists currently keep the
 application and test program assembled correctly.
@@ -93,10 +135,11 @@ alone would not model their full range.
 
 **Evidence.** [rules/battle.bm](../rules/battle.bm), `battle_fight`, returns
 `winner`, `loser` and `rounds` through parameters; `battle_strengths` fills two
-arrays. [rules/army.bm](../rules/army.bm), `army_generate_name`, changes both its
-army argument and its name result. `TestRomanChangesItsTarget` in the rule suite
-pins that mutation. Calls such as `menu_army_recruit((current_side))` in
-`cws.bas` use an expression to pass a copy of shared state.
+arrays. [rules/army/leaders.bm](../rules/army/leaders.bm), `army_generate_name`, changed both its
+army argument and its name result until 2026-11-27. It now works on a local copy,
+and `TestRomanLeavesItsTarget` in the rule suite checks that. Calls such as
+`menu_army_recruit((current_side))` in `cws.bas` use an expression to pass a copy
+of shared state.
 
 **Cost and current answer.** A reader must consult the procedure to learn which
 arguments change. Pure single-result procedures have become FUNCTIONs; commands
@@ -134,7 +177,7 @@ one. Namespaces alone would not resolve an explicitly declared local scalar.
 
 **Evidence.** [io/events_file.bm](../io/events_file.bm) parses event names,
 conditions, effects and chance factors into the parallel arrays in `cws.bi`.
-Its `text_is_number` validates numbers before conversion, and `load_events`
+It calls `text_is_number` (`io/text.bm`) to validate numbers before conversion, and `load_events`
 reports recognized definition errors through shared `event_file_error$`.
 [rules/events.bm](../rules/events.bm) consumes the resulting table.
 
@@ -168,7 +211,7 @@ constant cannot be read from a file.
 
 **Evidence.** On 2026-11-14 four city numbers in `rules\setup.bm` and
 `ai\navy.bm` became constants in `cws.bi` (`VARY_REBEL_FLEET_CITY` and three
-more; [the completed structure review](archived/structure-review-completed.md)). A city's own column in
+more; [the completed structure review](archived/devnotes-completed.md#done-the-review-of-the-structure-of-the-games-code)). A city's own column in
 `CITIES.GRD` would have fitted better. But `load_cities`
 ([io/files.bm](../io/files.bm)) reads each line by position with `INPUT #`.
 A new field changes the layout of both scenarios' files and of any scenario a
@@ -184,7 +227,7 @@ language feature.
 ## Findings that do not justify modules or records
 
 - **Records already work.** Phase 10's
-  [record trials](archived/modernize-plan-completed.md) measured strings, field
+  [record trials](archived/devnotes-completed.md#done-modernizing-the-code-of-civil-war-strategy) measured strings, field
   arguments, copies, swaps and file input in both compilers. Records were
   reverted because longer field expressions bought little and whole-record
   copying would change which fields the game preserves. Shared arrays stay

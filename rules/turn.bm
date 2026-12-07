@@ -1,22 +1,22 @@
 ' The rules of the month's moves. They draw nothing. The moves as the player sees them are in
 ' ui/turn.bm, and call these.
 
-' The main menu's Moves entry: done is 1 when no army is left to give an order to, and 0 when
+' The main menu's Moves entry: done is TRUE when no army is left to give an order to, and FALSE when
 ' an order may have been cancelled.
 SUB turn_set_moves_done (done)
     turn_moves_done = done
 END SUB
 
-' The main menu's Ships entry: done is 1 when the player's fleet has acted this month.
+' The main menu's Ships entry: done is TRUE when the player's fleet has acted this month.
 SUB turn_set_navy_done (done)
     turn_navy_done = done
 END SUB
 
 ' Opens the main menu's Troops, Moves and Ships again for the month.
 SUB turn_reset_commands
-    turn_recruit_state = 0
-    turn_moves_done = 0
-    turn_navy_done = 0
+    turn_recruit_count = 0
+    turn_moves_done = FALSE
+    turn_navy_done = FALSE
 END SUB
 
 ' Before each main menu. In a two-player game with no side set, the Union plays. Ships is
@@ -26,44 +26,47 @@ SUB turn_check_commands
         current_side = SIDE_UNION
     END IF
     IF side_cash(current_side) < cost_ship AND NOT fleet_exists(current_side) THEN
-        turn_navy_done = 1
+        turn_navy_done = TRUE
     END IF
 END SUB
 
 ' Troops is closed for the month.
 SUB turn_close_recruiting
-    turn_recruit_state = -1
+    turn_recruit_count = RECRUIT_CLOSED
 END SUB
 
+' Whether Troops is closed for the side playing: closed for the month, or the side cannot pay
+' for a recruit.
+FUNCTION turn_troops_closed
+    turn_troops_closed = (turn_recruit_count = RECRUIT_CLOSED OR side_cash(current_side) < cost_recruit)
+END FUNCTION
+
 ' After a turn ends. In a two-player game the Rebels' turn follows the Union's, and
-' month_over is 0. Otherwise the month is played, month_over is 1, and the Union is next.
-' Vary Start is no longer offered.
+' month_over is FALSE. Otherwise the month is played and month_over is TRUE: the Union is next in a
+' two-player game, and the player's side in a one-player game. Vary Start is no longer offered.
 SUB turn_next_player (month_over)
-    vary_start_open = 0
-    month_over = 1
+    vary_start_open = FALSE
+    month_over = TRUE
     IF opt_players = PLAYERS_TWO THEN
-        current_side = current_side + 1
+        current_side = other_side(current_side)
         IF current_side = SIDE_REBEL THEN
-            month_over = 0
-            EXIT SUB
+            month_over = FALSE
         END IF
-    END IF
-    IF current_side > SIDE_REBEL THEN
-        current_side = SIDE_UNION
     END IF
 END SUB
 
 ' Whether winter stops a move into city: in January and February, without the January
 ' Campaigns setting, an army may not move into a city that is not its side's.
 FUNCTION winter_stops_move (side, city)
-    winter_stops_move = turn_month <= winter_months AND opt_winter_campaigns = 0 AND city_owner(city) <> side
+    winter_stops_move = (turn_month <= winter_months AND opt_winter_campaigns = WINTER_CAMPAIGNS_OFF AND city_owner(city) <> side)
 END FUNCTION
 
-' Two months pass.
+' Two months pass: December goes to February. The original went to January from November and
+' from December alike, so a game that starts in an even month lost a month each December (G69).
 SUB turn_advance_month
     turn_month = turn_month + MONTHS_PER_TURN
     IF turn_month > MONTHS_PER_YEAR THEN
-        turn_month = 1
+        turn_month = turn_month - MONTHS_PER_YEAR
         turn_year = turn_year + 1
     END IF
 END SUB
@@ -71,17 +74,13 @@ END SUB
 ' An army's supplies for the month. Its side pays for a day of supply if it can, and the army
 ' must be connected to it under the Realism setting. Outside the summer an army away from a sea
 ' port uses a day, and an army in a sea port blockaded by the other side's fleet uses one
-' (blockaded is 1). An army left without supplies may lose a tenth of its troops (starved is 1).
+' (blockaded is TRUE). An army left without supplies may lose troops, keeping starve_keep_share of
+' them (starved is TRUE).
 SUB turn_army_supply (army, blockaded, starved)
     DIM side AS INTEGER
-    DIM friendly_neighbors AS INTEGER
     side = army_side(army)
     IF side_cash(side) >= upkeep_per_size# * army_size(army) THEN
-        friendly_neighbors = 1
-        IF opt_realism >= REALISM_ON THEN
-            friendly_neighbors = city_is_connected(side, army_city(army))
-        END IF
-        IF friendly_neighbors > 0 THEN
+        IF NOT army_supply_cut_off(army) THEN
             army_supply(army) = army_supply(army) + 1
             side_cash(side) = side_cash(side) - upkeep_per_size# * army_size(army)
         END IF
@@ -89,48 +88,39 @@ SUB turn_army_supply (army, blockaded, starved)
     IF (turn_month < 7 OR turn_month > 10) AND city_port_type(army_city(army)) < PORT_SEA THEN
         army_supply(army) = army_supply(army) - 1
     END IF
-    blockaded = 0
-    starved = 0
+    blockaded = FALSE
+    starved = FALSE
     IF city_port_type(army_city(army)) = PORT_SEA AND fleet_city(other_side(side)) = army_city(army) THEN
         army_supply(army) = army_supply(army) - 1
-        blockaded = 1
+        blockaded = TRUE
     END IF
     IF army_supply(army) < 1 THEN
         army_supply(army) = 0
-        starved = 1
+        starved = TRUE
         IF RND > starve_roll# AND army_size(army) > starve_size_above THEN
             army_size(army) = starve_keep_share# * army_size(army)
         END IF
     END IF
 END SUB
 
-' The strength ratio the computer plays by: the player's troops against the computer's.
+' The strength ratio the computer plays by: the other side's strength divided by the current
+' side's, or 1 when the current side has none.
 SUB turn_strength_ratio
-    DIM union_strength AS INTEGER
-    DIM rebel_strength AS INTEGER
-    union_strength = side_strength(SIDE_UNION)
-    rebel_strength = side_strength(SIDE_REBEL)
-    IF current_side = SIDE_REBEL AND rebel_strength > 0 THEN
-        ai_strength_ratio! = union_strength / rebel_strength
-    ELSE
-        ai_strength_ratio! = 1
-    END IF
-    IF current_side = SIDE_UNION AND union_strength > 0 THEN
-        ai_strength_ratio! = rebel_strength / union_strength
-    ELSE
-        IF current_side = SIDE_UNION THEN
-            ai_strength_ratio! = 1
-        END IF
+    DIM own_strength AS INTEGER
+    own_strength = side_strength(current_side)
+    ai_strength_ratio! = 1
+    IF own_strength > 0 THEN
+        ai_strength_ratio! = side_strength(other_side(current_side)) / own_strength
     END IF
 END SUB
 
-' An army sets out: it uses a day of supply. starved is 1 when it had none left.
+' An army sets out: it uses a day of supply. starved is TRUE when it had none left.
 SUB turn_army_marches (army, starved)
-    starved = 0
+    starved = FALSE
     army_supply(army) = army_supply(army) - 1
     IF army_supply(army) < 0 THEN
         army_supply(army) = 0
-        starved = 1
+        starved = TRUE
     END IF
 END SUB
 
@@ -147,13 +137,14 @@ SUB turn_withdraw (army)
     CALL turn_retreat_to(army, (army_order(army)))
 END SUB
 
-' After the attacker withdrew, the defender loses its own order for the month (halted is 1)
-' unless its leader's rating beats a draw from 0 to 11. old_order is its order before.
+' After the attacker withdrew, the defender loses its own order for the month (halted is TRUE)
+' unless its leader's rating beats a draw from 0 to defender_halt_roll. old_order is its order
+' before.
 SUB turn_defender_halts (army, halted, old_order)
-    halted = 0
+    halted = FALSE
     old_order = army_order(army)
     IF defender_halt_roll * RND > army_leader_rating(army) THEN
-        halted = 1
+        halted = TRUE
         IF army_has_move(army) THEN
             army_order(army) = ORDER_DONE
         END IF
@@ -163,31 +154,22 @@ END SUB
 ' The city the defender of city retreats to: the richest city of its side next to city, and
 ' after the first one found only an empty one. 0 when there is none.
 FUNCTION turn_retreat_city (city, attacker_side)
-    DIM best_road AS INTEGER
+    DIM best_city AS INTEGER
     DIM best AS INTEGER
-    DIM i AS INTEGER
+    DIM road AS INTEGER
     DIM neighbor AS INTEGER
-    turn_retreat_city = 0
     best = 0
-    best_road = 0
-    FOR i = 1 TO MAX_ROADS
-        neighbor = city_road(city, i)
-        IF neighbor > 0 AND (city_owner(neighbor) = other_side(attacker_side)) AND city_value(neighbor) > best THEN
-            IF best = 0 THEN
-                best_road = i
+    best_city = 0
+    FOR road = 1 TO city_road_count(city)
+        neighbor = city_road(city, road)
+        IF (city_owner(neighbor) = other_side(attacker_side)) AND city_value(neighbor) > best THEN
+            IF best = 0 OR city_army(neighbor) = 0 THEN
+                best_city = neighbor
                 best = city_value(neighbor)
-            ELSE
-                IF city_army(neighbor) = 0 THEN
-                    best_road = i
-                    best = city_value(neighbor)
-                END IF
             END IF
         END IF
-    NEXT i
-    IF best_road = 0 THEN
-        EXIT FUNCTION
-    END IF
-    turn_retreat_city = city_road(city, best_road)
+    NEXT road
+    turn_retreat_city = best_city
 END FUNCTION
 
 ' The defender is in the city it retreated to, and done for the month.
@@ -197,7 +179,7 @@ SUB turn_retreat_to (army, city)
     army_order(army) = ORDER_DONE
 END SUB
 
-' An army is crushed or surrenders to the army winner: winner's side gets 25 victory points,
+' An army is crushed or surrenders to the army winner: winner's side gets army_destroyed_points,
 ' winner takes its supplies, and its slot is cleared. The original gave the points to the
 ' loser's side, and cleared the supplies before winner took them. A free leader in the slot
 ' stays free: the army's commander is never on the list. The original cleared the slot's free
@@ -206,12 +188,8 @@ SUB turn_army_lost (army, winner)
     DIM side AS INTEGER
     side = army_side(winner)
     side_victory_points(side) = side_victory_points(side) + army_destroyed_points
-    army_supply(winner) = army_supply(winner) + army_supply(army)
-    IF army_supply(winner) > MAX_SUPPLY THEN
-        army_supply(winner) = MAX_SUPPLY
-    END IF
-    CALL army_clear(army)
-    army_name$(army) = ""
+    CALL army_take_supplies(winner, army)
+    CALL army_remove(army)
 END SUB
 
 ' An army enters the city and is done for the month.
@@ -226,7 +204,8 @@ SUB turn_raze_fort (city)
     city_fort(city) = 0
 END SUB
 
-' An army in a city of its side gathers supplies: a day, and more with a chance of 2 in 10 each.
+' An army in a city of its side gathers supplies: a day, and one more each time a draw is above
+' forage_roll.
 SUB turn_army_forages (army)
     DO
         IF army_supply(army) >= MAX_SUPPLY THEN
@@ -237,107 +216,115 @@ SUB turn_army_forages (army)
 END SUB
 
 ' The month's income: each side gets its cities' values and its capital's income, and loses
-' what the other side's raiders took. Counts each side's cities and clears the orders.
+' what the other side's raiders took. Counts each side's cities.
 SUB turn_collect_income
-    DIM i AS INTEGER
+    DIM side AS INTEGER
+    DIM city AS INTEGER
     DIM owner AS INTEGER
     side_city_count(SIDE_UNION) = 0
     side_city_count(SIDE_REBEL) = 0
 
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        side_income(i) = 0
-        IF side_cash(i) > MAX_CASH THEN
-            side_cash(i) = MAX_CASH
-        END IF
-        IF side_cash(i) < 0 THEN
-            side_cash(i) = 0
-        END IF
-    NEXT i
-    IF opt_players = PLAYERS_ONE AND current_side = SIDE_REBEL THEN
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        side_income(side) = 0
+        side_cash(side) = kept_between(side_cash(side), 0, MAX_CASH)
+    NEXT side
+    IF side_is_computers(SIDE_UNION) THEN
         side_income(SIDE_UNION) = side_income(SIDE_UNION) + union_income_bonus
     END IF
 
-    FOR i = 1 TO MAX_CITIES
-        IF city_owner(i) > 0 THEN
-            owner = city_owner(i)
+    FOR city = 1 TO MAX_CITIES
+        IF city_owner(city) > 0 THEN
+            owner = city_owner(city)
             side_city_count(owner) = side_city_count(owner) + 1
-            side_income(owner) = side_income(owner) + city_value(i)
+            side_income(owner) = side_income(owner) + city_value(city)
         END IF
-    NEXT i
-    FOR i = 1 TO MAX_ARMIES
-        army_order(i) = ORDER_NONE
-    NEXT i
+    NEXT city
 
-    FOR i = SIDE_UNION TO SIDE_REBEL
-        IF side_capital(i) > 0 THEN
-            side_income(i) = side_income(i) + capital_income
+    FOR side = SIDE_UNION TO SIDE_REBEL
+        IF side_capital(side) > 0 THEN
+            side_income(side) = side_income(side) + capital_income
         END IF
-        side_cash(i) = side_cash(i) + side_income(i)
-        IF raiding_side > 0 AND i <> raiding_side THEN
-            side_cash(i) = side_cash(i) - raid_loss
+        side_cash(side) = side_cash(side) + side_income(side)
+        IF raiding_side > 0 AND side <> raiding_side THEN
+            side_cash(side) = side_cash(side) - raid_loss
         END IF
-    NEXT i
+    NEXT side
     total_income = side_income(SIDE_UNION) + side_income(SIDE_REBEL)
+END SUB
+
+' The month is over: every army is free for a new order.
+SUB turn_clear_orders
+    DIM army AS INTEGER
+    FOR army = 1 TO MAX_ARMIES
+        army_order(army) = ORDER_NONE
+    NEXT army
+END SUB
+
+' Before the month's moves, an army that has acted (army_has_acted) is free again.
+SUB turn_free_acted_armies
+    DIM army AS INTEGER
+    FOR army = 1 TO MAX_ARMIES
+        IF army_has_acted(army) THEN
+            army_order(army) = ORDER_NONE
+        END IF
+    NEXT army
 END SUB
 
 ' Gives each army with an order its place in the month's moves and sorts them. An army
 ' out of supplies moves last; a large one moves later; a good leader may move sooner.
+' A key is the place times 100 plus the army's number, so MAX_ARMIES must stay below 100.
 SUB turn_set_move_order
-    DIM i AS INTEGER
-    FOR i = 1 TO MAX_ARMIES
-        move_order_key(i) = MOVE_KEY_NONE
-        IF army_has_acted(i) THEN
-            army_order(i) = ORDER_NONE
+    DIM army AS INTEGER
+    FOR army = 1 TO MAX_ARMIES
+        move_order_key(army) = MOVE_KEY_NONE
+        IF army_in_city(army) AND army_has_move(army) THEN
+            move_order_key(army) = INT(4 + 4 * RND) * 100 + army
         END IF
-        IF army_exists(i) AND army_has_move(i) THEN
-            move_order_key(i) = INT(4 + 4 * RND) * 100 + i
+        IF army_supply(army) < 1 AND army_has_move(army) THEN
+            move_order_key(army) = 900 + army
         END IF
-        IF army_supply(i) < 1 AND army_has_move(i) THEN
-            move_order_key(i) = 900 + i
-        END IF
-        SELECT CASE army_size(i) 'bigger armies move slower
+        SELECT CASE army_size(army) 'bigger armies move slower
             CASE IS > 1000
-                IF move_order_key(i) < 700 THEN
-                    move_order_key(i) = move_order_key(i) + 300
+                IF move_order_key(army) < 700 THEN
+                    move_order_key(army) = move_order_key(army) + 300
                 END IF
             CASE IS > 800
-                IF move_order_key(i) < 800 THEN
-                    move_order_key(i) = move_order_key(i) + 200
+                IF move_order_key(army) < 800 THEN
+                    move_order_key(army) = move_order_key(army) + 200
                 END IF
             CASE IS > 400
-                IF move_order_key(i) < 900 THEN
-                    move_order_key(i) = move_order_key(i) + 100
+                IF move_order_key(army) < 900 THEN
+                    move_order_key(army) = move_order_key(army) + 100
                 END IF
         END SELECT
-        IF move_order_key(i) <> MOVE_KEY_NONE AND army_leader_rating(i) > 10 * RND THEN
-            move_order_key(i) = move_order_key(i) - 100 * (army_leader_rating(i) \ 2)
-            IF move_order_key(i) < 100 THEN
-                move_order_key(i) = 100 + i
+        IF move_order_key(army) <> MOVE_KEY_NONE AND army_leader_rating(army) > 10 * RND THEN
+            move_order_key(army) = move_order_key(army) - 100 * (army_leader_rating(army) \ 2)
+            IF move_order_key(army) < 100 THEN
+                move_order_key(army) = 100 + army
             END IF
         END IF
-    NEXT i
+    NEXT army
 
     CALL sort_move_order(MAX_ARMIES)
 END SUB
 
 ' Sorts the first limit move keys from lowest to highest so armies act in their assigned order.
 SUB sort_move_order (limit)
-    DIM i AS INTEGER
+    DIM entry AS INTEGER
     DIM swaps%
     DO
         swaps% = FALSE
-        FOR i = 1 TO limit - 1
-            IF move_order_key(i) > move_order_key(i + 1) THEN
-                SWAP move_order_key(i), move_order_key(i + 1)
-                swaps% = i
+        FOR entry = 1 TO limit - 1
+            IF move_order_key(entry) > move_order_key(entry + 1) THEN
+                SWAP move_order_key(entry), move_order_key(entry + 1)
+                swaps% = TRUE
             END IF
-        NEXT i
+        NEXT entry
     LOOP WHILE swaps%
 END SUB
 
-' The month's victory points of one side: it keeps eight tenths and gains by its income and
-' cities. When side is the computer's and holds fewer than 11 cities, the computer's strength
-' ratio rises by .7. The points stop at 0; in the original only the Union's did.
+' The month's victory points of one side: it keeps points_kept of them and gains by its income and
+' cities. The points stop at 0; in the original only the Union's did.
 SUB turn_update_victory_points (side)
     side_victory_points(side) = points_kept# * side_victory_points(side) + points_per_income# * (side_income(side) + side_city_count(side))
     IF side_city_count(side) > cities_bonus_above THEN
@@ -346,10 +333,13 @@ SUB turn_update_victory_points (side)
             side_victory_points(side) = side_victory_points(side) + cities_big_bonus
         END IF
     END IF
+    CALL side_points_not_below_zero(side)
+END SUB
+
+' When side is the computer's and holds fewer than 11 cities, the computer's strength ratio
+' rises by .7.
+SUB turn_boost_computer_short_of_cities (side)
     IF current_side = other_side(side) AND side_city_count(side) < 11 THEN
         ai_strength_ratio! = ai_strength_ratio! + .7
-    END IF
-    IF side_victory_points(side) < 1 THEN
-        side_victory_points(side) = 0
     END IF
 END SUB

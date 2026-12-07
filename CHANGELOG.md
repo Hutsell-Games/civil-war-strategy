@@ -6,6 +6,38 @@ source rather than extending version 1.61.
 
 ## Unreleased
 
+## Version 1.8
+
+Released December 6, 2026. The title screen, manual and quick reference show version 1.8.
+
+### The screen
+
+- The window is titled "Civil War Strategy". The game and its window have an
+  icon: a round shield of blue and gray with a gold star.
+- The game draws at 1280×960, twice the original 640×480. Text uses the Terminus
+  Bold font at twice the size, and lines are one pixel thin, so both are sharp
+  rather than doubled pixels. The pictures are the same, at twice the size. The
+  layout of every screen is unchanged.
+- City names on the map are in the screen's font, in small letters, a third
+  narrower than the original's capitals. They are white in a black outline, and
+  light cyan for a port, so they read over rivers, roads and the mountains. A
+  name is centered below its city. One that would cross another name, a city's
+  mark or a flag's place moves a few pixels aside or down.
+- Themes: the Utility menu's Display has a Theme entry, which picks how the
+  game looks. Modern is the look above. Original is the DOS game's: its VGA
+  font, at twice the size, and the map's names in its black capitals, light
+  green for a port. A theme is a folder of `themes` with a `THEME.DAT`, which
+  sets the font, how the names are drawn, the red, green and blue of each of
+  the 16 colors, and which color the sides, the menus and the messages use. It
+  may also hold its own pictures. The theme picked is kept in `CWS.CFG`. The
+  knob `map_name_style` is gone: its looks are the theme's `city_name_outline`
+  and the names' colors.
+- On a desktop too small for the window, it opens as large as fits, and the screen
+  is scaled into it smoothly. In a browser, the game starts at 1280×960.
+- The map appears at once when it is drawn again, after a report, a menu or the
+  month's moves. Before, it filled in where the player could see it each time.
+  A new two-player game no longer flashes the map before the first turn screen.
+
 ### Computer play
 
 - When weighing an attack, the computer counts a fort of 2 as stronger than a fort
@@ -45,6 +77,26 @@ source rather than extending version 1.61.
 - A relieved leader waiting on the list is no longer lost when the army in his slot
   is crushed or surrenders.
 - Switching between one and two players works out the Union's extra income again.
+- Supply buys only the whole days the cash pays for. Before, cash for 0.6 of a day
+  bought a whole day.
+- Join lists only the cities where two armies or more can join. Before, it listed
+  cities where only one could, and then said it could not combine.
+- Fortify lists a city once. Before, a city with two armies was listed twice.
+- Army Drill lists only the armies that drill can still improve, and the Commands
+  menu shows it as "-" when there are none. Before, it listed every army without an
+  order, and one already drilled to its most was refused.
+- Detach lists only the armies large enough to detach, and says so when there are
+  none. Before, it listed every army without an order, and a small one was refused.
+- Moves, Railroad, Detach and Army Drill list a city once. Before, a city was listed
+  once for each of its armies.
+- In a two-player game, an army that takes a fortified city without a battle asks
+  "Raze ?", as in a one-player game. Before, no fort could be razed.
+- In a two-player game you no longer see where the other player's train is
+  going, as the manual says. Before, the train box on the map and the Enemy
+  Armies report named the city. The knob `train_destination_hidden` set to 0 in
+  `TUNING.DAT` shows it again.
+- When the month's Troops list has no city, Troops closes for the month. Before,
+  opening Troops again drew the cities again.
 
 ### Vary Start
 
@@ -63,6 +115,20 @@ source rather than extending version 1.61.
 - After taking the enemy's capital, the Options read "No - Press Onward" instead of
   "No - Press Onward to NONE".
 - The warning that a side nears the strength ratio has its missing space.
+- A technical victory shows the Rebels' victory points, and the history records that
+  victory instead of "END GAME VICTORY CONDITION 1 REACHED".
+- A commander's name in the Hall of Fame keeps 12 characters and no quotes, so the
+  table stays in its columns and the name is saved as shown.
+- A missing Hall of Fame file gives an empty Hall of Fame instead of an error at the
+  end of the game.
+- On the alternate map, December is followed by February, two months as in every
+  turn. Before, it was followed by January, and the months were odd from then on.
+  The events of January and November come in February and December there.
+- The time limit is met by any month past it, also in a later year. Before, a limit
+  in December was never met.
+- Victory points that a lost capital or an event takes below 0 become 0 at once.
+  Before, they became 0 only when the top bar was next drawn, so the month's update
+  could start from a negative number.
 
 ### New Game and Load
 
@@ -74,7 +140,19 @@ source rather than extending version 1.61.
 - After Files, New Game or a Load, the computer's first turn no longer plays by the
   strength ratio of the game before.
 - A Load gives back every leader of the scenario who commands no army in the saved
-  game, including those the game before had used.
+  game, including those the game before had used. The leader of an army on the
+  train is not among them.
+- A train loaded with an army aboard arrives as any other train does. Before, its
+  arrival could leave the computer fortifying a city that does not exist.
+- The first game after you start the program has random starting cash. Before, it
+  was the same in every first game.
+- After a Load, the army report shows the saved game's total income; before, it
+  showed the total of the game played before until the month's end.
+- The Battle Summary shows two sets of totals: those of this war, which a new game
+  starts at none and a saved game keeps, and those of all games played on this
+  computer. Before, it showed only one set, which a new game never set back to
+  zero, and the game came with 36 and 134 battles won already in it. Now both
+  start at none.
 
 ### Playtesting
 
@@ -86,18 +164,96 @@ source rather than extending version 1.61.
   changes.
 - A saved game keeps the knobs it was saved with, and the history file names those
   that differ from the defaults.
+- Turning Realism off names the troops the knobs give a new army and an addition.
+  Before, it always said 7000 and 4500.
 
 ### Events
 
 - Random events happen in a game of two players too, once a month after both
   players have given their orders. Before, only a game against the computer had them.
+- Random events that you turn off stay off when you change sides or start a new
+  game. Before, both turned them on again, in favor of the computer.
+- An event balance of 1, which no menu sets, is read from `CWS.CFG` as neutral.
+  Before, the original turned it into 3 when a Rebel player turned Realism on, and
+  kept the 3 after Realism went off.
+- In an events file, tabs around a line's parts read as spaces: around the `=`,
+  around a name in brackets, and around each part of a value.
+- The history file keeps the whole text of an event. Before, a message longer than
+  59 characters lost its end: "furloughs to vote in 1864 elections" was saved
+  without its last letter.
+- An event text of 64 characters or more in an events file is shown cut to 59 in
+  its box. Before, the game stopped with an error.
 
 ### Menus
 
+- In a two-player game the title menu stays on the title screen. The
+  player's turn screen comes once the game is started or loaded; before, it
+  replaced the title before the menu was shown.
+- F1 shows the quick help again, as in DOS: the list of topics, F1 to F4 for a
+  topic, and F5 or Esc to go back to the game. Up, Down, PgUp and PgDn move
+  through Getting Started. "F1 = HELP" is back at the top right.
 - The Commands menu shows Supply as "-" when it would give no army supplies:
   every army has them, or is cut off, or the treasury cannot buy a day of them.
   After a purchase that leaves Supply as "-", the main menu comes back, as it does
   after the last fort the treasury can pay for.
+- The army report's income line shows the right total of both sides' income.
+  Before, it counted the two capitals twice, so the total was 200 too high.
+- The main menu comes back on the row you left, also when you cannot pay for
+  troops. Before, a side short of cash always came back to Moves, or to the
+  first open row after it.
+- Esc on the title menu does nothing. Before, it started a new game.
+- F3 and F4 do nothing at the title menu, the scenario menu and a naval fight's
+  Attack or Retreat. Before, they drew the map over those screens.
+- Utility, Side gives the side you take its own list of cities for Troops. Before,
+  it kept the other side's list, so you could recruit in the enemy's cities.
+- A letter in the city picker finds your city even when it is the one just before
+  the first city with that letter. Before, the letter did nothing then.
+- The Save Game and Load menus number their slots, and a digit picks one. Before,
+  the digits did nothing, and the key C saved over `cws1.sav` at once.
+- A train with an army aboard stays on the map after a Save, and whenever else the
+  map is drawn again. Before, only a Load drew it.
+- A train that arrives leaves no black mark beside the city it left. Before, three
+  pixels of its outline stayed on the map until it was drawn again.
+- Esc at the Port menu of a new fleet builds nothing and costs nothing. Before, the
+  Port menu came back until you picked a port.
+- The Ships menu starts on Sail when Build and Attack are both "-". Before, it
+  started on the "-" of Build.
+- The Display and Random Events menus start on the setting in force. Before,
+  Display started on Fast when the speed was Very Slow, and Random Events always
+  on OFF.
+- The line below the Random Events menu names the setting without the menu's
+  marker.
+- A pause that runs past midnight ends on time. Before, it lasted until a key was
+  pressed.
+- The army report's second line starts with the number of cities controlled.
+  Before, when the victory points were few, that number could end the first line,
+  and its "/ 40" start the second.
+- Recap shows each line of the history as it was written. Before, a comma split a
+  line in two, and the heading lost its indent.
+- Chk Links names each city with its own number. Before, a road without a way back
+  showed the number of the city at the road's other end.
+- Realism is off or on. The original also read a level 2, which no menu or shipped
+  file set and the manual did not describe; it only made the computer a little more
+  careful when it attacked. A `CWS.CFG` written by hand with 2 now plays as Realism
+  on everywhere, with a check mark in the Utility menu. Before, some rules read 2 as
+  on and others as off, and turning it off gave -1.
+- Every setting read from `CWS.CFG` is one the menus give. A number past a scale's
+  end is read as that end, such as a Balance of 9 as 5. Any other number the menus
+  do not offer is read as the default: the Union, one player, Normal speed and
+  neutral events. Before, a Display speed of 5 had no row in its menu, and January
+  campaigns of 2 became -1 when switched.
+- A message box is as wide as its message. Before, a short message got a box as
+  wide as the heading of the last menu shown.
+- Utility, the menus it opens, Ships and the Port menu of a new fleet keep their
+  usual colors. Before, Utility and its menus took Victory Conditions' yellow on
+  cyan after that menu was shown, and Ships and Port took the light blue of
+  Build's ship-type menu.
+
+### Building
+
+- The source is built with QB64Rust only. Version 1.7 could also be built with
+  QB64pe; later versions may use QB64Rust's own language features.
+- Version 1.8 is built with QB64Rust 0.5.0.
 
 ## Version 1.7
 
@@ -209,7 +365,7 @@ November 6–14, 2026.
 ### Documentation and distribution
 
 - The original external title picture, burning-capital picture and Lincoln
-  picture are preserved as images in `docs`; their DOS viewers no longer run
+  picture are preserved as images in `docs/archived`; their DOS viewers no longer run
   during play. The game's internal title screen remains.
 - F1 help is replaced by the readable quick reference, [CWSDOC.TXT](docs/CWSDOC.TXT),
   and [full manual](docs/CWS.DOC). The Ctrl+B boss screen/screensaver is removed.

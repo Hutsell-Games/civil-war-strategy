@@ -35,7 +35,7 @@ MOVES = [
 ORDER = {
     "rules/army.bm": [
         # slots and sides
-        "side_first_army", "side_last_army", "army_side", "other_side", "army_exists",
+        "side_first_army", "side_last_army", "army_side", "other_side", "army_in_city",
         "army_has_move", "army_has_acted", "army_set_order", "army_clear", "army_in_field",
         # strength
         "side_troops", "side_strength",

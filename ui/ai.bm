@@ -2,22 +2,21 @@
 
 ' An army's move order: its line and a pointer on the map, and a message when the pause is long.
 SUB draw_ai_plan (army, text_color)
-    IF opt_pause! > 1 THEN
+    IF opt_pause! > SPEED_FAST THEN
         COLOR text_color
         CALL clear_bottom_line
         PRINT army_name$(army); " plans to move from "; city_name$(army_city(army)); " to "; city_name$(army_order(army));
     END IF
-    CALL draw_map_marker(army_city(army), army_order(army), MARK_MOVE_LINE)
-    CALL draw_map_marker(army_city(army), army_order(army), MARK_POINTER)
+    CALL draw_map_marker(army_city(army), army_order(army), MapMark.MoveLine)
+    CALL draw_map_marker(army_city(army), army_order(army), MapMark.Pointer)
     CALL wait_seconds(opt_pause! - 1)
     PUT (city_x(army_city(army)) - 20, city_y(army_city(army)) - 19), saved_under_marker(), PSET
 END SUB
 
 ' An army that drilled.
 SUB draw_ai_drill (army)
-    IF opt_pause! > 1 THEN
-        CALL clear_bottom_line
-        PRINT army_name$(army); " has drilled to reach experience level "; army_experience(army);
+    IF opt_pause! > SPEED_FAST THEN
+        CALL army_say_drilled(army)
     END IF
     CALL wait_seconds(opt_pause! - 1)
 END SUB
@@ -41,5 +40,5 @@ END SUB
 ' The color of the fleet's messages on the bottom line, set before the computer's fleet
 ' carries out an order.
 SUB draw_ai_navy_color
-    COLOR COLOR_LIGHT_CYAN
+    COLOR theme_message
 END SUB

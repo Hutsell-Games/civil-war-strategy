@@ -1,0 +1,10 @@
+; A test theme of tests/scripts/palette-theme.keys: four colors of the palette and two roles
+; changed, and nothing else. Blue is the sea, green the land, brown is in the mountains' picture,
+; and yellow is on the Hall of Fame's text screen. The Union's cities and lines are light green,
+; and the main menu's highlight is yellow.
+palette_1 = 000060
+palette_2 = 307030
+palette_6 = 805030
+palette_14 = ffd700
+union = light green
+menu_highlight = yellow

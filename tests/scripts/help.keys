@@ -1,0 +1,71 @@
+# Civil War Strategy: the help of F1 (ui/help.bm). At the main menu of March 1861, F1 shows the
+# list of topics. F3 shows Getting Started, which is longer than a page: PgDn, Down, PgDn twice
+# (the second stops at the topic's end) and PgUp move through it. F1, F2 and F4 show the other topics,
+# and F5 goes back to the game. At the Files menu, F1 shows the help again, and Esc goes back.
+# Then Files, Quit, Yes.
+#! seed 1861
+
+# The title menu: Start NEW Game.
+play until 2:C
+text s
+# The scenario menu: the Standard Map.
+play until 2:S
+text s
+play until 2:M
+digest
+
+# F1: the list of topics.
+key f1
+play until 3:0
+digest
+
+# F3: Getting Started, and the keys that move through it.
+key f3
+play until 3:3
+digest
+key pagedown
+prompt
+digest
+key down
+prompt
+digest
+key pagedown
+prompt
+digest
+key pagedown
+prompt
+digest
+key pageup
+prompt
+digest
+
+# F1, F2 and F4: the other topics.
+key f1
+play until 3:1
+digest
+key f2
+play until 3:2
+digest
+key f4
+play until 3:4
+digest
+
+# F5: back to the main menu.
+key f5
+play until 2:M
+digest
+
+# The Files menu takes F1 too; Esc goes back to it.
+text f
+play until 2:O
+key f1
+play until 3:0
+key esc
+play until 2:O
+digest
+
+# Quit, Yes, and a key for END's "Press any key to continue".
+text q
+prompt
+text y
+repeat space

@@ -18,6 +18,8 @@
 ;
 ;   when    = roll (as without the line), or before: an announcement, tried before the roll.
 ;             It is shown on the bottom line with an alarm, and needs no favors line.
+;             Without one it may have no "cities" condition, and an event that its
+;             "instead" or "then" line names may have an effect only with a for line.
 ;   favors  = the side the event is good for: a side's name from CWS.INI, or 1 or 2
 ;   for     = the side the effect is for, when it is not the side the event favors
 ;   if      = conditions, parted by commas. All must hold. Without the line the event
@@ -41,15 +43,14 @@
 ;               city neutral              a city the enemy took, with no army in it, turns neutral
 ;             "The side" is the for line's side, else the side the event favors.
 ;   text    = the message. Several text lines are variants: one is picked at random.
-;             {city} is the city of "city neutral", {army} the army of "reinforce", and
-;             {side} the name of the side the effect is for.
+;             {city} is the city of "city neutral" and {army} the army of "reinforce".
 ;             Put the text in double quotes to keep a space at its start or end.
 ;   outcome = a second message, for "city neutral": shown in a box after the text.
 ;   instead = another event and a condition: when this event is taken, the condition holds
 ;             and the other event's effect can be carried out, the other event happens in
 ;             its place. Its conditions and effect take the side this event favors.
 ;   then    = another event that also happens, with its effect and its text, for the side
-;             this event favors.
+;             this event favors. It must have a text.
 ;   redraw  = fleets or map: drawn again after the message.
 ;   listed  = yes (as without the line), or no: the event is not in its side's list. Only
 ;             "instead" and "then" reach it.
@@ -73,14 +74,15 @@ text = SPECIAL DEVELOPMENT : IRONCLAD ships now available
 
 ; ---------------------------------------------------------------- good for the South
 
+; A month test takes in both maps' months: the standard map's are odd and the alternate map's even.
 [bonus 1864]
 favors = Rebel
-if = year is 1864, month is 1
+if = year is 1864, month below 3
 effect = points 50
 
 [bonus 1865]
 favors = Rebel
-if = year is 1865, month is 1
+if = year is 1865, month below 3
 effect = points 100
 
 [riots]
@@ -153,7 +155,7 @@ redraw = map
 
 [reelection]
 favors = Union
-if = year is 1864, month is 11
+if = year is 1864, month above 10
 effect = enemy points times .5
 text = Lincoln has been reelected
 
