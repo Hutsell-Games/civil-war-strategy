@@ -139,7 +139,7 @@ SUB draw_title
     LOCATE 28, 1
     PRINT TAB(8); "(c) 1998-2026 W. R. Hutsell, David Mackey"
     LOCATE 28, 60
-    PRINT "v1.7"
+    PRINT "v1.8"
     LINE (190, 170)-(440, 260), 1, B
     LINE (180, 180)-(450, 250), 7, B
     CALL draw_large_flag(SIDE_UNION, -440, 0)

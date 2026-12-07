@@ -6,6 +6,10 @@ source rather than extending version 1.61.
 
 ## Unreleased
 
+## Version 1.8
+
+Released December 6, 2026. The title screen, manual and quick reference show version 1.8.
+
 ### The screen
 
 - The window is titled "Civil War Strategy". The game and its window have an
@@ -249,6 +253,7 @@ source rather than extending version 1.61.
 
 - The source is built with QB64Rust only. Version 1.7 could also be built with
   QB64pe; later versions may use QB64Rust's own language features.
+- Version 1.8 is built with QB64Rust 0.5.0.
 
 ## Version 1.7
 
