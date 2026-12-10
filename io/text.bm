@@ -2,6 +2,15 @@
 ' io/tuning_file.bm), by the script hooks (io/script.bm), and by the events' messages
 ' (ui/events.bm, text_replace$). The two readers read their lines,
 ' split them at = and word their errors with the same helpers, so the files behave alike.
+' A module (QB64Rust's MODULES extension): cws.bas and tests/rules_test.bas import it.
+' text_without_bom$ is its own helper, not exported.
+MODULE Text
+EXPORT text_take_item, text_read_line, text_key_value, text_line_error, text_trim
+EXPORT text_unquote, text_is_number, text_last_space, text_replace
+
+DEFINT A-Z
+CONST FALSE = 0
+CONST TRUE = -1
 
 ' The first item of the list rest$: the text before the first sep$, which may be longer than one
 ' character. rest$ loses the item and its sep$. Without a sep$ the item is all of rest$, and rest$

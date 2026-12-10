@@ -33,25 +33,46 @@ END SUB
 ' the window shrink, and then lifts the limit so the player may make it larger. The limit waits
 ' for the window to take the screen's size first, or that would make it grow again. In a browser
 ' the screen is the page's canvas, and its size stays.
+' Windows opens each new window lower and further right than the last, and a window keeps its
+' place when it shrinks. So a window whose bottom would be under the taskbar, or whose right edge
+' is off the desktop, moves to the middle of the desktop above the taskbar.
 SUB window_fit (screen_width, screen_height)
+    ' Room for the window's title bar (31 pixels on Windows 11), its lower frame (8), the taskbar
+    ' (48) and a margin. The window's place is the top left of its inside, below the title bar.
+    CONST WINDOW_ROOM = 112
+    ' Room below the window's inside: its lower frame and the taskbar.
+    CONST TASKBAR_ROOM = 56
     DIM fit_width AS INTEGER
     DIM fit_height AS INTEGER
     $IF WASM THEN
     $ELSE
-        ' Room for the window's title bar and the taskbar.
-        IF _DESKTOPWIDTH >= screen_width AND _DESKTOPHEIGHT >= screen_height + 64 THEN
-            EXIT SUB
+        fit_width = screen_width
+        fit_height = screen_height
+        IF _DESKTOPWIDTH < screen_width OR _DESKTOPHEIGHT < screen_height + WINDOW_ROOM THEN
+            fit_height = _DESKTOPHEIGHT - WINDOW_ROOM
+            fit_width = CLNG(fit_height) * screen_width \ screen_height
+            IF fit_width > _DESKTOPWIDTH - 32 THEN
+                fit_width = _DESKTOPWIDTH - 32
+                fit_height = CLNG(fit_width) * screen_height \ screen_width
+            END IF
+            CALL window_wait_height(screen_height)
+            IF _PIXELSIZE(0) = 0 THEN
+                ' On a text screen _WINDOWSIZELIMIT counts characters, not pixels.
+                fit_width = (fit_width \ _FONTWIDTH) * _FONTWIDTH
+                fit_height = (fit_height \ _FONTHEIGHT) * _FONTHEIGHT
+                _WINDOWSIZELIMIT -(fit_width \ _FONTWIDTH, fit_height \ _FONTHEIGHT)
+            ELSE
+                _WINDOWSIZELIMIT -(fit_width, fit_height)
+            END IF
+            CALL window_wait_height(fit_height)
+            _WINDOWSIZELIMIT
+        ELSE
+            ' The window must have the screen's size before _SCREENMOVE _MIDDLE centers it.
+            CALL window_wait_height(screen_height)
         END IF
-        fit_height = _DESKTOPHEIGHT - 96
-        fit_width = CLNG(fit_height) * screen_width \ screen_height
-        IF fit_width > _DESKTOPWIDTH - 32 THEN
-            fit_width = _DESKTOPWIDTH - 32
-            fit_height = CLNG(fit_width) * screen_height \ screen_width
+        IF _SCREENY + fit_height > _DESKTOPHEIGHT - TASKBAR_ROOM OR _SCREENX + fit_width > _DESKTOPWIDTH THEN
+            _SCREENMOVE _MIDDLE
         END IF
-        CALL window_wait_height(screen_height)
-        _WINDOWSIZELIMIT -(fit_width, fit_height)
-        CALL window_wait_height(fit_height)
-        _WINDOWSIZELIMIT
     $END IF
 END SUB
 

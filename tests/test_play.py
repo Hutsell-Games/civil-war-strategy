@@ -259,15 +259,19 @@ class MakeScriptsTest(unittest.TestCase):
                 self.assertIn(field, play.CFG_FIELDS)
 
     def test_months_and_checkpoints(self):
+        """A generated script's checkpoints: the months, the winner's picture and the ending."""
         import make_scripts
         game = make_scripts.Game("pass", 1861, 1)
         lines = [*make_scripts.header(game, ""), *make_scripts.months(3), *make_scripts.ending(True)]
-        # The title menu, three months, Game Over and the title menu again.
-        self.assertEqual(len(play.checkpoints("\n".join(lines))), 1 + 3 + 2)
+        # The title menu, three months, the victory picture, Game Over and the title menu again.
+        self.assertEqual(len(play.checkpoints("\n".join(lines))), 1 + 3 + 3)
         war = make_scripts.header(make_scripts.Game("war", 1866, 1), "")
         # A war game adds one digest, at the Victory Conditions menu.
         self.assertEqual(len(play.checkpoints("\n".join(war))), 2)
         self.assertNotIn("play until 4", make_scripts.ending(False))
+        # Both endings take a digest of the winner's picture.
+        for name_asked in (True, False):
+            self.assertIn("play until 1:H", make_scripts.ending(name_asked))
 
     def test_a_probe_has_no_rule_for_game_over(self):
         import make_scripts

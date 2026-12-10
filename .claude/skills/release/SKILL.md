@@ -9,7 +9,7 @@ The steps of a release, in order. Claude wrote them on 2026-12-06 at the user's 
 changelog rule in section 2 is the user's own ruling (user, 2026-11-15); the rest is Claude's proposal
 until the user changes or confirms it.
 
-The project rules of `..\QB64Rust\CLAUDE.md` still hold here. In particular: the user stages and commits,
+The project rules of `..\QB64Rust\AGENTS.md` still hold here. In particular: the user stages and commits,
 no Claude attribution in a commit or a release, and nothing private goes into the repo or the zip.
 
 ## 1. Ask which version
@@ -80,6 +80,9 @@ Then give the user the files to stage and a commit message ("Release version <ve
 
 ## 5. Build on GitHub
 
+`Build` runs only on a push to `main`, so a pull request gets no CI. Before the merge, start it on the
+branch by hand (`gh workflow run build.yml --ref <branch>`) and wait for it to pass.
+
 After the user commits and pushes `main` (or merges the branch into it):
 
 1. The workflow `Build` runs on the push. If it did not, start it: `gh workflow run build.yml --ref main`.
@@ -98,7 +101,11 @@ After the user commits and pushes `main` (or merges the branch into it):
 3. Run `cws.exe` once from that folder and check that the title screen shows the new version. This opens
    a window on the user's desktop, so ask first. The game's sources hold no `SHELL` (checked 2026-12-06).
 4. Zip the folder as `civil-war-strategy-game-<version with dots as dashes>.zip`, the name the 1.61
-   release used (`civil-war-strategy-game-1-61.zip`).
+   release used (`civil-war-strategy-game-1-61.zip`). Its files go in one top folder,
+   `civil-war-strategy-<version>/`, as 1.61's did. Git Bash has no `zip`: copy the folder to that
+   name and use PowerShell's `Compress-Archive`, then check with `unzip -l` that the paths use `/`.
+   The only path in `cws.exe` is the GitHub runner's (`D:/a/civil-war-strategy/...`), which is
+   expected.
 
 ## 7. The tag and the GitHub release
 
@@ -112,4 +119,5 @@ them only with the user's yes for each command.
 3. **The release**:
    `gh release create v<version> <zip> --title "Civil War Strategy Game <version>" --notes-file <notes>`.
    It becomes the "Latest" release.
-4. **Check it**: `gh release view v<version>` shows the zip and the notes.
+4. **Check it**: `gh release view v<version>` shows the zip and the notes, and `gh release list`
+   marks it "Latest".

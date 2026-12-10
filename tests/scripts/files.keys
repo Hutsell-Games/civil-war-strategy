@@ -1,11 +1,12 @@
 #! seed 2
-#! files cws1.sav cws2.sav cws.his oldhist.ory CWS.CFG
+#! files cws1.sav cws2.sav autosave.sav cws.his oldhist.ory CWS.CFG
 # Civil War Strategy: the Files menu and Resume Saved Game (QB64Rust's tools/screen/README.md, "Places and rules").
 # Resume Saved Game is absent with no saves, and its R key is ignored; Start NEW Game. Files
 # shows Load as "-". Save writes cws1.sav, and Load is offered from then on. After a recruit, Save writes
 # cws2.sav (cws1.sav is marked as used). Quit, No. New Game goes back to
 # the title menu, where Resume Saved Game now lists the two saved games: cws1.sav, the game before the recruit.
-# In that game Load is offered: cws2.sav, the game after the recruit; Load again, left with Esc. History on, and
+# In that game Load is offered: cws2.sav, the game after the recruit; Load again, left with Esc. Autosave on, which
+# writes autosave.sav at each game's start and each turn's end from then on. History on, and
 # New Game writes the configuration; Start NEW Game begins a history file; Inform has Recap; one more New Game
 # and Start NEW Game copy the history file to oldhist.ory. Then END TURN by rules to the game's end, the Hall of
 # Fame, Game Over and Quit. The saved games, the history files and the configuration are checked after the run.
@@ -92,6 +93,15 @@ text f
 prompt
 text l
 prompt
+key esc
+# Files: Autosave on (play.py starts every run with it off); the menu again, with its check mark,
+# left with Esc. From now on the game saves autosave.sav at each game's start and each turn's end.
+prompt
+text f
+prompt
+text a
+prompt
+digest
 key esc
 # UTILITY: History on, out. Files: New Game (the configuration written with history on), to the title menu again:
 # Start NEW Game, which begins a history file.

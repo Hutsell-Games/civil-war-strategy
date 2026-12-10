@@ -353,11 +353,11 @@ SUB saved_games_check
     saves_exist = any_saved_game
 END SUB
 
-' Whether one of the nine save slots, cws1.sav to cws9.sav, holds a saved game.
+' Whether one of the nine save slots, cws1.sav to cws9.sav, or Autosave's file holds a saved game.
 FUNCTION any_saved_game
     DIM slot AS INTEGER
     any_saved_game = FALSE
-    FOR slot = 1 TO SAVE_SLOTS
+    FOR slot = AUTOSAVE_SLOT TO SAVE_SLOTS
         IF _FILEEXISTS(save_file_name$(slot)) THEN
             any_saved_game = TRUE
             EXIT FUNCTION
@@ -365,9 +365,13 @@ FUNCTION any_saved_game
     NEXT slot
 END FUNCTION
 
-' The name of save slot slot's file: cws1.sav to cws9.sav.
+' The name of save slot slot's file: cws1.sav to cws9.sav, and autosave.sav for AUTOSAVE_SLOT.
 FUNCTION save_file_name$ (slot)
-    save_file_name$ = SAVE_FILE_PREFIX + LTRIM$(STR$(slot)) + SAVE_FILE_SUFFIX
+    IF slot = AUTOSAVE_SLOT THEN
+        save_file_name$ = AUTOSAVE_FILE
+    ELSE
+        save_file_name$ = SAVE_FILE_PREFIX + LTRIM$(STR$(slot)) + SAVE_FILE_SUFFIX
+    END IF
 END FUNCTION
 
 ' Reads the current side, game settings and the battle totals of all games from CWS.CFG.
@@ -381,14 +385,21 @@ END FUNCTION
 '   than off are on.
 ' The theme's folder, opt_theme$, is the last field. A file from before themes has none, and
 ' opt_theme$ is "" then; load_theme takes the first theme for a folder that the list does not hold.
+' Autosave's field comes after it. Autosave is on unless the field is there and 0.
 SUB config_read (side)
     DIM file_num AS INTEGER
+    DIM autosave_field AS INTEGER
     file_num = FREEFILE
     OPEN "I", file_num, SETTINGS_FILE
     INPUT #file_num, side, opt_graphics, opt_sound, opt_difficulty, opt_players, opt_pause!, opt_event_balance, train_capacity(SIDE_UNION), train_capacity(SIDE_REBEL), opt_winter_campaigns, opt_realism, all_battles_won&(SIDE_UNION), all_battles_won&(SIDE_REBEL), all_casualties&(SIDE_UNION), all_casualties&(SIDE_REBEL), opt_history, opt_ai_aggression
     opt_theme$ = ""
     IF NOT EOF(file_num) THEN
         INPUT #file_num, opt_theme$
+    END IF
+    opt_autosave = TRUE
+    IF NOT EOF(file_num) THEN
+        INPUT #file_num, autosave_field
+        opt_autosave = (autosave_field <> 0)
     END IF
     CLOSE #file_num
     IF side <> SIDE_UNION AND side <> SIDE_REBEL THEN
@@ -419,8 +430,8 @@ SUB config_read (side)
 END SUB
 
 ' Writes the current side, game settings and the battle totals of all games to CWS.CFG, and the
-' theme's folder when one has been named. Without one the file keeps the 17 fields it had before
-' themes.
+' theme's folder when one has been named, and Autosave's field while it is off. Without either
+' the file keeps the 17 fields it had before themes.
 SUB config_write (side)
     DIM file_num AS INTEGER
     file_num = FREEFILE
@@ -429,6 +440,9 @@ SUB config_write (side)
     CLOSE #file_num
     IF opt_theme$ <> "" THEN
         CALL config_write_theme
+    END IF
+    IF NOT opt_autosave THEN
+        CALL config_write_autosave
     END IF
 END SUB
 
@@ -454,7 +468,21 @@ SUB config_write_theme
     DIM count AS INTEGER
     CALL config_read_fields(field$(), count)
     field$(CONFIG_THEME_FIELD) = opt_theme$
-    CALL config_write_fields(field$(), CONFIG_THEME_FIELD)
+    CALL config_write_fields(field$(), _MAX(count, CONFIG_THEME_FIELD))
+END SUB
+
+' Writes Autosave's field, 1 or 0, to CWS.CFG and leaves its other fields as they are there. A
+' file without the theme's field gets it empty, which names no theme. Autosave in the Files
+' menu calls it, so that the setting is kept without a Save.
+SUB config_write_autosave
+    DIM field$(CONFIG_FIELDS)
+    DIM count AS INTEGER
+    CALL config_read_fields(field$(), count)
+    field$(CONFIG_AUTOSAVE_FIELD) = "0"
+    IF opt_autosave THEN
+        field$(CONFIG_AUTOSAVE_FIELD) = "1"
+    END IF
+    CALL config_write_fields(field$(), CONFIG_AUTOSAVE_FIELD)
 END SUB
 
 ' Reads CWS.CFG's fields as text into field$(), at most CONFIG_FIELDS; count is how many it has.

@@ -287,7 +287,7 @@ it recruits, moves, builds ships, fights and wins.
 | `pass-<side>-<seed>` | The game ends at the first victory condition the computer reaches, after 1 to 14 turns. Eight games: the seeds 1861 to 1864 as each side, each seed with settings of its own (the map's detail, the play balance, the computer's aggression, random events, realism). `pass-<side>-altmap`: two more on the alternate map |
 | `war-<side>-<seed>` | The player first turns off every victory condition but the time limit (Utility, End Cond). The game lasts 10 to 24 turns, until the player's side has no army left. `war-union-1866`, `war-rebel-1867`, and `war-union-altmap` and `war-rebel-altmap` on the alternate map |
 
-Each takes a digest at every main menu, names the commander "Tester" when the Hall of Fame asks, and quits.
+Each takes a digest at every main menu and at the winner's picture, names the commander "Tester" when the Hall of Fame asks, and quits.
 Each runs with history on and checks the history file `cws.his` and `HISCORE.CWS` after the run. The history
 file names every battle and event of the game, so a change in how a game goes shows there even when no digest
 catches it.

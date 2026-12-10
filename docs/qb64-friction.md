@@ -136,7 +136,7 @@ alone would not model their full range.
 **Evidence.** [rules/battle.bm](../rules/battle.bm), `battle_fight`, returns
 `winner`, `loser` and `rounds` through parameters; `battle_strengths` fills two
 arrays. [rules/army/leaders.bm](../rules/army/leaders.bm), `army_generate_name`, changed both its
-army argument and its name result until 2026-11-27. It now works on a local copy,
+army argument and its name result. It was fixed to work on a local copy,
 and `TestRomanLeavesItsTarget` in the rule suite checks that. Calls such as
 `menu_army_recruit((current_side))` in `cws.bas` use an expression to pass a copy
 of shared state.

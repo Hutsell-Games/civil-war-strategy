@@ -124,8 +124,7 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
 - **An army without supply moves last**: `move_order_key(army) = 900 + army` (`rules\turn.bm` line 273). The 900
   is a sort key below `MOVE_KEY_NONE` (999), not a special value, so it stays.
 - **Tests of `menu_choice` by sign keep their numbers** (`> 0`, `< 0`, `< 1`); see
-  `docs\archived\devnotes-completed.md`, "Constants", section 2. Those of `army_order()` read `army_has_move` and `army_has_acted`
-  since 2026-11-13.
+  `docs\archived\devnotes-completed.md`, "Constants", section 2. Those of `army_order()` read `army_has_move` and `army_has_acted`.
 - **The loops over the victory rules keep their numbers**: `FOR rule = 1 TO 6` when the rules are read
   (`io\files.bm` line 60) and `FOR rule = 2 TO 6` in `menu_victory_conditions` (`ui\reports.bm` line 30), which
   also maps a rule to a menu row (`rule - 1`).

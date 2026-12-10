@@ -6,6 +6,12 @@
 ' the code gives today. These tests record behavior; they do not judge it.
 ' The Union's armies are 1 to 20, the Rebels' 21 to 40. Side 1 is the Union.
 
+IMPORT Numbers FROM "../rules/numbers.bm"
+IMPORT at_least, at_most, kept_between, cycle_next FROM Numbers
+IMPORT Text FROM "../io/text.bm"
+IMPORT text_take_item, text_read_line, text_key_value, text_line_error, text_trim FROM Text
+IMPORT text_unquote, text_is_number, text_last_space, text_replace FROM Text
+
 '$INCLUDE: '../cws.bi'
 
 ' ------------------------------------------------------------------ starfin
@@ -3895,6 +3901,7 @@ SUB TestConfigLayoutMatchesConfigWrite
     all_battles_won&(SIDE_UNION) = 11: all_battles_won&(SIDE_REBEL) = 22
     all_casualties&(SIDE_UNION) = 33: all_casualties&(SIDE_REBEL) = 44
     opt_theme$ = "original"
+    opt_autosave = FALSE
     CALL config_write(SIDE_UNION)
     f = FREEFILE
     OPEN SETTINGS_FILE FOR INPUT AS #f
@@ -3908,12 +3915,43 @@ SUB TestConfigLayoutMatchesConfigWrite
     AssertEqualStr "33", field$(CONFIG_TOTALS_FIELD + 2), "the Union's losses"
     AssertEqualStr "44", field$(CONFIG_TOTALS_FIELD + 3), "the Rebels'"
     AssertEqualStr "original", field$(CONFIG_THEME_FIELD), "the theme"
+    AssertEqualStr "0", field$(CONFIG_AUTOSAVE_FIELD), "Autosave off"
+END SUB
+
+' CWS.CFG keeps Autosave after the theme's field. A file without the field has Autosave on, the
+' default. Autosave in the Files menu writes the field at once; a file without a theme gets an
+' empty one before it. Save and New Game keep it while it is off.
+SUB TestConfigKeepsAutosave
+    CHDIR TestTempDir$
+    opt_theme$ = "": opt_autosave = TRUE
+    CALL config_write(SIDE_UNION)
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
+    opt_autosave = FALSE: CALL config_read(side)
+    AssertEqualInt TRUE, opt_autosave, "a file without the field has it on"
+    opt_autosave = FALSE: CALL config_write_autosave
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, after$: CLOSE #f
+    AssertEqualStr text$ + "," + CHR$(34) + CHR$(34) + ",0", after$, "the menu adds it after an empty theme"
+    opt_autosave = TRUE: CALL config_read(side)
+    AssertEqualInt FALSE, opt_autosave, "and it is read"
+    AssertEqualStr "", opt_theme$, "with no theme"
+    opt_theme$ = "modern": CALL config_write_theme
+    opt_autosave = TRUE: CALL config_read(side)
+    AssertEqualInt FALSE, opt_autosave, "the Theme menu keeps it"
+    AssertEqualStr "modern", opt_theme$, "beside the theme"
+    CALL config_write(SIDE_REBEL)
+    opt_autosave = TRUE: CALL config_read(side)
+    AssertEqualInt FALSE, opt_autosave, "Save and New Game keep it"
+    opt_autosave = TRUE: CALL config_write_autosave
+    opt_autosave = FALSE: CALL config_read(side)
+    AssertEqualInt TRUE, opt_autosave, "turned on again"
 END SUB
 
 ' CWS.CFG keeps the theme's folder as its last field, in quotes, once a theme is named. Without
-' one it has the 17 fields of a file from before themes, and that file gives no theme.
+' one, and with Autosave on, it has the 17 fields of a file from before themes, and that file
+' gives no theme.
 SUB TestConfigKeepsTheTheme
     CHDIR TestTempDir$
+    opt_autosave = TRUE
     opt_theme$ = ""
     CALL config_write(SIDE_UNION)
     f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
@@ -4534,6 +4572,15 @@ END SUB
 SUB TestSaveFileNameOfEachSlot
     AssertEqualStr "cws1.sav", save_file_name$(1), "the first slot"
     AssertEqualStr "cws9.sav", save_file_name$(9), "the last slot"
+    AssertEqualStr "autosave.sav", save_file_name$(AUTOSAVE_SLOT), "Autosave's slot"
+END SUB
+
+' Autosave's file counts as a saved game, so Load and Resume Saved Game offer it.
+SUB TestAnySavedGameSeesTheAutosave
+    CHDIR TestTempDir$
+    AssertEqualInt 0, any_saved_game, "no saved game"
+    f = FREEFILE: OPEN AUTOSAVE_FILE FOR OUTPUT AS #f: PRINT #f, "x": CLOSE #f
+    AssertEqualInt -1, any_saved_game, "Autosave's file"
 END SUB
 
 ' ------------------------------------------------------- SCRIPT.BM
@@ -4605,7 +4652,6 @@ END SUB
 '$INCLUDE: '../rules/events.bm'
 '$INCLUDE: '../rules/turn.bm'
 '$INCLUDE: '../rules/victory.bm'
-'$INCLUDE: '../rules/numbers.bm'
 '$INCLUDE: '../ai/forces.bm'
 '$INCLUDE: '../ai/army.bm'
 '$INCLUDE: '../ai/navy.bm'
@@ -4640,7 +4686,6 @@ END SUB
 '$INCLUDE: '../game/tunes.bm'
 '$INCLUDE: '../game/colors.bm'
 '$INCLUDE: '../io/files.bm'
-'$INCLUDE: '../io/text.bm'
 '$INCLUDE: '../io/events_file.bm'
 '$INCLUDE: '../io/tuning_file.bm'
 '$INCLUDE: '../io/tuning_knobs.bm'

@@ -16,6 +16,7 @@ copy = ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios", "themes", "docs/CWSDO
 
 # QB64Rust's language extensions that the game uses, in every source file and in tests/rules_test.bas
 # (QB64Rust's docs\MANUAL.md, "The settings file"). ENUM is a checked type: cws.bi declares the
-# enums. QB64pe cannot build a program that uses them.
+# enums. QB64pe cannot build a program that uses them. MODULES: rules/numbers.bm and io/text.bm are modules.
 [extensions]
 enum = true
+modules = true

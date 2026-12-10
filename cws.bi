@@ -28,6 +28,8 @@ CONST MAX_SCENARIOS = 9
 CONST MAX_THEMES = 9
 ' The save slots, cws1.sav to cws9.sav (save_file_name$).
 CONST SAVE_SLOTS = 9
+' The slot that Autosave writes, AUTOSAVE_FILE (save_file_name$).
+CONST AUTOSAVE_SLOT = 0
 ' The Hall of Fame (HISCORE.CWS) keeps this many places for each side, and names of at most
 ' HALL_OF_FAME_NAME_LENGTH characters, which fit the name's column of its table.
 CONST HALL_OF_FAME_PLACES = 5
@@ -96,8 +98,9 @@ CONST UTILITY_AGGRESSION = 14
 ' The rows of the Files menu (menu_files).
 CONST FILES_LOAD = 1
 CONST FILES_SAVE = 2
-CONST FILES_NEW_GAME = 3
-CONST FILES_QUIT = 4
+CONST FILES_AUTOSAVE = 3
+CONST FILES_NEW_GAME = 4
+CONST FILES_QUIT = 5
 ' The rows of the Ships menu (menu_navy_items). Invasion is shown only off a neutral city.
 CONST SHIPS_BUILD = 1
 CONST SHIPS_ATTACK = 2
@@ -290,11 +293,13 @@ CONST AGGRESSION_LOWEST = 0
 CONST AGGRESSION_HIGHEST = 5
 ' CWS.CFG holds CONFIG_FIELDS fields, in config_write's order. The battle totals of all games
 ' are four of them from CONFIG_TOTALS_FIELD on: the battles won by the Union and the Rebels,
-' then their losses. The last, CONFIG_THEME_FIELD, is the theme's folder, which a file from
-' before themes does not have.
-CONST CONFIG_FIELDS = 18
+' then their losses. CONFIG_THEME_FIELD is the theme's folder, which a file from before themes
+' does not have. The last, CONFIG_AUTOSAVE_FIELD, is 0 while Autosave is off; a file without it
+' has Autosave on, the default.
+CONST CONFIG_FIELDS = 19
 CONST CONFIG_TOTALS_FIELD = 12
 CONST CONFIG_THEME_FIELD = 18
+CONST CONFIG_AUTOSAVE_FIELD = 19
 ' The rules of victory_rule(): when the time runs out, and the cities, income, capital and force ratio
 ' that win. A rule that is off is 0 or negative.
 CONST VICTORY_MONTH = 1
@@ -401,6 +406,8 @@ DIM SHARED game_over, victory_side, saves_exist
 ' The options.
 DIM SHARED opt_players, opt_graphics, opt_sound, opt_pause!, opt_difficulty, opt_alt_colors, opt_ai_aggression
 DIM SHARED opt_winter_campaigns, opt_event_balance, opt_realism, opt_history
+' TRUE while Autosave is on: the game is saved to AUTOSAVE_FILE after each action (cws.bas).
+DIM SHARED opt_autosave
 ' The rules, the income and the computer's strength.
 DIM SHARED rule_attack_loss, rule_defend_loss, rule_strength_cap, union_income_bonus, total_income, ai_strength_ratio!
 ' Commerce raiding at sea.

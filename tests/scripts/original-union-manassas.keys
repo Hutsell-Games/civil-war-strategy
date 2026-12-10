@@ -211,8 +211,10 @@ state
 key up
 prompt
 key enter
-# Options on Load (offered since the save): down three times to Quit; Quit: up to Yes; END's "Press any key to
-# continue"
+# Options on Load (offered since the save): down four times to Quit, past Autosave; Quit: up to Yes; END's
+# "Press any key to continue"
+prompt
+key down
 prompt
 key down
 prompt

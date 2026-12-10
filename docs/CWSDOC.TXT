@@ -162,3 +162,7 @@ The "UTILITY" option lets you customize the game for your use:
 
 To SAVE the new settings, select FILES and then SAVE.
 The next time you start the game, it will use these new settings.
+
+The game saves itself at the end of each turn, as autosave.sav, and LOAD lists
+it first as "A Autosave". To turn this off or on again, select FILES and
+then AUTOSAVE. A check mark shows it is on.

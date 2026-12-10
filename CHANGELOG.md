@@ -6,6 +6,27 @@ source rather than extending version 1.61.
 
 ## Unreleased
 
+### Saved games
+
+- The game saves itself to `autosave.sav` when it begins, at each turn's
+  end and after a Load. Load and Resume Saved Game list that game first, as
+  "A Autosave". Autosave, a new row of Files, turns it off or on again; a
+  check mark shows it is on, and `CWS.CFG` keeps the setting. A game that has
+  ended keeps its autosave until the next game begins, which saves itself
+  at once.
+
+### The screen
+
+- A fleet's ship icon is always the same size. Before, it was drawn at half size
+  in sea fights and sometimes on the map, too large after a ship was sunk, and a
+  new ironclad was drawn on top of the wooden ship already there.
+- The victory pictures are whole again. The Capitol's wings and columns were
+  drawn at half size, and the Rebel picture's landscape covered only half the
+  screen, with a magenta sky.
+- The window no longer opens with its bottom under the taskbar or off the
+  screen. On a desktop under 1072 pixels high it is made smaller, and when
+  Windows opens it too low it moves to the middle of the screen.
+
 ## Version 1.8
 
 Released December 6, 2026. The title screen, manual and quick reference show version 1.8.

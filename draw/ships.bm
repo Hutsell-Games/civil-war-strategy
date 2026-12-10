@@ -10,11 +10,28 @@ END SUB
 SUB draw_ship_icon (side, ship$)
     DIM x AS INTEGER
     DIM y AS INTEGER
+    DIM row AS INTEGER
+    DIM edge AS SINGLE
+    DIM half AS SINGLE
     x = POINT(2) - 10
     y = POINT(3) - 10
+    ' The oval's inside is cleared first. The fill below stops at light blue, so over an icon
+    ' drawn here before it filled nothing, and the new ship was drawn on the old one (U43).
+    ' The oval is 18 wide and 7.2 high (18 * .4, the CIRCLE's aspect); each row stops 1
+    ' inside it, so the outline stays.
+    FOR row = -7 TO 7
+        edge = (ABS(row) + .5) / 7.2
+        IF edge < 1 THEN
+            half = 18 * SQR(1 - edge * edge) - 1
+            LINE (x - half, y + row)-(x + half, y + row + .5), 0, BF
+        END IF
+    NEXT row
     CIRCLE (x, y), 18, 9, , , .4
     CALL paint_fill(x + 3, y + 4, 9, 9)
     CIRCLE (x, y), 18, 10, , , .4
+    ' DRAW's scale stays from the last picture that set one, such as the cross over a ship sunk
+    ' (S10) or the Railroad Move train (S12). The ship takes the game's own (U43).
+    DRAW "S8"
     SELECT CASE ship$
         CASE SHIP_IRONCLAD$
             DRAW "BL15BD4E1"

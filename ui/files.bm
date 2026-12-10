@@ -1,12 +1,15 @@
 ' The Files menu and the menus of saved games. The file work is in io/files.bm.
 
-' The Files menu: Load, Save, New Game and Quit. action tells the main module what
+' The Files menu: Load, Save, Autosave, New Game and Quit. action tells the main module what
 ' follows: the main menu (FilesAction.Back), a new game or the program's end. Load with no saved
-' game, the "-" row, shows the menu again.
+' game, the "-" row, shows the menu again. Autosave turns itself on or off, keeps that in
+' CWS.CFG, and shows the menu again; its check mark says it is on.
 SUB menu_files (action AS FilesAction)
     DIM again AS INTEGER
     DIM start_row AS INTEGER
+    DIM toggled AS INTEGER
     action = FilesAction.Back
+    toggled = FALSE
     CALL saved_games_check
     DO
         start_row = FILES_SAVE
@@ -18,7 +21,11 @@ SUB menu_files (action AS FilesAction)
         IF menu_entry_closed(FILES_LOAD) THEN
             start_row = FILES_SAVE
         END IF
+        IF toggled THEN
+            start_row = FILES_AUTOSAVE
+        END IF
         menu_text$(FILES_SAVE) = "Save"
+        menu_text$(FILES_AUTOSAVE) = "Autosave " + check_mark$(opt_autosave)
         menu_text$(FILES_NEW_GAME) = "New Game"
         menu_text$(FILES_QUIT) = "Quit"
         menu_item_count = FILES_QUIT
@@ -36,6 +43,11 @@ SUB menu_files (action AS FilesAction)
                 END IF
             CASE FILES_SAVE
                 CALL menu_save_game
+            CASE FILES_AUTOSAVE
+                opt_autosave = NOT opt_autosave
+                CALL config_write_autosave
+                toggled = TRUE
+                again = TRUE
             CASE FILES_NEW_GAME
                 CALL config_write(current_side)
                 CLS
@@ -46,8 +58,8 @@ SUB menu_files (action AS FilesAction)
     LOOP WHILE again
 END SUB
 
-' Load, and the title menu's Resume Saved Game: the player picks a saved game, and the map is
-' drawn with it. With no saved game, or one whose scenario is not in the list, it loads
+' Load, and the title menu's Resume Saved Game: the player picks a saved game, Autosave's first
+' when there is one, and the map is drawn with it. With no saved game, or one whose scenario is not in the list, it loads
 ' nothing. A game loaded opens the month's Troops, Moves and Ships again.
 SUB menu_load_game
     DIM slot AS INTEGER
@@ -59,6 +71,10 @@ SUB menu_load_game
     END IF
     menu_text$(0) = "Load"
     menu_item_count = 0
+    IF _FILEEXISTS(AUTOSAVE_FILE) THEN
+        ' The file's name, autosave.sav, is wider than the panel's 11 characters.
+        CALL menu_add_row("A Autosave", AUTOSAVE_SLOT)
+    END IF
     FOR slot = 1 TO SAVE_SLOTS
         file$ = save_file_name$(slot)
         IF _FILEEXISTS(file$) THEN
@@ -89,6 +105,10 @@ SUB menu_load_game
     CALL draw_map
     CALL clear_bottom_line
     CALL turn_reset_commands
+    ' The game loaded is the autosave from now on.
+    IF opt_autosave THEN
+        CALL save_game(AUTOSAVE_SLOT)
+    END IF
 END SUB
 
 ' Save: the player picks one of nine slots, by its number or the arrows. A slot with a saved

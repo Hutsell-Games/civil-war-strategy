@@ -40,6 +40,10 @@ script again (`python tests\play.py record <name>`) and name it in the commit me
     released version's section is not changed.
 - **Finished work moves to the archive**, `docs\archived\devnotes-completed.md`, as a section of that
   one file. A done `TODO.md` item is removed, not archived.
+- **A document says what is true now.** When a fact changes, rewrite the sentence that states it.
+  Do not append "since <date>", "since then", "as of <date>" or "until <date>" notes beside the old
+  text. What is no longer true moves to the archive. `CHANGELOG.md`, `rule-changes.md` and
+  `qb64-friction.md` are records of changes, so their history stays.
 - **What the port finds about the compiler goes to QB64Rust**, not here: a bug, a test program, a
   divergence from QB64pe or QB 4.5.
 - **The game's records stay here**, not in QB64Rust: its plans, decisions, status and to-do items.

@@ -5,6 +5,8 @@ SUB draw_union_victory
     DIM i AS INTEGER
     CALL screen_show
     CLS
+    ' CLS sets DRAW's scale back to S4, the DOS game's. The Capitol below takes the game's own.
+    DRAW "S8"
     LINE (1, 1)-(DRAW_RIGHT, 150), 4, BF
     LINE (1, 150)-(DRAW_RIGHT, 300), 15, BF
     LINE (1, 300)-(DRAW_RIGHT, 450), 1, BF
@@ -112,7 +114,8 @@ SUB draw_rebel_victory
 
     '                               landscape
     PSET (1, 240)
-    DRAW "s14BR68C0E6U1E3R2E4R10F2R7F2R5E3R12F7R4F2E3R5E3R9F4"
+    ' The DOS game's s14, doubled.
+    DRAW "s28BR68C0E6U1E3R2E4R10F2R7F2R5E3R12F7R4F2E3R5E3R9F4"
     DRAW "C0R6F2R5F1R3F3L44F2L42E1H1L29E2R1BH5BL3BR5"
     CALL paint_fill(300, 230, 5, 0)
     PSET (2, 330)

@@ -21,8 +21,8 @@ the documents in `docs\`. The rest was measured by a script. No test was run for
      second war fails that test whatever steps 1 to 3 do: its strategic game has nationalities
      (`newarmy(..., nat%)`), `disband`, `equip.dat` and a hand-off to tactical battles.
    - `pretzel-wargames`' `README.md` measured 60% of Wars of Napoleon's strategic lines word for
-     word in Civil War Strategy, with 53 procedures of the same name (2026-11-10). The renames
-     since then have removed that overlap.
+     word in Civil War Strategy, with 53 procedures of the same name (2026-11-10). That was
+     before the renames, so the overlap is no longer visible by name.
    - The useful next step is to run this repo's `tools\refactor` rename tables over Wars of
      Napoleon and measure again. That shows the engine boundary instead of guessing it.
 

@@ -1,3 +1,9 @@
+' Two helper files are modules; their names are imported bare, so the included files call them as before.
+IMPORT Numbers FROM "rules/numbers.bm"
+IMPORT at_least, at_most, kept_between, cycle_next FROM Numbers
+IMPORT Text FROM "io/text.bm"
+IMPORT text_take_item, text_read_line, text_key_value, text_line_error, text_trim FROM Text
+IMPORT text_unquote, text_is_number, text_last_space, text_replace FROM Text
 OPTION _EXPLICIT
 DEFINT A-Z
 ' The window opens at 1280 by 960, the size of the screen (window_open). The player may resize it,
@@ -76,6 +82,11 @@ DO
     IF opt_players = PLAYERS_TWO THEN
         CALL draw_player_turn
         CALL draw_map
+    END IF
+    ' The game is the autosave from its start, so that the autosave of a game before it, one
+    ' that has ended included, is not offered again.
+    IF opt_autosave THEN
+        CALL save_game(AUTOSAVE_SLOT)
     END IF
     new_game = FALSE
     DO
@@ -157,6 +168,12 @@ DO
                     new_game = TRUE
                 END IF
             END IF
+            ' Autosave: the game at each turn's end, with no message. A save does not record what
+            ' the turn has done so far (a load opens Troops, Moves and Ships again), so it is taken
+            ' only here. A game that has ended is not saved.
+            IF opt_autosave AND NOT game_over THEN
+                CALL save_game(AUTOSAVE_SLOT)
+            END IF
         END IF
     LOOP UNTIL new_game
 LOOP
@@ -201,7 +218,6 @@ END SUB
 ' $INCLUDE: 'rules/events.bm'
 ' $INCLUDE: 'rules/turn.bm'
 ' $INCLUDE: 'rules/victory.bm'
-' $INCLUDE: 'rules/numbers.bm'
 ' $INCLUDE: 'ai/forces.bm'
 ' $INCLUDE: 'ai/army.bm'
 ' $INCLUDE: 'ai/navy.bm'
@@ -236,7 +252,6 @@ END SUB
 ' $INCLUDE: 'game/tunes.bm'
 ' $INCLUDE: 'game/colors.bm'
 ' $INCLUDE: 'io/files.bm'
-' $INCLUDE: 'io/text.bm'
 ' $INCLUDE: 'io/events_file.bm'
 ' $INCLUDE: 'io/tuning_file.bm'
 ' $INCLUDE: 'io/tuning_knobs.bm'
