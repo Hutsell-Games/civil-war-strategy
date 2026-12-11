@@ -1,5 +1,6 @@
 # Builds the game (cws.bas) with QB64Rust on Windows, then runs its tests (tests/README.md):
-# the Python and unit tests on Windows, the whole-game scripts on Linux. The result is an
+# the Python and unit tests on Windows, the whole-game scripts on Linux, natively and in the
+# wasm build for the browser. The result is an
 # artifact named civil-war-strategy: cws.exe with the data files it reads, ready to unzip and
 # play. It is uploaded before the tests run, so a failing test still leaves the build to look at.
 name: Build
@@ -144,6 +145,70 @@ jobs:
         if: failure()
         with:
           name: test-failures
+          path: |
+            game/tests/out/fail
+            game/tests/out/last-*.txt
+            game/tests/out/run/*/log.txt
+          if-no-files-found: ignore
+
+  # The same scripts against the same recorded screens, in QB64Rust's build for the browser
+  # (--target wasm), each played as a page in headless Chrome (tests/README.md, "The wasm build,
+  # in a browser"). The runner image has Google Chrome; the job installs the Emscripten SDK.
+  # Two runs at a time: each is a Chrome that draws in software, on a runner of four cores.
+  scripts-wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: game
+
+      - uses: actions/checkout@v7
+        with:
+          repository: davidshq/QB64Rust
+          ref: ${{ env.QB64RUST_REF }}
+          path: qb64rust
+
+      - run: rustup toolchain install
+        working-directory: qb64rust
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: qb64rust
+
+      - run: cargo build --release --locked
+        working-directory: qb64rust
+
+      # The SDK goes beside QB64Rust's repo, where play.py looks for it. Its release is pinned in
+      # toolchain.rs (EMSDK_RELEASE), so the cache is kept until that file changes. The cache also
+      # keeps the libraries Emscripten builds on its first use.
+      - uses: actions/cache@v6
+        id: emsdk-cache
+        with:
+          path: emsdk
+          key: emsdk-${{ runner.os }}-${{ hashFiles('qb64rust/crates/driver/src/toolchain.rs') }}
+
+      - name: Install the Emscripten SDK
+        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+        run: |
+          set -eo pipefail
+          release=$(sed -n 's/^pub const EMSDK_RELEASE: &str = "\(.*\)";/\1/p' qb64rust/crates/driver/src/toolchain.rs)
+          test -n "$release"
+          git clone --depth 1 https://github.com/emscripten-core/emsdk emsdk
+          cd emsdk
+          ./emsdk install "$release"
+          ./emsdk activate "$release"
+
+      - name: Whole-game scripts in the wasm build
+        working-directory: game
+        env:
+          CWS_QB64RUST_REPO: ${{ github.workspace }}/qb64rust
+        run: python3 tests/play.py --jobs 2 check --compiler wasm
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-failures-wasm
           path: |
             game/tests/out/fail
             game/tests/out/last-*.txt

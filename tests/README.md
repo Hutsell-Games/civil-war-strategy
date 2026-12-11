@@ -110,6 +110,7 @@ python tests\autoplay.py compare native.json wasm.json        # "games that ende
 - A page whose program crashes does not end. The run waits for the script's timeout, and so does the
   second run that `check` makes for the PNG.
 - All 44 scripts take about 11 minutes with four jobs, without the waits below.
+- CI runs them in the job `scripts-wasm` of `.github\workflows\build.yml`, with two jobs, on Linux.
 
 On 2026-11-29 all 44 scripts passed in the wasm build.
 
