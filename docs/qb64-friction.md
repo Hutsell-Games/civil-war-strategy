@@ -11,33 +11,19 @@ inputs to a QB64Rust decision, not decisions to add features. The game no longer
 needs to build with QB64pe (user, 2026-11-30), so it may use QB64Rust's language
 extensions once they are built.
 
+The resolved items are in
+[archived/qb64-friction-completed.md](archived/qb64-friction-completed.md): the
+two lints, `ENUM`, section 6 and the SINGLE fractions of section 7. Sections keep
+their numbers, so there is no section 6 here.
+
 ## What QB64Rust makes of this list (2026-11-28)
 
 Reviewed on 2026-11-28 from QB64Rust's side. Its records are in QB64Rust's
 `docs\DECISIONS.md` and `docs\SOMEDAY.md`; this section only says where each item went.
 
-- **Built as lints, which change no program (sections 6 and 7).** `never-set`
-  warns about a SUB's or FUNCTION's local variable that is read but never set. It
-  names the array of the same name when there is one, as `side_cash()` was for
-  `ai_fortify`. `single-fraction` warns where a SINGLE variable holding a fraction
-  such as `.3` is multiplied and the result stored in an integer. Both are given in
-  included files too, since this game's code is all in `.bm` files. On the port
-  before commit `87c054d`, `never-set` reports `side_cash` in `ai/forces.bm`. On the
-  original `CWSTRAT.BAS` (QB64Rust's `tests\programs\civil-war-strategy`), it reports
-  `index` in `SUB events`, the mercenaries of rule change G20, and `index` in
-  `SUB menu`, line 4809, where `CASE 5` prints `armyname$(index)` with `index`
-  always 0. Whether the port's menu keeps that is not checked.
-- **Worth building behind the extension switch, when it exists (sections 4, 5 and 7).**
-  `ENUM` comes first, as a checked type that would catch a `REDRAW_*` value passed
-  where a `VICTORY_*` one belongs. Constants with a scope alone would not. QB64Rust
-  built it on 2026-11-30 (OpenSpec change `extensions-switch-enum`, not yet in a
-  release): a file turns it on with `$EXTENSIONS:ENUM`, and QB64pe then rejects
-  that file. The game turned it on for every file on 2026-11-30 (`qb64rust.toml`). The
-  five kinds of the events table's entries, four results that a SUB gives back
-  and seven modes that a SUB takes are enums now, in `cws.bi`; their
-  `SELECT CASE` blocks must name every member or have a `CASE ELSE`. `BYVAL`
-  for BASIC procedures comes second; it would replace calls such as
-  `menu_army_recruit((current_side))`. After them come defaults on `TYPE` fields
+- **Worth building behind the extension switch (sections 5 and 7).** `BYVAL`
+  for BASIC procedures; it would replace calls such as
+  `menu_army_recruit((current_side))`. After it come defaults on `TYPE` fields
   and fields by name, which would replace most of `make_knobs.py`'s output. The
   knobs would first have to move into a `TYPE`.
 - **Worth it, but only after a design (sections 1 and 2).** Module scope has the
@@ -114,20 +100,20 @@ speed benefit from separate compilation.
 
 ## 4. Groups of constants still share the integer domain
 
-**Evidence.** `cws.bi` groups constants for menu results, event effects,
-condition subjects, relations, redraw modes and victory rules. For example,
-`REDRAW_NONE`, `REDRAW_FLEETS` and `REDRAW_MAP` describe `event_redraw()`, while
-`VICTORY_MONTH` through `VICTORY_WIPED_OUT` describe victory results. These values
-are stored and passed as ordinary integers. The completed structure review
-explicitly identified the lack of `ENUM` as an input to this list.
+**Evidence.** `cws.bi` has 16 enums, a checked type (`ENUM`, turned on in
+`qb64rust.toml`): the kinds of the events table's entries, results that a SUB
+gives back and modes that a SUB takes. Other groups are still plain `CONST`s,
+stored and passed as ordinary integers: the victory rules `VICTORY_MONTH`
+through `VICTORY_WIPED_OUT`, the sides `SIDE_UNION` and `SIDE_REBEL`, and the
+option values such as `GRAPHICS_*` and `SOUND_*`.
 
-**Cost and current answer.** Prefixes and comments identify the groups; their
-membership is not expressed in the variable or parameter type. A wrong group's
-integer can look valid. This is a maintenance risk, not a recorded failure here.
+**Cost and current answer.** For those groups, prefixes and comments identify
+the group; its membership is not expressed in the variable or parameter type. A
+wrong group's integer can look valid. This is a maintenance risk, not a recorded
+failure here.
 
-**QB64Rust question.** Would named enum groups improve declarations and checks?
-Distinguish scoped integer constants from checked enum types: only the latter
-would diagnose mixing groups. Preserve the numeric values used by files. Mixed
+**QB64Rust question.** None for those groups: `ENUM` is built, and making them
+enums is the game's work. It must preserve the numeric values used by files. Mixed
 city-or-state values such as `fleet_city()` need a separate decision; an enum
 alone would not model their full range.
 
@@ -151,27 +137,6 @@ these contracts clearer? Multiple return values are another possibility, but
 these examples do not choose a syntax or justify converting state-changing
 commands into expressions. Default reference passing remains necessary for
 existing programs.
-
-## 6. A scalar and an array can conceal a mistaken reference
-
-**Evidence.** [ai/forces.bm](../ai/forces.bm), `ai_fortify`, explicitly declares
-local scalar `side_cash`, while the shared array is also named `side_cash()`.
-The fortification stop test reads the scalar, which stays zero, rather than
-the side's funds. The comment preserves this original behavior. The
-modernization archive's phase 10 notes also record this distinction.
-
-**Cost and current answer.** Declaring the scalar satisfies `OPTION _EXPLICIT`
-while preserving a misleading name. This is a known behavior kept by the
-refactor, not a new fix to make as part of this list.
-
-**Outcome (2026-11-15).** The user ruled it a typo. The test now reads
-`side_cash(side)`, and the local scalar is gone
-([rule-changes.md](rule-changes.md), G26).
-
-**QB64Rust question.** An optional warning for a same-named scalar and visible
-array, or a local never assigned before it is read, could expose this case.
-Whether an existing warning already covers it should be checked before adding
-one. Namespaces alone would not resolve an explicitly declared local scalar.
 
 ## 7. Editable events require a parser and a shared table
 
@@ -199,13 +164,10 @@ knobs, a Python script writes those lines from a table
 (`tools/tuning/make_knobs.py`): a code generator outside the language, as the
 folder rules needed a checker outside it (section 2).
 
-**A number and a variable do not multiply alike.** A fraction written in the
-code is a DOUBLE in a product, but the same fraction in a SINGLE variable is
-not: `.3 * 95` assigned to an INTEGER gives 28 as a literal and 29 from a SINGLE.
-Over the game's fractions and 0 to 3000, 112 products round differently, with
-both compilers (2026-11-16). So every fractional knob is a DOUBLE. Nothing
-warns of this; a named constant (`CONST`) would not have the problem, but a
-constant cannot be read from a file.
+**Every fractional knob is a DOUBLE.** A fraction in a SINGLE variable rounds
+differently in a product than the same fraction written in the code. QB64Rust's
+`single-fraction` lint warns of it. The measurement is in
+[the archive](archived/qb64-friction-completed.md#7-a-number-and-a-variable-do-not-multiply-alike).
 
 ## 8. A positional data file takes no new field
 
@@ -223,6 +185,35 @@ one value for the whole war, not one for each scenario or city.
 **QB64Rust question.** None yet. A keyed format, such as the sections of
 `EVENTS.DAT`, would take new fields; that is the game's format choice, not a
 language feature.
+
+## 9. One question about a side and an army needs two functions
+
+**Evidence (2026-12-12).** [rules/army.bm](../rules/army.bm) has
+`side_is_computers (side)`, which holds the rule. It also has
+`army_is_computers (army)`, which only calls `side_is_computers(army_side(army))`.
+Three callers ask with a side (`rules/turn.bm`, `ui/turn.bm`, `ui/victory.bm`).
+Two ask with an army (`ui/army.bm`, `ui/battle.bm`). The same step from army
+to side shows up in other places: `ui/battle.bm` writes
+`side_color_of(army_side(...))` four times.
+
+**Cost and current answer.** Every question about a side that callers also ask
+about an army needs a second function, with its own comment and tests. The
+alternative is writing `army_side(...)` at each call, which makes the calls
+longer. The user prefers the wrapper to the longer calls, so both functions stay.
+
+**QB64Rust question.** QB64Rust has no overloading of a program's own SUBs and
+FUNCTIONs. Overloading alone would not help here anyway: a side
+(`SIDE_UNION`, `SIDE_REBEL`, plain `CONST`s in `cws.bi`) and an army number are
+both integers. Two capabilities might remove the wrapper:
+
+- Distinct types for sides and armies. For example, a side could be an `ENUM`.
+  Overloading by type could then tell the two calls apart.
+- The method syntax proposed in QB64Rust's `studies\48` §4.2, where
+  `army.is_computers` is shorthand for a FUNCTION whose first parameter is the
+  record. It needs records, and the game keeps parallel arrays (see "Records
+  already work" below).
+
+Neither is built.
 
 ## Findings that do not justify modules or records
 
@@ -243,9 +234,11 @@ language feature.
 ## Keeping the evidence current
 
 For each phase 11 step, add a concrete procedure or file, the obstruction, the
-workaround used, and the smallest capability that might remove it. Keep resolved
-examples and their outcomes. Record compiler trials with their versions when a
-feature decision depends on compiler behavior.
+workaround used, and the smallest capability that might remove it. A resolved
+example moves, with its outcome, to
+[archived/qb64-friction-completed.md](archived/qb64-friction-completed.md).
+Record compiler trials with their versions when a feature decision depends on
+compiler behavior.
 
 The next additions should come from moving the map, pictures and rule constants
 in step 1, and the remaining presentation and texts in steps 2 and 3. Keep those

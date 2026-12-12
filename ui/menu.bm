@@ -149,11 +149,9 @@ SUB menu_select (kind, start_row)
             EXIT DO
         END IF
 
-        IF kind = MENU_RAW_KEYS THEN
-            IF pressed$ = KEY_UP$ OR pressed$ = KEY_DOWN$ THEN
-                menu_key$ = CHR$(0) + pressed$
-                EXIT DO
-            END IF
+        IF kind = MENU_RAW_KEYS _ANDALSO (pressed$ = KEY_UP$ OR pressed$ = KEY_DOWN$) THEN
+            menu_key$ = CHR$(0) + pressed$
+            EXIT DO
         END IF
 
         ' Another row: the old one is shown plain again.

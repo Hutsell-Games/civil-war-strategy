@@ -1,4 +1,4 @@
-' The rules of the armies. They draw nothing. The screens of drill and detach are in ui/army.bm
+' The rules of the armies. The screens of drill and detach are in ui/army.bm
 ' and commands/army.bm, and call these. In order: the slots and sides, the sides'
 ' strength, drill and detach. Combining is in rules/army/combine.bm, the leaders in
 ' rules/army/leaders.bm, raising and recruiting in rules/army/recruit.bm, and supply in
@@ -36,7 +36,7 @@ FUNCTION other_side (side)
     END IF
 END FUNCTION
 
-' The computer plays the side: a one-player game, and not the side whose turn it is. Gives -1
+' The side the computer plays: a one-player game, and not the side whose turn it is. Gives -1
 ' or 0, as a comparison does.
 FUNCTION side_is_computers (side)
     side_is_computers = (opt_players = PLAYERS_ONE AND side <> current_side)
@@ -47,15 +47,14 @@ FUNCTION army_is_computers (army)
     army_is_computers = side_is_computers(army_side(army))
 END FUNCTION
 
-' The state that army_city() and army_order() hold, by name. Each gives -1 or 0, as a comparison
-' does. An army is in a city, on its side's train, or gone. army_city() is 0 for an empty slot
-' and for the army on the train, so army_in_city is FALSE for both; army_in_field tells them
-' apart.
+' The state that army_city() and army_order() hold, by name. Each gives -1 or 0. An army is
+' in a city, on its side's train, or gone. army_city() is 0 for an empty slot and for the
+' army on the train, so army_in_city is FALSE for both; army_in_field tells them apart.
 FUNCTION army_in_city (army)
     army_in_city = (army_city(army) > 0)
 END FUNCTION
 
-' The army's order is a city to move to, not ORDER_NONE, ORDER_BUSY or ORDER_DONE.
+' The army's order is a city to move to.
 FUNCTION army_has_move (army)
     army_has_move = (army_order(army) > 0)
 END FUNCTION
@@ -173,11 +172,9 @@ FUNCTION side_can_drill (side)
     DIM army AS INTEGER
     side_can_drill = FALSE
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_is_idle(army) THEN
-            IF army_can_drill(army) THEN
-                side_can_drill = TRUE
-                EXIT FUNCTION
-            END IF
+        IF army_is_idle(army) _ANDALSO army_can_drill(army) THEN
+            side_can_drill = TRUE
+            EXIT FUNCTION
         END IF
     NEXT army
 END FUNCTION

@@ -79,11 +79,9 @@ END SUB
 SUB turn_army_supply (army, blockaded, starved)
     DIM side AS INTEGER
     side = army_side(army)
-    IF side_cash(side) >= upkeep_per_size# * army_size(army) THEN
-        IF NOT army_supply_cut_off(army) THEN
-            army_supply(army) = army_supply(army) + 1
-            side_cash(side) = side_cash(side) - upkeep_per_size# * army_size(army)
-        END IF
+    IF side_cash(side) >= upkeep_per_size# * army_size(army) _ANDALSO NOT army_supply_cut_off(army) THEN
+        army_supply(army) = army_supply(army) + 1
+        side_cash(side) = side_cash(side) - upkeep_per_size# * army_size(army)
     END IF
     IF (turn_month < 7 OR turn_month > 10) AND city_port_type(army_city(army)) < PORT_SEA THEN
         army_supply(army) = army_supply(army) - 1

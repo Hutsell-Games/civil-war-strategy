@@ -82,10 +82,8 @@ SUB window_wait_height (height)
     started! = TIMER
     DO
         _LIMIT 200
-        IF _RESIZE THEN
-            IF _RESIZEHEIGHT = height THEN
-                EXIT DO
-            END IF
+        IF _RESIZE _ANDALSO _RESIZEHEIGHT = height THEN
+            EXIT DO
         END IF
     LOOP UNTIL ABS(TIMER - started!) > 1
 END SUB
@@ -242,16 +240,14 @@ SUB paint_fill (x, y, fill_color, border_color)
                     ny = by - 1
                     facing = 12
             END SELECT
-            IF nx >= 0 AND nx <= DRAW_RIGHT AND ny >= 0 AND ny <= DRAW_BOTTOM THEN
-                IF done(nx, ny) = 0 THEN
-                    IF paint_block_is_border(image, nx, ny, border_color) THEN
-                        filled = paint_block_part(image, nx, ny, facing, fill_color, border_color)
-                    ELSE
-                        done(nx, ny) = 1
-                        queue_x(queue_count) = nx
-                        queue_y(queue_count) = ny
-                        queue_count = queue_count + 1
-                    END IF
+            IF (nx >= 0 AND nx <= DRAW_RIGHT AND ny >= 0 AND ny <= DRAW_BOTTOM) _ANDALSO done(nx, ny) = 0 THEN
+                IF paint_block_is_border(image, nx, ny, border_color) THEN
+                    filled = paint_block_part(image, nx, ny, facing, fill_color, border_color)
+                ELSE
+                    done(nx, ny) = 1
+                    queue_x(queue_count) = nx
+                    queue_y(queue_count) = ny
+                    queue_count = queue_count + 1
                 END IF
             END IF
         NEXT direction

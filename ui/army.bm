@@ -115,10 +115,8 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     first_army = side_first_army(current_side)
     last_army = side_last_army(current_side)
     FOR candidate = first_army TO last_army
-        IF menu_army_offered(candidate, purpose) THEN
-            IF NOT menu_has_value(army_city(candidate)) THEN
-                CALL menu_add_row(city_name$(army_city(candidate)), army_city(candidate))
-            END IF
+        IF menu_army_offered(candidate, purpose) _ANDALSO NOT menu_has_value(army_city(candidate)) THEN
+            CALL menu_add_row(city_name$(army_city(candidate)), army_city(candidate))
         END IF
     NEXT candidate
     IF menu_item_count = 0 THEN

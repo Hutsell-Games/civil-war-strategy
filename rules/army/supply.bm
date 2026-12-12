@@ -71,11 +71,9 @@ FUNCTION side_can_supply (side)
     DIM army AS INTEGER
     side_can_supply = FALSE
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_may_get_supply(army) THEN
-            IF army_supply_days(army) >= 1 THEN
-                side_can_supply = TRUE
-                EXIT FUNCTION
-            END IF
+        IF army_may_get_supply(army) _ANDALSO army_supply_days(army) >= 1 THEN
+            side_can_supply = TRUE
+            EXIT FUNCTION
         END IF
     NEXT army
 END FUNCTION

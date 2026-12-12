@@ -95,10 +95,8 @@ END FUNCTION
 ' when it has one, so that a theme can replace it, else the one in GFXDIR.
 FUNCTION graphic_file$ (name$)
     graphic_file$ = GFXDIR + name$
-    IF theme_now > 0 THEN
-        IF _FILEEXISTS(theme_file$(name$)) THEN
-            graphic_file$ = theme_file$(name$)
-        END IF
+    IF theme_now > 0 _ANDALSO _FILEEXISTS(theme_file$(name$)) THEN
+        graphic_file$ = theme_file$(name$)
     END IF
 END FUNCTION
 
