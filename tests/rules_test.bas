@@ -4583,6 +4583,25 @@ SUB TestAnySavedGameSeesTheAutosave
     AssertEqualInt -1, any_saved_game, "Autosave's file"
 END SUB
 
+' Autosave (save_game_file) writes its file and leaves CWS.CFG as it is, so that a two-player
+' game's autosave after the Union's turn does not make the Rebels its side. Save writes both.
+SUB TestAutosaveLeavesTheSettings
+    CHDIR TestTempDir$
+    scenario_count = 1: scenario_folder$(1) = "standard": scenario_now = 1
+    opt_theme$ = "": opt_autosave = TRUE
+    CALL config_write(SIDE_UNION)
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
+    current_side = SIDE_REBEL
+    CALL WriteTestLeaders
+    CALL save_game_file(AUTOSAVE_SLOT)
+    AssertTrue _FILEEXISTS(AUTOSAVE_FILE), "the autosave is written"
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, after$: CLOSE #f
+    AssertEqualStr text$, after$, "CWS.CFG is as it was"
+    CALL save_game(1)
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, after$: CLOSE #f
+    AssertEqualStr "2,", LEFT$(after$, 2), "Save writes the side"
+END SUB
+
 ' ------------------------------------------------------- SCRIPT.BM
 
 SUB TestScriptdateIsFixedUnderAScript

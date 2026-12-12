@@ -406,7 +406,8 @@ DIM SHARED game_over, victory_side, saves_exist
 ' The options.
 DIM SHARED opt_players, opt_graphics, opt_sound, opt_pause!, opt_difficulty, opt_alt_colors, opt_ai_aggression
 DIM SHARED opt_winter_campaigns, opt_event_balance, opt_realism, opt_history
-' TRUE while Autosave is on: the game is saved to AUTOSAVE_FILE after each action (cws.bas).
+' TRUE while Autosave is on: the game is saved to AUTOSAVE_FILE as it begins, at each turn's end
+' and after a Load (cws.bas, menu_load_game).
 DIM SHARED opt_autosave
 ' The rules, the income and the computer's strength.
 DIM SHARED rule_attack_loss, rule_defend_loss, rule_strength_cap, union_income_bonus, total_income, ai_strength_ratio!

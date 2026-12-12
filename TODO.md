@@ -29,10 +29,35 @@ game plays changes the recorded screens.
   not win before the clock ran out. Before the fixes G25 to G28 it was 69 to 31 (`docs\rule-changes.md`).
   Found 2026-11-15. Whether people find the same is the next check (user, 2026-11-16): games played by
   hand, as each side. Possible causes to measure with autoplay: the time limit itself, the Union's
-  computer being too cautious to take Richmond, and the scenario's starting forces. On
+  computer being too cautious to take Richmond, and the scenario's starting forces. The design
+  review of 2026-12-11 ([docs/design-review.md](docs/design-review.md), finding 2) adds the economy:
+  in a two-player game on the standard map the Rebels earn about 341 a month and the Union 290, though
+  the manual's premise is "superior Union resources". The alternate map, which DOS version 1.54
+  rebalanced, gives the Union the larger income. Next runs: autoplay on the alternate map, then on the
+  standard map with the two-player bonus paid. On
   2026-11-21 the same games gave 76 to 24 with G34 (events in two-player games), and 78 to 22 with
   G35 to G47 as well; 43 games ended at the time limit. G35 to G47 changed the winner of 14 games,
   8 toward the Rebels and 6 toward the Union (sign test p = 0.79): no measurable change.
+- **The help says the side with the most victory points wins.** `docs\CWSDOC.TXT` ("Object of the
+  Game") says so, as the DOS help did. The code ends the game with the first side to meet an end
+  condition, and the Rebels win at the time limit whatever the points. The points are the Hall of Fame
+  score. `docs\CWS.DOC` section 1.4 also promises 100 points to the side that ends the game, which the
+  code gives only for wiping out the enemy, and says a capital is worth 50 more points, where taking
+  one moves 100. Make the help and the manual say what the code does. Design review of 2026-12-11,
+  finding 1 ([docs/design-review.md](docs/design-review.md)).
+- **Balance in a two-player game.** The two-player Union bonus (`union_bonus_two_players`, 150 a
+  month at Even) is worked out but never paid: `turn_collect_income` adds the bonus only when the
+  computer plays the Union. And the month is worked out with the Union as the current side, so
+  `balance_help` can give the battle bonus to Rebel armies but never to Union ones: Union++ changes
+  nothing in a two-player game. Both are in DOS (`unionplus`, `CWSTRAT.BAS:158` and `:842`).
+  Whether to pay the bonus waits for the autoplay runs in the item above. Design review of
+  2026-12-11, finding 2.
+- **The computer weighs an attack by the ratio of sizes.** `ai_odds!` (`ai\army.bm`) divides the
+  sizes by the fort's factor and leaves out the leaders, the defender's supply and the steps of the
+  real chance. It takes 2 to 1 against a fort of 1 for even odds, where the attacker wins 4%. The same
+  in DOS (`CWSTRAT2.BAS:350`). It could use the chance that `battle_strengths` and `battle_fight`
+  give, as the battle screen could ("Battle odds that match the roll", below). Design review of
+  2026-12-11, finding 4.
 - **A riot that finds no city still takes the month's event.** `event_possible` (`rules\events.bm`)
   allows "city neutral" always. So when `event_riot_city` finds no city, or Realism is off, the riot is
   still the month's event. The player sees only the banner, and the events after it in the list are not
@@ -60,7 +85,10 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   attacker wins 81%; 2 against 1 shows 66%, true 83%; 4 against 7 shows 36%, true 8% (by the formula and by
   a simulation of the roll, 2026-11-14). The manual (`docs\CWS.DOC`, section 7.3) calls the odds "A GUIDE
   ONLY", calculated "separately" from the combat, so this is as designed. Showing the true chance changes the
-  screen of every battle, not the battles, and the manual's sentence would need rewording.
+  screen of every battle, not the battles, and the manual's sentence would need rewording. The same
+  section says the odds "should provide a good indicator of who is likely to win", so the author may
+  have meant the gentler curve that the odds show; making the roll follow them is the other choice, with
+  forts kept strong (design review of 2026-12-11, finding 3).
 - **Records for the armies.** Phase 10 closed with no records (`docs\archived\devnotes-completed.md`, "Phase 10:
   records"). Join copies some of an army's fields and four places clear a slot, each clearing different fields.
   If those clears and copies were made the same, an `armies(i)` record with one copy and one clear would be

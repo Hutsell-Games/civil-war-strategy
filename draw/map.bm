@@ -122,6 +122,8 @@ SUB draw_city (city)
         PUT (x - 6, y - 6), pic_capital(), PSET
         LINE (x + 9, y - 4)-(x + 15, y + 4), 0, BF
         LINE (x + 8, y - 5)-(x + 13, y + 2), 3, BF
+        ' The game's own DRAW scale: a menu's VIEW leaves S4, and the mark is drawn again mid-month.
+        DRAW "S8"
         PSET (x + 8, y - 4)
         SELECT CASE city_fort(city)
             CASE 1

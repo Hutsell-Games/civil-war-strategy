@@ -107,7 +107,7 @@ SUB menu_load_game
     CALL turn_reset_commands
     ' The game loaded is the autosave from now on.
     IF opt_autosave THEN
-        CALL save_game(AUTOSAVE_SLOT)
+        CALL save_game_file(AUTOSAVE_SLOT)
     END IF
 END SUB
 

@@ -19,6 +19,9 @@ SUB draw_cannon
     LINE (528, 80)-(DRAW_RIGHT, 310), 3, BF
     LINE (528, 310)-(DRAW_RIGHT, 435), 2, BF
     LINE (528, 405)-(DRAW_RIGHT, 420), 0, BF
+    ' DRAW's scale is the game's own: a menu's VIEW and a CLS set it back to S4, and other
+    ' pictures leave their own.
+    DRAW "S8"
     PSET (580, 380), 0
 
     DRAW "BR15"

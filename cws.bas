@@ -86,7 +86,7 @@ DO
     ' The game is the autosave from its start, so that the autosave of a game before it, one
     ' that has ended included, is not offered again.
     IF opt_autosave THEN
-        CALL save_game(AUTOSAVE_SLOT)
+        CALL save_game_file(AUTOSAVE_SLOT)
     END IF
     new_game = FALSE
     DO
@@ -172,7 +172,7 @@ DO
             ' the turn has done so far (a load opens Troops, Moves and Ships again), so it is taken
             ' only here. A game that has ended is not saved.
             IF opt_autosave AND NOT game_over THEN
-                CALL save_game(AUTOSAVE_SLOT)
+                CALL save_game_file(AUTOSAVE_SLOT)
             END IF
         END IF
     LOOP UNTIL new_game

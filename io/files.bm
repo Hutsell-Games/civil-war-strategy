@@ -304,6 +304,14 @@ END SUB
 ' Then come the tuning knobs and the game's battle totals.
 ' The menu of the slots is menu_save_game (ui/files.bm).
 SUB save_game (slot)
+    CALL save_game_file(slot)
+    CALL config_write(current_side)
+END SUB
+
+' Writes the game to the slot's file only, as save_game does, and leaves cws.cfg as it is.
+' Autosave calls it at each turn's end, so that the settings are still kept only by Save and
+' New Game, and a two-player game's autosave does not make the Rebels cws.cfg's side.
+SUB save_game_file (slot)
     DIM army AS INTEGER
     DIM city AS INTEGER
     DIM side AS INTEGER
@@ -343,8 +351,6 @@ SUB save_game (slot)
     ' The game's battle totals. Those of all games are in cws.cfg.
     WRITE #file_num, side_battles_won(SIDE_UNION), side_battles_won(SIDE_REBEL), side_casualties&(SIDE_UNION), side_casualties&(SIDE_REBEL)
     CLOSE #file_num
-
-    CALL config_write(current_side)
 END SUB
 
 ' Notes whether a saved game is on the disk, so that the Files menu shows Load, or "-" when

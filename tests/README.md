@@ -109,10 +109,11 @@ python tests\autoplay.py compare native.json wasm.json        # "games that ende
 - `record` leaves the wasm build out: the recorded screens come from the native build.
 - A page whose program crashes does not end. The run waits for the script's timeout, and so does the
   second run that `check` makes for the PNG.
-- All 44 scripts take about 11 minutes with four jobs, without the waits below.
-- CI runs them in the job `scripts-wasm` of `.github\workflows\build.yml`, with two jobs, on Linux.
+- On the host, the 44 scripts of 2026-11-29 took about 11 minutes with four jobs, without the waits below.
+- CI runs them in the job `scripts-wasm` of `.github\workflows\build.yml`, with two jobs, on Linux: the
+  49 scripts took about 6 minutes there on 2026-12-11, the game's build included.
 
-On 2026-11-29 all 44 scripts passed in the wasm build.
+On 2026-12-11 all 49 scripts passed in the wasm build, in CI.
 
 In that run the launcher of `pass-rebel-1861` wrote its screens and then took more than ten minutes to
 end; the script passed. It ended at once in a run before.

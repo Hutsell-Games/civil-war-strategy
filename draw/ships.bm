@@ -551,6 +551,7 @@ END SUB
 ' The cross over a ship that was sunk.
 SUB draw_ship_sunk (x, y)
     PSET (x, y)
-    DRAW "S10C15G5F5G3H5G5H3E5H5E3F5E5F3"
+    ' Drawn at S10, and the game's own scale, S8, is set back after it.
+    DRAW "S10C15G5F5G3H5G5H3E5H5E3F5E5F3S8"
     CALL paint_fill(x - 3, y + 1, 12, 15)
 END SUB

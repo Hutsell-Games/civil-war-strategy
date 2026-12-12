@@ -20,6 +20,10 @@ source rather than extending version 1.61.
 - A fleet's ship icon is always the same size. Before, it was drawn at half size
   in sea fights and sometimes on the map, too large after a ship was sunk, and a
   new ironclad was drawn on top of the wooden ship already there.
+- The battle screen's cannon is always the same size. After a menu during the
+  month, such as choosing where an army retreats, the month's later battles drew it
+  at half size. A capital's fort mark, drawn again on the map, could be half size
+  too.
 - The victory pictures are whole again. The Capitol's wings and columns were
   drawn at half size, and the Rebel picture's landscape covered only half the
   screen, with a magenta sky.

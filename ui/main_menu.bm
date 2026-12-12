@@ -53,7 +53,8 @@ SUB menu_main_railroad
         LOCATE 4, PANEL_TEXT_COL
         PRINT "RAILROAD MOVE"
         PSET (550, 20), 0
-        DRAW "C15S12" + TRAIN_OUTLINE$ + "U9L2U5R1BF4"
+        ' The train is drawn at S12 and the game's own scale, S8, is set back, as draw_train does.
+        DRAW "C15S12" + TRAIN_OUTLINE$ + "U9L2U5R1BF4S8"
         side_color = side_color_of(current_side)
         CALL paint_at_pen(side_color, 15)
         COLOR COLOR_WHITE
