@@ -460,8 +460,10 @@ DIM SHARED event_city, event_army
 ' loaded by show_title. The other pictures are loaded when drawn (draw_picture, draw/pictures.bm).
 DIM SHARED pic_capital(CAPITAL_BUFFER_SIZE)
 DIM SHARED pic_mountain AS LONG
-' A copy of the map without its cities and marks, kept by draw_map_area for draw_map_restore.
+' A copy of the map without its cities and marks, kept by draw_map_area for draw_map_put_bare.
 DIM SHARED map_base AS LONG
+' A copy of the map with its cities, roads and names but no flags, kept by draw_map_marks for draw_map_restore.
+DIM SHARED map_before_flags AS LONG
 ' The screen, 1280 by 960 pixels in the 16 colors of SCREEN 12, and the font of its text. Both are
 ' made once, by window_open (cws.bas); screen_show (ui/screen.bm) shows the screen.
 DIM SHARED screen_image AS LONG

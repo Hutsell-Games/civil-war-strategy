@@ -24,6 +24,8 @@ source rather than extending version 1.61.
   month, such as choosing where an army retreats, the month's later battles drew it
   at half size. A capital's fort mark, drawn again on the map, could be half size
   too.
+- An army leaving a city, or a train that has arrived, no longer cuts the river,
+  the coast or the road under its flag until the month's end.
 - The victory pictures are whole again. The Capitol's wings and columns were
   drawn at half size, and the Rebel picture's landscape covered only half the
   screen, with a magenta sky.

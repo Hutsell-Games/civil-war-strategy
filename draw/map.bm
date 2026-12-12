@@ -438,11 +438,25 @@ SUB draw_stack_markers (side)
     NEXT army
 END SUB
 
-' Puts back a box of the bare map, as draw_map_area kept it before the cities and the marks
-' went on: the land, the sea, the borders and the rivers.
+' Puts back a box of the map as draw_map_marks kept it before the flags: the land, the rivers, the
+' roads, the cities and their names. With no copy, as after a theme that failed, paints it green.
 SUB draw_map_restore (x0, y0, x1, y1)
+    IF map_before_flags < -1 THEN
+        _PUTIMAGE (x0, y0), map_before_flags, 0, (x0, y0)-(x1, y1)
+    ELSE
+        LINE (x0, y0)-(x1, y1), 2, BF
+    END IF
+END SUB
+
+' Frees the two copies of the map, which hold the screen's font (the Theme menu).
+SUB map_free_copies
     IF map_base < -1 THEN
-        _PUTIMAGE (x0, y0), map_base, 0, (x0, y0)-(x1, y1)
+        _FREEIMAGE map_base
+        map_base = 0
+    END IF
+    IF map_before_flags < -1 THEN
+        _FREEIMAGE map_before_flags
+        map_before_flags = 0
     END IF
 END SUB
 
@@ -544,7 +558,7 @@ SUB draw_map_put_bare
 END SUB
 
 ' Draws the bare map over its area: the land, the sea, the borders, the rivers and the mountains.
-' It keeps a copy in map_base, for draw_map_put_bare and draw_map_restore.
+' It keeps a copy in map_base, for draw_map_put_bare.
 SUB draw_map_bare
     LINE (1, 16)-(MAP_RIGHT, 440), 0, BF
     LINE (1, 16)-(MAP_RIGHT, 440), 10, B
@@ -829,7 +843,7 @@ SUB draw_map_bare
     LINE (430, 66)-(400, 100), 1 ' Shenandoah River
     LINE -(380, 120), 1
 
-    ' The bare map, for draw_map_restore.
+    ' The bare map, for draw_map_put_bare.
     IF map_base < -1 THEN
         _FREEIMAGE map_base
     END IF
@@ -851,6 +865,12 @@ SUB draw_map_marks
         CALL draw_city_names
     END IF
     CALL draw_commerce_box(raiding_side)
+
+    ' The map so far, for draw_map_restore.
+    IF map_before_flags < -1 THEN
+        _FREEIMAGE map_before_flags
+    END IF
+    map_before_flags = _COPYIMAGE(0)
 
     ' A train with an army aboard, beside the city it left. The flag of an army still in the city
     ' goes over it, as when the train was sent (railroad_start).

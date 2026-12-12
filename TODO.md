@@ -137,13 +137,11 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   A 5-digit total (10 million men, about 30 wars at 300,000 each) prints as `" 12345 "`. The Rebel column
   then runs past the box to x 408, and the Union column's trailing space covers the divider at x 345. Print
   the numbers at a fixed width, right-aligned in their boxes (found 2026-11-25, review of `ui\reports.bm`).
-- **An army marching out of a city still cuts the river under its flag.** `draw_erase_flag`
-  (`draw\icons.bm`) paints a green box over the flag. `animate_army` calls it when the last army leaves a
-  city during the month's moves, and `draw_train` when it erases a train. The box cuts the river or coast
-  under it, as at Harper's Ferry, until `draw_map_area` redraws the map at the month's end. Make it put
-  back the bare map with `draw_map_restore` and draw the city's mark again, as `MapMark.EraseArmy` does
-  since U42 (`docs\devnotes.md`). Screens in the middle of the month change, so the scripts need
-  recording again (found 2026-11-27, review of U42).
+- **The old capital's star stays after the Capital command.** `menu_move_capital` (`ui\city.bm`) calls
+  `draw_cities`, which draws the old capital as a plain city (`draw_city`, `draw\map.bm`): a dot of radius 4
+  over a star of 13 by 13 pixels, with nothing erased first. So the star's points and the capital's fort box
+  beside it (x + 8 to x + 15) stay until the month's end. Put the map back under the old star before the dot
+  is drawn. Seen in the code, not on screen (2026-12-12, review of the map copy for erased flags).
 - **Vary Start gives each fleet `10 * RND` ships** (`rules\setup.bm` lines 73 and 77). That is a random
   size, not the fleet limit, so it stays 10 rather than `MAX_FLEET_SHIPS`.
 - **`fleet_city() = 0`, "the side has no fleet", has no constant.** Its tests read `fleet_exists(side)`
@@ -209,6 +207,5 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   - City 0's owner stands for "the port of a side with no fleet" (`navy_mark_side`). `ai_raise_forces`
     and `navy_can_invade` read it through `city_owner(fleet_city(side))`.
   - Army 0 is the scratch army of Join and is never cleared after it.
-- **A literal side.** `army_get_commander(2, army_slot)` in `menu_army_detach` should be `SIDE_REBEL`.
 - **Forced choices.** Relieve loops until a row is picked, so Esc does not back out. The Capital command takes the money before the city is picked, and picking the same capital
   still pays (documented in `menu_move_capital`).

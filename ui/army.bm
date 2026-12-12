@@ -454,7 +454,7 @@ SUB menu_army_detach (again)
     IF city < 1 OR army < 1 THEN
         EXIT SUB
     END IF
-    CALL army_get_commander(2, army_slot)
+    CALL army_get_commander(SIDE_REBEL, army_slot)
     IF army_slot = 0 THEN
         EXIT SUB
     END IF

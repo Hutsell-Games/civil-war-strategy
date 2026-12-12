@@ -127,7 +127,7 @@ SUB theme_load_fonts
         EXIT SUB
     END IF
     ' The screen lets go of the old font before it is freed. No other image may hold it:
-    ' _FREEFONT fails while one does, so the Theme menu frees map_base first.
+    ' _FREEFONT fails while one does, so the Theme menu frees the copies of the map first.
     IF screen_image < -1 THEN
         _FONT text_font, screen_image
     END IF

@@ -224,12 +224,9 @@ SUB menu_option_theme
     IF menu_choice < 1 OR menu_choice > theme_count THEN
         EXIT SUB
     END IF
-    ' The copy of the bare map holds the screen's font, which _FREEFONT refuses to free while any
-    ' image uses it. draw_map makes the copy again.
-    IF map_base < -1 THEN
-        _FREEIMAGE map_base
-        map_base = 0
-    END IF
+    ' The copies of the map hold the screen's font, which _FREEFONT refuses to free while any
+    ' image uses it. draw_map makes them again.
+    CALL map_free_copies
     IF NOT theme_change(menu_choice) THEN
         CALL say_in_pieces(theme_error$, PAUSE_LONG)
         CALL clear_bottom_line
