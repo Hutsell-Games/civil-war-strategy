@@ -239,10 +239,10 @@ END SUB
 SUB report_intelligence
     DIM army AS INTEGER
     DIM box_width AS INTEGER
-    DIM j AS INTEGER
+    DIM box_line AS INTEGER
     DIM side_color AS INTEGER
-    DIM x AS INTEGER
-    DIM y AS INTEGER
+    DIM column AS INTEGER
+    DIM row AS INTEGER
     side_color = side_color_of(current_side)
     CALL draw_map
     FOR army = side_first_army(current_side) TO side_last_army(current_side)
@@ -250,29 +250,28 @@ SUB report_intelligence
         ' the screen, which stopped the game (U17).
         IF army_in_city(army) THEN
             COLOR side_color
-            x = city_x(army_city(army))
-            y = city_y(army_city(army))
             box_width = 10
             IF army_size(army) < 1000 THEN
                 box_width = 9
             END IF
-            x = x / 8 - 2
-            y = y / 16
-            y = at_most(y, 26)
-            FOR j = 0 TO 3
-                LOCATE y + j, x
+            ' The box's text cell, from the city's pixels.
+            column = city_x(army_city(army)) / 8 - 2
+            row = city_y(army_city(army)) / 16
+            row = at_most(row, 26)
+            FOR box_line = 0 TO 3
+                LOCATE row + box_line, column
                 PRINT SPACE$(box_width);
-            NEXT j
-            LOCATE y, x
+            NEXT box_line
+            LOCATE row, column
             PRINT "Siz:";
             CALL print_army_size(army)
-            LOCATE y + 1, x
+            LOCATE row + 1, column
             PRINT "Ldr:"; army_leader_rating(army)
-            LOCATE y + 2, x
+            LOCATE row + 2, column
             PRINT "Xpr:"; army_experience(army)
-            LOCATE y + 3, x
+            LOCATE row + 3, column
             PRINT "Sup:"; army_supply(army);
-            LINE (8 * (x - 1) - 1, 16 * (y - 1) - 1)-(8 * (x + box_width - 1) + 1, 16 * (y + 3) + 1), 15, B
+            LINE (8 * (column - 1) - 1, 16 * (row - 1) - 1)-(8 * (column + box_width - 1) + 1, 16 * (row + 3) + 1), 15, B
             CALL wait_seconds(1)
         END IF
     NEXT army

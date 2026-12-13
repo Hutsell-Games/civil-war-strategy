@@ -19,7 +19,7 @@ The build is not committed (`.gitignore`). It takes the name of the DOS program,
 workflow (`.github\workflows\build.yml`) builds the game too. It runs on each
 merge into `main`, and by hand once it is on `main` (Actions, Build, Run workflow). Its artifact
 `civil-war-strategy` holds the game with its data files, ready to play. The workflow then runs the tests
-(Python tests and unit tests on Windows, the whole-game scripts on Linux).
+(Python tests and unit tests on Windows, the whole-game scripts on Linux, natively and in the wasm build).
 
 Run the program in `build`, as Run in VS Code does. Each build copies the game's data files there
 (`[build]` `copy` in `qb64rust.toml`): `CWS.CFG`, `HISCORE.CWS`, `graphics`, `scenarios` and `themes`. A file is

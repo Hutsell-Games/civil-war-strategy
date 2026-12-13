@@ -6,6 +6,41 @@ source rather than extending version 1.61.
 
 ## Unreleased
 
+### Saved games
+
+- The game saves itself to `autosave.sav` when it begins, at each turn's
+  end and after a Load. Load and Resume Saved Game list that game first, as
+  "A Autosave". Autosave, a new row of Files, turns it off or on again; a
+  check mark shows it is on, and `CWS.CFG` keeps the setting. A game that has
+  ended keeps its autosave until the next game begins, which saves itself
+  at once.
+
+### The screen
+
+- A fleet's ship icon is always the same size. Before, it was drawn at half size
+  in sea fights and sometimes on the map, too large after a ship was sunk, and a
+  new ironclad was drawn on top of the wooden ship already there.
+- The battle screen's cannon is always the same size. After a menu during the
+  month, such as choosing where an army retreats, the month's later battles drew it
+  at half size. A capital's fort mark, drawn again on the map, could be half size
+  too.
+- An army leaving a city, or a train that has arrived, no longer cuts the river,
+  the coast or the road under its flag until the month's end.
+- The victory pictures are whole again. The Capitol's wings and columns were
+  drawn at half size, and the Rebel picture's landscape covered only half the
+  screen, with a magenta sky.
+- The window no longer opens with its bottom under the taskbar or off the
+  screen. On a desktop under 1072 pixels high it is made smaller, and when
+  Windows opens it too low it moves to the middle of the screen.
+
+### Documentation
+
+- The F1 help no longer says that the side with the most victory points wins,
+  as the DOS help did. It and the manual (section 1.4) now say what the game
+  has always done: the first side to reach an end of game condition wins, the
+  Confederates win when time runs out, and the points are the Hall of Fame
+  score.
+
 ## Version 1.8
 
 Released December 6, 2026. The title screen, manual and quick reference show version 1.8.

@@ -109,9 +109,11 @@ python tests\autoplay.py compare native.json wasm.json        # "games that ende
 - `record` leaves the wasm build out: the recorded screens come from the native build.
 - A page whose program crashes does not end. The run waits for the script's timeout, and so does the
   second run that `check` makes for the PNG.
-- All 44 scripts take about 11 minutes with four jobs, without the waits below.
+- On the host, the 44 scripts of 2026-11-29 took about 11 minutes with four jobs, without the waits below.
+- CI runs them in the job `scripts-wasm` of `.github\workflows\build.yml`, with two jobs, on Linux: the
+  49 scripts took about 6 minutes there on 2026-12-11, the game's build included.
 
-On 2026-11-29 all 44 scripts passed in the wasm build.
+On 2026-12-11 all 49 scripts passed in the wasm build, in CI.
 
 In that run the launcher of `pass-rebel-1861` wrote its screens and then took more than ten minutes to
 end; the script passed. It ended at once in a run before.
@@ -287,7 +289,7 @@ it recruits, moves, builds ships, fights and wins.
 | `pass-<side>-<seed>` | The game ends at the first victory condition the computer reaches, after 1 to 14 turns. Eight games: the seeds 1861 to 1864 as each side, each seed with settings of its own (the map's detail, the play balance, the computer's aggression, random events, realism). `pass-<side>-altmap`: two more on the alternate map |
 | `war-<side>-<seed>` | The player first turns off every victory condition but the time limit (Utility, End Cond). The game lasts 10 to 24 turns, until the player's side has no army left. `war-union-1866`, `war-rebel-1867`, and `war-union-altmap` and `war-rebel-altmap` on the alternate map |
 
-Each takes a digest at every main menu, names the commander "Tester" when the Hall of Fame asks, and quits.
+Each takes a digest at every main menu and at the winner's picture, names the commander "Tester" when the Hall of Fame asks, and quits.
 Each runs with history on and checks the history file `cws.his` and `HISCORE.CWS` after the run. The history
 file names every battle and event of the game, so a change in how a game goes shows there even when no digest
 catches it.

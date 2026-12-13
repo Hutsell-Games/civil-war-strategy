@@ -201,8 +201,10 @@ As play progresses, the score will not instantly track the
 performance on battlefield, but rather will "lag" slightly.
 
 The game continues until one side achieves an end game
-condition. (See End Game Conditions under the "Utility"
-submenu). A side that wipes out all the enemy's armies
+condition, and that side wins. (See End Game Conditions
+under the "Utility" submenu.) Victory points do not decide
+the winner: they are the score for the high score file.
+A side that wipes out all the enemy's armies
 receives 300 victory points and a bonus of 100 more. No
 other way of ending the game gives a bonus.
 

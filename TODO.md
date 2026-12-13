@@ -6,14 +6,8 @@ Open work on the QB64 port. Remove an item when it is done. The plan is
 ## The tests
 
 - **A game that reaches March 1865 with the computer active.** The generated games end sooner, because a
-  player who only ends turns is beaten in 1 to 20 turns. `union-time` and `two-player` reach the time limit
+  player who only ends turns is beaten in 1 to 24 turns. `union-time` and `two-player` reach the time limit
   with a passive computer or none.
-- **The count of lines that no test runs is out of date.** `docs\modernize-plan.md` ("Lines that no test
-  runs") keeps the table of 2026-11-15, 11 lines in 8 rows, and `tests\README.md` says 18. The
-  report of 2026-11-26 has 209 of 7,978. On 2026-11-24
-  `python tests\play.py coverage --unit-tests` reported 225 lines not run of 7,961. The most are in
-  `ui\army.bm` (26), `ai\navy.bm` (24), `io\tuning_knobs.bm` (20) and `ui\turn.bm` (14). Find out
-  first whether tests were lost or the earlier count left lines out, then fix the numbers or add tests.
 
 ## The game
 
@@ -29,10 +23,28 @@ game plays changes the recorded screens.
   not win before the clock ran out. Before the fixes G25 to G28 it was 69 to 31 (`docs\rule-changes.md`).
   Found 2026-11-15. Whether people find the same is the next check (user, 2026-11-16): games played by
   hand, as each side. Possible causes to measure with autoplay: the time limit itself, the Union's
-  computer being too cautious to take Richmond, and the scenario's starting forces. On
+  computer being too cautious to take Richmond, and the scenario's starting forces. The design
+  review of 2026-12-11 ([docs/design-review.md](docs/design-review.md), finding 2) adds the economy:
+  in a two-player game on the standard map the Rebels earn about 341 a month and the Union 290, though
+  the manual's premise is "superior Union resources". The alternate map, which DOS version 1.54
+  rebalanced, gives the Union the larger income. Next runs: autoplay on the alternate map, then on the
+  standard map with the two-player bonus paid. On
   2026-11-21 the same games gave 76 to 24 with G34 (events in two-player games), and 78 to 22 with
   G35 to G47 as well; 43 games ended at the time limit. G35 to G47 changed the winner of 14 games,
   8 toward the Rebels and 6 toward the Union (sign test p = 0.79): no measurable change.
+- **Balance in a two-player game.** The two-player Union bonus (`union_bonus_two_players`, 150 a
+  month at Even) is worked out but never paid: `turn_collect_income` adds the bonus only when the
+  computer plays the Union. And the month is worked out with the Union as the current side, so
+  `balance_help` can give the battle bonus to Rebel armies but never to Union ones: Union++ changes
+  nothing in a two-player game. Both are in DOS (`unionplus`, `CWSTRAT.BAS:158` and `:842`).
+  Whether to pay the bonus waits for the autoplay runs in the item above. Design review of
+  2026-12-11, finding 2.
+- **The computer weighs an attack by the ratio of sizes.** `ai_odds!` (`ai\army.bm`) divides the
+  sizes by the fort's factor and leaves out the leaders, the defender's supply and the steps of the
+  real chance. It takes 2 to 1 against a fort of 1 for even odds, where the attacker wins 4%. The same
+  in DOS (`CWSTRAT2.BAS:350`). It could use the chance that `battle_strengths` and `battle_fight`
+  give, as the battle screen could ("Battle odds that match the roll", below). Design review of
+  2026-12-11, finding 4.
 - **A riot that finds no city still takes the month's event.** `event_possible` (`rules\events.bm`)
   allows "city neutral" always. So when `event_riot_city` finds no city, or Realism is off, the riot is
   still the month's event. The player sees only the banner, and the events after it in the list are not
@@ -60,7 +72,10 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   attacker wins 81%; 2 against 1 shows 66%, true 83%; 4 against 7 shows 36%, true 8% (by the formula and by
   a simulation of the roll, 2026-11-14). The manual (`docs\CWS.DOC`, section 7.3) calls the odds "A GUIDE
   ONLY", calculated "separately" from the combat, so this is as designed. Showing the true chance changes the
-  screen of every battle, not the battles, and the manual's sentence would need rewording.
+  screen of every battle, not the battles, and the manual's sentence would need rewording. The same
+  section says the odds "should provide a good indicator of who is likely to win", so the author may
+  have meant the gentler curve that the odds show; making the roll follow them is the other choice, with
+  forts kept strong (design review of 2026-12-11, finding 3).
 - **Records for the armies.** Phase 10 closed with no records (`docs\archived\devnotes-completed.md`, "Phase 10:
   records"). Join copies some of an army's fields and four places clear a slot, each clearing different fields.
   If those clears and copies were made the same, an `armies(i)` record with one copy and one clear would be
@@ -109,13 +124,11 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   A 5-digit total (10 million men, about 30 wars at 300,000 each) prints as `" 12345 "`. The Rebel column
   then runs past the box to x 408, and the Union column's trailing space covers the divider at x 345. Print
   the numbers at a fixed width, right-aligned in their boxes (found 2026-11-25, review of `ui\reports.bm`).
-- **An army marching out of a city still cuts the river under its flag.** `draw_erase_flag`
-  (`draw\icons.bm`) paints a green box over the flag. `animate_army` calls it when the last army leaves a
-  city during the month's moves, and `draw_train` when it erases a train. The box cuts the river or coast
-  under it, as at Harper's Ferry, until `draw_map_area` redraws the map at the month's end. Make it put
-  back the bare map with `draw_map_restore` and draw the city's mark again, as `MapMark.EraseArmy` does
-  since U42 (`docs\devnotes.md`). Screens in the middle of the month change, so the scripts need
-  recording again (found 2026-11-27, review of U42).
+- **The old capital's star stays after the Capital command.** `menu_move_capital` (`ui\city.bm`) calls
+  `draw_cities`, which draws the old capital as a plain city (`draw_city`, `draw\map.bm`): a dot of radius 4
+  over a star of 13 by 13 pixels, with nothing erased first. So the star's points and the capital's fort box
+  beside it (x + 8 to x + 15) stay until the month's end. Put the map back under the old star before the dot
+  is drawn. Seen in the code, not on screen (2026-12-12, review of the map copy for erased flags).
 - **Vary Start gives each fleet `10 * RND` ships** (`rules\setup.bm` lines 73 and 77). That is a random
   size, not the fleet limit, so it stays 10 rather than `MAX_FLEET_SHIPS`.
 - **`fleet_city() = 0`, "the side has no fleet", has no constant.** Its tests read `fleet_exists(side)`
@@ -124,8 +137,7 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
 - **An army without supply moves last**: `move_order_key(army) = 900 + army` (`rules\turn.bm` line 273). The 900
   is a sort key below `MOVE_KEY_NONE` (999), not a special value, so it stays.
 - **Tests of `menu_choice` by sign keep their numbers** (`> 0`, `< 0`, `< 1`); see
-  `docs\archived\devnotes-completed.md`, "Constants", section 2. Those of `army_order()` read `army_has_move` and `army_has_acted`
-  since 2026-11-13.
+  `docs\archived\devnotes-completed.md`, "Constants", section 2. Those of `army_order()` read `army_has_move` and `army_has_acted`.
 - **The loops over the victory rules keep their numbers**: `FOR rule = 1 TO 6` when the rules are read
   (`io\files.bm` line 60) and `FOR rule = 2 TO 6` in `menu_victory_conditions` (`ui\reports.bm` line 30), which
   also maps a rule to a menu row (`rule - 1`).
@@ -182,6 +194,5 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   - City 0's owner stands for "the port of a side with no fleet" (`navy_mark_side`). `ai_raise_forces`
     and `navy_can_invade` read it through `city_owner(fleet_city(side))`.
   - Army 0 is the scratch army of Join and is never cleared after it.
-- **A literal side.** `army_get_commander(2, army_slot)` in `menu_army_detach` should be `SIDE_REBEL`.
 - **Forced choices.** Relieve loops until a row is picked, so Esc does not back out. The Capital command takes the money before the city is picked, and picking the same capital
   still pays (documented in `menu_move_capital`).

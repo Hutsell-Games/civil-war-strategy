@@ -1,13 +1,15 @@
 ' The map: its line work (draw_map), the cities and their names, the fleets, and the markers
 ' of armies and moves (draw_map_marker, draw_stack_markers).
 
+' MoveLine, Recruit (yellow box), Explosion, EraseArmy, EraseLine, FlashFrame, Box, Restore, Pointer, Road
 SUB draw_map_marker (from_city, to_city, mark AS MapMark)
     DIM x AS INTEGER
     DIM y AS INTEGER
-    DIM x1 AS INTEGER
-    DIM y1 AS INTEGER
-    DIM i AS INTEGER
-    DIM j AS INTEGER
+    DIM to_x AS INTEGER
+    DIM to_y AS INTEGER
+    DIM half_size AS INTEGER
+    DIM flash AS INTEGER
+    DIM radius AS INTEGER
     IF from_city < 1 OR from_city > MAX_CITIES THEN
         EXIT SUB
     END IF
@@ -16,41 +18,41 @@ SUB draw_map_marker (from_city, to_city, mark AS MapMark)
     END IF
     x = flag_x(from_city)
     y = flag_y(from_city)
-    x1 = city_x(to_city)
-    y1 = city_y(to_city)
+    to_x = city_x(to_city)
+    to_y = city_y(to_city)
     SELECT CASE mark
         CASE MapMark.MoveLine
-            CALL line_styled(x, y, x1, y1, 15, &HF0F0&)
+            CALL line_styled(x, y, to_x, to_y, 15, &HF0F0&)
 
         CASE MapMark.Recruit
-            FOR i = 6 TO 8
-                LINE (x - i, y - i + 3)-(x + i, y + i - 3), 14, B
-            NEXT i
+            FOR half_size = 6 TO 8
+                LINE (x - half_size, y - half_size + 3)-(x + half_size, y + half_size - 3), 14, B
+            NEXT half_size
             CALL wait_seconds(.1)
 
         CASE MapMark.Explosion
             x = city_x(from_city)
             y = city_y(from_city)
             CALL screen_snapshot(x, y, SnapshotAction.Save)
-            FOR j = 1 TO 3
-                FOR i = 4 TO 10 STEP 1
-                    CIRCLE (x, y), i, 4
+            FOR flash = 1 TO 3
+                FOR radius = 4 TO 10
+                    CIRCLE (x, y), radius, 4
                     CALL paint_fill(x, y, 14, 4)
                     ' Not sound_effect: the RND is drawn only with the sound on, as in the original.
                     IF opt_sound >= SOUND_EFFECTS THEN
                         SOUND 37 + 50 * RND, .03
                     END IF
-                NEXT i
+                NEXT radius
                 CALL wait_seconds(.1)
                 CALL screen_snapshot(x, y, SnapshotAction.Restore)
-            NEXT j
+            NEXT flash
 
         CASE MapMark.EraseArmy
             IF city_army(from_city) = 0 THEN
                 CALL draw_map_restore(x - 8, y - 6, x + 10, y + 8)
             END IF
-            IF x1 + y1 > 0 THEN
-                CALL line_styled(x, y, x1, y1, 2, &HF0F0&)
+            IF to_x + to_y > 0 THEN
+                CALL line_styled(x, y, to_x, to_y, 2, &HF0F0&)
             END IF
             ' The flag of an army still in the city covers a corner of the city's mark.
             IF city_army(from_city) = 0 THEN
@@ -58,8 +60,8 @@ SUB draw_map_marker (from_city, to_city, mark AS MapMark)
             END IF
 
         CASE MapMark.EraseLine
-            IF x1 + y1 > 0 THEN
-                CALL line_styled(x, y, x1, y1, 2, &HF0F0&)
+            IF to_x + to_y > 0 THEN
+                CALL line_styled(x, y, to_x, to_y, 2, &HF0F0&)
             END IF
 
         CASE MapMark.FlashFrame
@@ -94,7 +96,7 @@ SUB draw_map_marker (from_city, to_city, mark AS MapMark)
             CALL paint_fill(x - 2, y - 1, 15, 12)
 
         CASE MapMark.Road
-            CALL line_styled(x + 12, y + 11, x1, y1, 0, &H1111&)
+            CALL line_styled(x + 12, y + 11, to_x, to_y, 0, &H1111&)
     END SELECT
 END SUB
 
@@ -122,6 +124,8 @@ SUB draw_city (city)
         PUT (x - 6, y - 6), pic_capital(), PSET
         LINE (x + 9, y - 4)-(x + 15, y + 4), 0, BF
         LINE (x + 8, y - 5)-(x + 13, y + 2), 3, BF
+        ' The game's own DRAW scale: a menu's VIEW leaves S4, and the mark is drawn again mid-month.
+        DRAW "S8"
         PSET (x + 8, y - 4)
         SELECT CASE city_fort(city)
             CASE 1
@@ -436,11 +440,25 @@ SUB draw_stack_markers (side)
     NEXT army
 END SUB
 
-' Puts back a box of the bare map, as draw_map_area kept it before the cities and the marks
-' went on: the land, the sea, the borders and the rivers.
+' Puts back a box of the map as draw_map_marks kept it before the flags: the land, the rivers, the
+' roads, the cities and their names. With no copy, as after a theme that failed, paints it green.
 SUB draw_map_restore (x0, y0, x1, y1)
+    IF map_before_flags < -1 THEN
+        _PUTIMAGE (x0, y0), map_before_flags, 0, (x0, y0)-(x1, y1)
+    ELSE
+        LINE (x0, y0)-(x1, y1), 2, BF
+    END IF
+END SUB
+
+' Frees the two copies of the map, which hold the screen's font (the Theme menu).
+SUB map_free_copies
     IF map_base < -1 THEN
-        _PUTIMAGE (x0, y0), map_base, 0, (x0, y0)-(x1, y1)
+        _FREEIMAGE map_base
+        map_base = 0
+    END IF
+    IF map_before_flags < -1 THEN
+        _FREEIMAGE map_before_flags
+        map_before_flags = 0
     END IF
 END SUB
 
@@ -542,7 +560,7 @@ SUB draw_map_put_bare
 END SUB
 
 ' Draws the bare map over its area: the land, the sea, the borders, the rivers and the mountains.
-' It keeps a copy in map_base, for draw_map_put_bare and draw_map_restore.
+' It keeps a copy in map_base, for draw_map_put_bare.
 SUB draw_map_bare
     LINE (1, 16)-(MAP_RIGHT, 440), 0, BF
     LINE (1, 16)-(MAP_RIGHT, 440), 10, B
@@ -827,7 +845,7 @@ SUB draw_map_bare
     LINE (430, 66)-(400, 100), 1 ' Shenandoah River
     LINE -(380, 120), 1
 
-    ' The bare map, for draw_map_restore.
+    ' The bare map, for draw_map_put_bare.
     IF map_base < -1 THEN
         _FREEIMAGE map_base
     END IF
@@ -849,6 +867,12 @@ SUB draw_map_marks
         CALL draw_city_names
     END IF
     CALL draw_commerce_box(raiding_side)
+
+    ' The map so far, for draw_map_restore.
+    IF map_before_flags < -1 THEN
+        _FREEIMAGE map_before_flags
+    END IF
+    map_before_flags = _COPYIMAGE(0)
 
     ' A train with an army aboard, beside the city it left. The flag of an army still in the city
     ' goes over it, as when the train was sent (railroad_start).

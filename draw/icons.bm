@@ -12,23 +12,27 @@ FUNCTION flag_y (city)
     flag_y = city_y(city) - 11
 END FUNCTION
 
-' Paints over the flag beside a city with the map's green.
+' Puts the map back under the flag beside a city, and the city's mark.
 SUB draw_erase_flag (city)
-    LINE (flag_x(city) - 9, flag_y(city) - 8)-(flag_x(city) + 10, flag_y(city) + 8), 2, BF
+    CALL draw_map_restore(flag_x(city) - 9, flag_y(city) - 8, flag_x(city) + 10, flag_y(city) + 8)
+    CALL draw_city(city)
 END SUB
 
 ' Keeps the picture of the flag beside a city in saved_under_army(), or puts it back.
 SUB flag_picture_save (city)
-    GET (flag_x(city) - 9, flag_y(city) - 7)-(flag_x(city) + 9, flag_y(city) + 6), saved_under_army()
+    DIM x AS INTEGER
+    DIM y AS INTEGER
+    x = flag_x(city) - FLAG_PICTURE_LEFT
+    y = flag_y(city) - FLAG_PICTURE_UP
+    GET (x, y)-(x + FLAG_PICTURE_WIDTH - 1, y + FLAG_PICTURE_HEIGHT - 1), saved_under_army()
 END SUB
 
 ' Puts the picture kept in saved_under_army() back over the flag beside the city.
 SUB flag_picture_restore (city)
-    PUT (flag_x(city) - 9, flag_y(city) - 7), saved_under_army(), PSET
+    PUT (flag_x(city) - FLAG_PICTURE_LEFT, flag_y(city) - FLAG_PICTURE_UP), saved_under_army(), PSET
 END SUB
 
-' Animate the army flag icon as it moves between locations. The caller has already recorded
-' the city's other occupier (city_update_occupier_without), whose flag is drawn there.
+' Animate the army flag icon as it moves between locations.
 SUB animate_army (army, picture_taken AS ArmyPicture)
     DIM step_y AS INTEGER
     DIM from_city AS INTEGER
@@ -112,10 +116,11 @@ SUB draw_train (side, show AS TrainDraw)
             DRAW "C0S4" + TRAIN_OUTLINE$ + "U8L2U5BF4S8"
             CALL paint_at_pen(side_color, 0)
         CASE TrainDraw.Erase
-            CALL draw_erase_flag(city)
             ' The outline's tail reaches past the flag's box, just above the city's dot: three pixels.
-            LINE (x + 11, y + 4)-(x + 11, y + 5), 2
-            PSET (x + 12, y + 5), 2
+            ' They go first, since a capital's mark, which draw_erase_flag draws again, covers two.
+            CALL draw_map_restore(x + 11, y + 4, x + 11, y + 5)
+            CALL draw_map_restore(x + 12, y + 5, x + 12, y + 5)
+            CALL draw_erase_flag(city)
     END SELECT
 END SUB
 

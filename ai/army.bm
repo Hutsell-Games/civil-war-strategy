@@ -116,25 +116,19 @@ SUB ai_evaluate_move (army, best_road)
         to_city = city_road(from_city, road)
         occupant = city_army(to_city)
         ' An empty city that another of the computer's armies already marches to is left to it.
-        IF occupant = 0 THEN
-            IF ai_city_targeted(own_side, to_city) THEN
-                _CONTINUE
-            END IF
+        IF occupant = 0 _ANDALSO ai_city_targeted(own_side, to_city) THEN
+            _CONTINUE
         END IF
 
         score = own_strength - stay_weight * city_fort(from_city) - city_value(from_city) + ai_move_spread * RND
-        IF city_fort(from_city) > 0 THEN
-            IF army = city_army(from_city) THEN
-                score = score - ai_leave_fort_penalty
-                IF opt_realism = REALISM_ON THEN
-                    score = score - ai_leave_fort_realism_penalty
-                END IF
+        IF city_fort(from_city) > 0 _ANDALSO army = city_army(from_city) THEN
+            score = score - ai_leave_fort_penalty
+            IF opt_realism = REALISM_ON THEN
+                score = score - ai_leave_fort_realism_penalty
             END IF
         END IF
-        IF to_city = side_capital(enemy_side) THEN
-            IF victory_rule(VICTORY_CAPITAL) > 0 THEN
-                score = score + ai_enemy_capital_bonus
-            END IF
+        IF to_city = side_capital(enemy_side) _ANDALSO victory_rule(VICTORY_CAPITAL) > 0 THEN
+            score = score + ai_enemy_capital_bonus
         END IF
         IF city_owner(to_city) <> own_side THEN
             score = score + ai_target_value * city_value(to_city) + ai_target_fort * city_fort(to_city)
@@ -212,11 +206,9 @@ FUNCTION ai_city_targeted (side, city)
     DIM army AS INTEGER
     ai_city_targeted = FALSE
     FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_in_city(army) THEN
-            IF army_order(army) = city THEN
-                ai_city_targeted = TRUE
-                EXIT FUNCTION
-            END IF
+        IF army_in_city(army) _ANDALSO army_order(army) = city THEN
+            ai_city_targeted = TRUE
+            EXIT FUNCTION
         END IF
     NEXT army
 END FUNCTION
@@ -353,7 +345,7 @@ END FUNCTION
 ' random.
 SUB ai_combine (side)
     DIM city AS INTEGER
-    DIM best AS INTEGER
+    DIM best_leaders_army AS INTEGER
     DIM joined AS INTEGER
     DIM cities(MAX_CITIES) AS INTEGER
     DIM count AS INTEGER
@@ -362,12 +354,12 @@ SUB ai_combine (side)
         EXIT SUB
     END IF
     city = cities(1 + INT(count * RND))
-    CALL army_combine_gather(side, city, best, joined)
+    CALL army_combine_gather(side, city, best_leaders_army, joined)
     IF joined = 0 THEN
         EXIT SUB
     END IF
-    CALL army_combine_done(city, best, joined)
-    CALL army_combine_redraw(side, city, best)
+    CALL army_combine_done(city, best_leaders_army, joined)
+    CALL army_combine_redraw(side, city, best_leaders_army)
 END SUB
 
 ' TRUE when the computer's army razes the fort of a city it takes without a battle: under the

@@ -104,6 +104,8 @@ CFG_FIELDS = {
     "casualty2": "0",
     "history": "0",     # 1: the game writes its events to cws.his
     "bold": "3",        # the computer's aggression, 0 to 5
+    "theme": '""',      # the theme's folder; "" names none, and #! theme picks one
+    "autosave": "0",    # 0: off, so that a run writes no autosave.sav; the game's own default is on
 }
 
 # QB64Rust's build for the browser (--target wasm): a page, run in headless Chrome by QB64Rust's

@@ -192,6 +192,23 @@ The review followed the commit history from canonical, inspected the original th
 
 The DOS/PDS executable was not replayed side by side, and QB64pe comparison was not rerun. Existing game recordings were rerecorded after intentional rule changes; neither their success nor line coverage proves that every possible play sequence matches canonical. This document records the divergences established by source review and the targeted probes, with inconsistent-state cases identified separately.
 
+### Linux file access and history backups: how it was checked (2026-11-14)
+
+Moved from `devnotes.md` on 2026-12-09. The notes keep what the change does.
+
+Verification on Ubuntu under WSL2, using a copy on its case-sensitive filesystem:
+41 Python tests and all 198 BASIC unit tests passed, including normal-play history rotation
+over an existing backup. With the corrected headless audio setup below, all 41 whole-game
+scripts passed on Linux with normal timeouts and unchanged recordings. All 41 also passed
+on Windows.
+
+The two initial Linux sound-script timeouts came from the headless test environment retaining
+WSLg's audio connection. A captured native stack showed `navy_combat_volley` calling
+`cannon_shot`, then `SOUND` waiting in `sub__delay` for queued audio. Delay samples six seconds
+apart showed that backlog persisting; the same sound script also timed out with QB64pe.
+Both sound scripts match their recordings with both compilers when the audio connection is
+isolated and ALSA's null playback device is used. No diagnostic logging was added to the game's source.
+
 ## 46. Porting Civil War Strategy to QB64Rust: what was done
 
 Was `docs\archived\port-study-completed.md`.

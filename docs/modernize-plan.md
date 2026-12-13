@@ -144,7 +144,7 @@ rules are inventoried below; deciding whether to move them belongs to the engine
    rule constants left in `cws.bi` (`FIRST_YEAR`, `IRONCLAD_YEAR`, `IRONCLAD_MONTH`,
    `MONTHS_PER_TURN`, `MONTHS_PER_YEAR`) go to a `game\rules.bi`, with the four city constants
    beside them (`VARY_REBEL_FLEET_CITY`, `VARY_REBEL_CAPITAL`, `AI_UNION_FLEET_CITY`,
-   `AI_REBEL_HOLD_CITY`, in `cws.bi` since 2026-11-14). The other five of the original ten, the
+   `AI_REBEL_HOLD_CITY`, now in `cws.bi`). The other five of the original ten, the
    costs and the capital's income, are among the 158 tuning knobs in `scenarios\TUNING.DAT`
    (`tools\tuning\knobs.txt`); they are data already, and a scenario's folder may hold its own. The map's four city numbers in `draw\map.bm` go with the
    map's line work, so question 2 decides where they live:

@@ -6,6 +6,12 @@
 ' the code gives today. These tests record behavior; they do not judge it.
 ' The Union's armies are 1 to 20, the Rebels' 21 to 40. Side 1 is the Union.
 
+IMPORT Numbers FROM "../rules/numbers.bm"
+IMPORT at_least, at_most, kept_between, cycle_next FROM Numbers
+IMPORT Text FROM "../io/text.bm"
+IMPORT text_take_item, text_read_line, text_key_value, text_line_error, text_trim FROM Text
+IMPORT text_unquote, text_is_number, text_last_space, text_replace FROM Text
+
 '$INCLUDE: '../cws.bi'
 
 ' ------------------------------------------------------------------ starfin
@@ -685,21 +691,21 @@ SUB TestArmyCombineTakesTheBestLeader
     army_city(2) = 5: army_size(2) = 50: army_leader_rating(2) = 7: army_experience(2) = 5: army_supply(2) = 9: army_name$(2) = "Sherman"
     army_city(3) = 5: army_size(3) = 40: army_order(3) = 12
     CALL army_combine_start(5)
-    best = 0
-    CALL army_combine_add(1, 5, best, status)
+    best_leaders_army = 0
+    CALL army_combine_add(1, 5, best_leaders_army, status)
     AssertEqualStr ENUMNAME$(CombineStatus.Joined), ENUMNAME$(status), "army 1 joins"
-    AssertEqualInt 1, best, "Grant leads so far"
-    CALL army_combine_absorb(1, best)
+    AssertEqualInt 1, best_leaders_army, "Grant leads so far"
+    CALL army_combine_absorb(1, best_leaders_army)
     AssertEqualStr "", leader_name$(1), "so he is not on the list"
     AssertEqualInt 0, army_city(1), "army 1's slot is empty"
-    CALL army_combine_add(2, 5, best, status)
+    CALL army_combine_add(2, 5, best_leaders_army, status)
     AssertEqualStr ENUMNAME$(CombineStatus.Joined), ENUMNAME$(status), "army 2 joins"
-    AssertEqualInt 2, best, "Sherman is the better leader"
+    AssertEqualInt 2, best_leaders_army, "Sherman is the better leader"
     AssertEqualStr "Grant", leader_name$(1), "Grant goes back to the list"
     AssertEqualInt 4, leader_rating(1), "with his rating"
-    CALL army_combine_absorb(2, best)
+    CALL army_combine_absorb(2, best_leaders_army)
     AssertEqualStr "", leader_name$(2), "Sherman takes command: not on the list"
-    CALL army_combine_add(3, 5, best, status)
+    CALL army_combine_add(3, 5, best_leaders_army, status)
     AssertEqualStr ENUMNAME$(CombineStatus.Skipped), ENUMNAME$(status), "army 3 has an order: it does not join"
     CALL army_combine_finish(5, 2, 2)
     AssertEqualInt 150, army_size(2), "the troops of both"
@@ -717,13 +723,13 @@ SUB TestArmyCombineLeadersOfRatingZero
     army_city(1) = 5: army_size(1) = 100: army_name$(1) = "Pope"
     army_city(2) = 5: army_size(2) = 50: army_name$(2) = "Banks"
     CALL army_combine_start(5)
-    best = 0
-    CALL army_combine_add(1, 5, best, status)
-    CALL army_combine_absorb(1, best)
-    CALL army_combine_add(2, 5, best, status)
-    CALL army_combine_absorb(2, best)
-    AssertEqualInt 1, best, "the first army takes command"
-    CALL army_combine_finish(5, best, 2)
+    best_leaders_army = 0
+    CALL army_combine_add(1, 5, best_leaders_army, status)
+    CALL army_combine_absorb(1, best_leaders_army)
+    CALL army_combine_add(2, 5, best_leaders_army, status)
+    CALL army_combine_absorb(2, best_leaders_army)
+    AssertEqualInt 1, best_leaders_army, "the first army takes command"
+    CALL army_combine_finish(5, best_leaders_army, 2)
     AssertEqualInt 150, army_size(1), "the troops of both"
     AssertEqualStr "Pope", army_name$(1), "under Pope"
     AssertEqualInt 1, city_army(5), "it holds the city"
@@ -736,8 +742,8 @@ SUB TestArmyCombineRefusesTooLarge
     army_city(1) = 5: army_size(1) = 1200
     army_city(2) = 5: army_size(2) = 100
     CALL army_combine_start(5)
-    CALL army_combine_add(1, 5, best, status)
-    CALL army_combine_add(2, 5, best, status)
+    CALL army_combine_add(1, 5, best_leaders_army, status)
+    CALL army_combine_add(2, 5, best_leaders_army, status)
     AssertEqualStr ENUMNAME$(CombineStatus.TooLarge), ENUMNAME$(status), "130,000 troops: too large"
     AssertEqualInt 1200, army_size(0), "army 0 has army 1's troops only"
 END SUB
@@ -3895,6 +3901,7 @@ SUB TestConfigLayoutMatchesConfigWrite
     all_battles_won&(SIDE_UNION) = 11: all_battles_won&(SIDE_REBEL) = 22
     all_casualties&(SIDE_UNION) = 33: all_casualties&(SIDE_REBEL) = 44
     opt_theme$ = "original"
+    opt_autosave = FALSE
     CALL config_write(SIDE_UNION)
     f = FREEFILE
     OPEN SETTINGS_FILE FOR INPUT AS #f
@@ -3908,12 +3915,43 @@ SUB TestConfigLayoutMatchesConfigWrite
     AssertEqualStr "33", field$(CONFIG_TOTALS_FIELD + 2), "the Union's losses"
     AssertEqualStr "44", field$(CONFIG_TOTALS_FIELD + 3), "the Rebels'"
     AssertEqualStr "original", field$(CONFIG_THEME_FIELD), "the theme"
+    AssertEqualStr "0", field$(CONFIG_AUTOSAVE_FIELD), "Autosave off"
+END SUB
+
+' CWS.CFG keeps Autosave after the theme's field. A file without the field has Autosave on, the
+' default. Autosave in the Files menu writes the field at once; a file without a theme gets an
+' empty one before it. Save and New Game keep it while it is off.
+SUB TestConfigKeepsAutosave
+    CHDIR TestTempDir$
+    opt_theme$ = "": opt_autosave = TRUE
+    CALL config_write(SIDE_UNION)
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
+    opt_autosave = FALSE: CALL config_read(side)
+    AssertEqualInt TRUE, opt_autosave, "a file without the field has it on"
+    opt_autosave = FALSE: CALL config_write_autosave
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, after$: CLOSE #f
+    AssertEqualStr text$ + "," + CHR$(34) + CHR$(34) + ",0", after$, "the menu adds it after an empty theme"
+    opt_autosave = TRUE: CALL config_read(side)
+    AssertEqualInt FALSE, opt_autosave, "and it is read"
+    AssertEqualStr "", opt_theme$, "with no theme"
+    opt_theme$ = "modern": CALL config_write_theme
+    opt_autosave = TRUE: CALL config_read(side)
+    AssertEqualInt FALSE, opt_autosave, "the Theme menu keeps it"
+    AssertEqualStr "modern", opt_theme$, "beside the theme"
+    CALL config_write(SIDE_REBEL)
+    opt_autosave = TRUE: CALL config_read(side)
+    AssertEqualInt FALSE, opt_autosave, "Save and New Game keep it"
+    opt_autosave = TRUE: CALL config_write_autosave
+    opt_autosave = FALSE: CALL config_read(side)
+    AssertEqualInt TRUE, opt_autosave, "turned on again"
 END SUB
 
 ' CWS.CFG keeps the theme's folder as its last field, in quotes, once a theme is named. Without
-' one it has the 17 fields of a file from before themes, and that file gives no theme.
+' one, and with Autosave on, it has the 17 fields of a file from before themes, and that file
+' gives no theme.
 SUB TestConfigKeepsTheTheme
     CHDIR TestTempDir$
+    opt_autosave = TRUE
     opt_theme$ = ""
     CALL config_write(SIDE_UNION)
     f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
@@ -4534,6 +4572,34 @@ END SUB
 SUB TestSaveFileNameOfEachSlot
     AssertEqualStr "cws1.sav", save_file_name$(1), "the first slot"
     AssertEqualStr "cws9.sav", save_file_name$(9), "the last slot"
+    AssertEqualStr "autosave.sav", save_file_name$(AUTOSAVE_SLOT), "Autosave's slot"
+END SUB
+
+' Autosave's file counts as a saved game, so Load and Resume Saved Game offer it.
+SUB TestAnySavedGameSeesTheAutosave
+    CHDIR TestTempDir$
+    AssertEqualInt 0, any_saved_game, "no saved game"
+    f = FREEFILE: OPEN AUTOSAVE_FILE FOR OUTPUT AS #f: PRINT #f, "x": CLOSE #f
+    AssertEqualInt -1, any_saved_game, "Autosave's file"
+END SUB
+
+' Autosave (save_game_file) writes its file and leaves CWS.CFG as it is, so that a two-player
+' game's autosave after the Union's turn does not make the Rebels its side. Save writes both.
+SUB TestAutosaveLeavesTheSettings
+    CHDIR TestTempDir$
+    scenario_count = 1: scenario_folder$(1) = "standard": scenario_now = 1
+    opt_theme$ = "": opt_autosave = TRUE
+    CALL config_write(SIDE_UNION)
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, text$: CLOSE #f
+    current_side = SIDE_REBEL
+    CALL WriteTestLeaders
+    CALL save_game_file(AUTOSAVE_SLOT)
+    AssertTrue _FILEEXISTS(AUTOSAVE_FILE), "the autosave is written"
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, after$: CLOSE #f
+    AssertEqualStr text$, after$, "CWS.CFG is as it was"
+    CALL save_game(1)
+    f = FREEFILE: OPEN SETTINGS_FILE FOR INPUT AS #f: LINE INPUT #f, after$: CLOSE #f
+    AssertEqualStr "2,", LEFT$(after$, 2), "Save writes the side"
 END SUB
 
 ' ------------------------------------------------------- SCRIPT.BM
@@ -4605,7 +4671,6 @@ END SUB
 '$INCLUDE: '../rules/events.bm'
 '$INCLUDE: '../rules/turn.bm'
 '$INCLUDE: '../rules/victory.bm'
-'$INCLUDE: '../rules/numbers.bm'
 '$INCLUDE: '../ai/forces.bm'
 '$INCLUDE: '../ai/army.bm'
 '$INCLUDE: '../ai/navy.bm'
@@ -4640,7 +4705,6 @@ END SUB
 '$INCLUDE: '../game/tunes.bm'
 '$INCLUDE: '../game/colors.bm'
 '$INCLUDE: '../io/files.bm'
-'$INCLUDE: '../io/text.bm'
 '$INCLUDE: '../io/events_file.bm'
 '$INCLUDE: '../io/tuning_file.bm'
 '$INCLUDE: '../io/tuning_knobs.bm'

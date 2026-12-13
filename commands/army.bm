@@ -3,20 +3,20 @@
 ' opens a menu or reads a key. The player's menus (ui/army.bm) and the computer (ai/army.bm,
 ' ai/forces.bm) give them.
 
-' Join, first part: each army in the city that can join the one that holds it does so. best
-' is the army that will command, and joined the number that joined. The caller stops when
-' joined is 0; otherwise it calls army_combine_done and army_combine_redraw.
-SUB army_combine_gather (side, city, best, joined)
+' Join, first part: each army in the city that can join the one that holds it does so.
+' best_leaders_army is the army whose leader will command, and joined the number that joined.
+' The caller stops when joined is 0; otherwise it calls army_combine_done and army_combine_redraw.
+SUB army_combine_gather (side, city, best_leaders_army, joined)
     DIM army AS INTEGER
     DIM status AS CombineStatus
     CALL say_in_current_color("Combining " + side_name$(side) + " armies in " + city_name$(city), opt_pause!)
 
     CALL army_combine_start(city)
 
-    best = 0
+    best_leaders_army = 0
     joined = 0
     FOR army = side_first_army(side) TO side_last_army(side)
-        CALL army_combine_add(army, city, best, status)
+        CALL army_combine_add(army, city, best_leaders_army, status)
         IF status = CombineStatus.TooLarge THEN
             CALL say_in_current_color("Cannot combine " + army_name$(army) + "... TOO LARGE", opt_pause!)
         END IF
@@ -27,7 +27,7 @@ SUB army_combine_gather (side, city, best, joined)
             CALL print_army_size(army)
             PRINT " forces";
             CALL wait_seconds(opt_pause!)
-            CALL army_combine_absorb(army, best)
+            CALL army_combine_absorb(army, best_leaders_army)
         END IF
     NEXT army
 
@@ -35,23 +35,23 @@ SUB army_combine_gather (side, city, best, joined)
 END SUB
 
 ' Join, second part: the armies that joined become one under the best leader.
-SUB army_combine_done (city, best, joined)
-    CALL army_combine_finish(city, best, joined)
+SUB army_combine_done (city, best_leaders_army, joined)
+    CALL army_combine_finish(city, best_leaders_army, joined)
     IF joined > 1 THEN
-        PRINT "New army "; best; " of ";
-        CALL print_army_size(best)
-        PRINT " is commanded by "; army_name$(best);
+        PRINT "New army "; best_leaders_army; " of ";
+        CALL print_army_size(best_leaders_army)
+        PRINT " is commanded by "; army_name$(best_leaders_army);
     ELSE
         PRINT "Only 1 eligible army -- cannot combine at this time";
     END IF
 END SUB
 
 ' Join, third part: the map shows the city's one army.
-SUB army_combine_redraw (side, city, best)
+SUB army_combine_redraw (side, city, best_leaders_army)
     CALL sound_effect(4000, .7)
 
     CALL draw_cities
-    CALL draw_army_flag(best)
+    CALL draw_army_flag(best_leaders_army)
     CALL draw_map_marker(city, 0, MapMark.FlashFrame)
     CALL draw_stack_markers(side)
 END SUB

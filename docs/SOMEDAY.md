@@ -139,3 +139,22 @@ A theme sets how the game looks, not how it sounds. The tunes are `PLAY` strings
 the effects are `SOUND` calls. A theme could name its own tunes, such as a value per tune in `THEME.DAT`
 holding a `PLAY` string, read as a theme's other values are. Not asked for; it would need a decision on
 which sounds a theme may change.
+1. **Stop phase 11 here and use Wars of Napoleon as the second war.** This answers the plan's
+   open question 3.
+   - Phase 11's test is "a second war is made by replacing `game\` and `scenarios\`". The real
+     second war fails that test whatever steps 1 to 3 do: its strategic game has nationalities
+     (`newarmy(..., nat%)`), `disband`, `equip.dat` and a hand-off to tactical battles.
+   - `pretzel-wargames`' `README.md` measured 60% of Wars of Napoleon's strategic lines word for
+     word in Civil War Strategy, with 53 procedures of the same name (2026-11-10). That was
+     before the renames, so the overlap is no longer visible by name.
+   - The useful next step is to run this repo's `tools\refactor` rename tables over Wars of
+     Napoleon and measure again. That shows the engine boundary instead of guessing it.
+
+## Not worth doing
+
+- **The map's line work as a data file** (the plan's open question 2): `draw_map` is 336 lines
+  of order-dependent `DRAW` and `PAINT`, and Wars of Napoleon's map should set the format.
+- **Phase 11 steps 1 and 3**: moving the flags, ships and 24 texts only moves text until the
+  engine's shape is known.
+- **Unit tests for `ai\` and `commands\`**: the scripts already run all but about 11 lines
+  ([modernize-plan.md](modernize-plan.md), "Lines that no test runs").

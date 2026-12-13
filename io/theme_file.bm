@@ -95,10 +95,8 @@ END FUNCTION
 ' when it has one, so that a theme can replace it, else the one in GFXDIR.
 FUNCTION graphic_file$ (name$)
     graphic_file$ = GFXDIR + name$
-    IF theme_now > 0 THEN
-        IF _FILEEXISTS(theme_file$(name$)) THEN
-            graphic_file$ = theme_file$(name$)
-        END IF
+    IF theme_now > 0 _ANDALSO _FILEEXISTS(theme_file$(name$)) THEN
+        graphic_file$ = theme_file$(name$)
     END IF
 END FUNCTION
 
@@ -129,7 +127,7 @@ SUB theme_load_fonts
         EXIT SUB
     END IF
     ' The screen lets go of the old font before it is freed. No other image may hold it:
-    ' _FREEFONT fails while one does, so the Theme menu frees map_base first.
+    ' _FREEFONT fails while one does, so the Theme menu frees the copies of the map first.
     IF screen_image < -1 THEN
         _FONT text_font, screen_image
     END IF

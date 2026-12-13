@@ -25,3 +25,4 @@ CONST OLD_HISTORY_FILE = "oldhist.ory" ' the history of the game before (history
 CONST BATTLE_SUMMARY_FILE = "battsumm" ' both sides' battle totals, when History is on (save_battle_summary)
 CONST SAVE_FILE_PREFIX = "cws" ' a save slot's file is the prefix, the slot's number and the suffix:
 CONST SAVE_FILE_SUFFIX = ".sav" ' cws1.sav to cws9.sav (save_file_name$)
+CONST AUTOSAVE_FILE = "autosave.sav" ' the game Autosave keeps, slot AUTOSAVE_SLOT (save_file_name$)
