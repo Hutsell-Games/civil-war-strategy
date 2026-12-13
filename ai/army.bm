@@ -345,7 +345,7 @@ END FUNCTION
 ' random.
 SUB ai_combine (side)
     DIM city AS INTEGER
-    DIM best AS INTEGER
+    DIM best_leaders_army AS INTEGER
     DIM joined AS INTEGER
     DIM cities(MAX_CITIES) AS INTEGER
     DIM count AS INTEGER
@@ -354,12 +354,12 @@ SUB ai_combine (side)
         EXIT SUB
     END IF
     city = cities(1 + INT(count * RND))
-    CALL army_combine_gather(side, city, best, joined)
+    CALL army_combine_gather(side, city, best_leaders_army, joined)
     IF joined = 0 THEN
         EXIT SUB
     END IF
-    CALL army_combine_done(city, best, joined)
-    CALL army_combine_redraw(side, city, best)
+    CALL army_combine_done(city, best_leaders_army, joined)
+    CALL army_combine_redraw(side, city, best_leaders_army)
 END SUB
 
 ' TRUE when the computer's army razes the fort of a city it takes without a battle: under the

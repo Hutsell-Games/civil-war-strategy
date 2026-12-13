@@ -691,21 +691,21 @@ SUB TestArmyCombineTakesTheBestLeader
     army_city(2) = 5: army_size(2) = 50: army_leader_rating(2) = 7: army_experience(2) = 5: army_supply(2) = 9: army_name$(2) = "Sherman"
     army_city(3) = 5: army_size(3) = 40: army_order(3) = 12
     CALL army_combine_start(5)
-    best = 0
-    CALL army_combine_add(1, 5, best, status)
+    best_leaders_army = 0
+    CALL army_combine_add(1, 5, best_leaders_army, status)
     AssertEqualStr ENUMNAME$(CombineStatus.Joined), ENUMNAME$(status), "army 1 joins"
-    AssertEqualInt 1, best, "Grant leads so far"
-    CALL army_combine_absorb(1, best)
+    AssertEqualInt 1, best_leaders_army, "Grant leads so far"
+    CALL army_combine_absorb(1, best_leaders_army)
     AssertEqualStr "", leader_name$(1), "so he is not on the list"
     AssertEqualInt 0, army_city(1), "army 1's slot is empty"
-    CALL army_combine_add(2, 5, best, status)
+    CALL army_combine_add(2, 5, best_leaders_army, status)
     AssertEqualStr ENUMNAME$(CombineStatus.Joined), ENUMNAME$(status), "army 2 joins"
-    AssertEqualInt 2, best, "Sherman is the better leader"
+    AssertEqualInt 2, best_leaders_army, "Sherman is the better leader"
     AssertEqualStr "Grant", leader_name$(1), "Grant goes back to the list"
     AssertEqualInt 4, leader_rating(1), "with his rating"
-    CALL army_combine_absorb(2, best)
+    CALL army_combine_absorb(2, best_leaders_army)
     AssertEqualStr "", leader_name$(2), "Sherman takes command: not on the list"
-    CALL army_combine_add(3, 5, best, status)
+    CALL army_combine_add(3, 5, best_leaders_army, status)
     AssertEqualStr ENUMNAME$(CombineStatus.Skipped), ENUMNAME$(status), "army 3 has an order: it does not join"
     CALL army_combine_finish(5, 2, 2)
     AssertEqualInt 150, army_size(2), "the troops of both"
@@ -723,13 +723,13 @@ SUB TestArmyCombineLeadersOfRatingZero
     army_city(1) = 5: army_size(1) = 100: army_name$(1) = "Pope"
     army_city(2) = 5: army_size(2) = 50: army_name$(2) = "Banks"
     CALL army_combine_start(5)
-    best = 0
-    CALL army_combine_add(1, 5, best, status)
-    CALL army_combine_absorb(1, best)
-    CALL army_combine_add(2, 5, best, status)
-    CALL army_combine_absorb(2, best)
-    AssertEqualInt 1, best, "the first army takes command"
-    CALL army_combine_finish(5, best, 2)
+    best_leaders_army = 0
+    CALL army_combine_add(1, 5, best_leaders_army, status)
+    CALL army_combine_absorb(1, best_leaders_army)
+    CALL army_combine_add(2, 5, best_leaders_army, status)
+    CALL army_combine_absorb(2, best_leaders_army)
+    AssertEqualInt 1, best_leaders_army, "the first army takes command"
+    CALL army_combine_finish(5, best_leaders_army, 2)
     AssertEqualInt 150, army_size(1), "the troops of both"
     AssertEqualStr "Pope", army_name$(1), "under Pope"
     AssertEqualInt 1, city_army(5), "it holds the city"
@@ -742,8 +742,8 @@ SUB TestArmyCombineRefusesTooLarge
     army_city(1) = 5: army_size(1) = 1200
     army_city(2) = 5: army_size(2) = 100
     CALL army_combine_start(5)
-    CALL army_combine_add(1, 5, best, status)
-    CALL army_combine_add(2, 5, best, status)
+    CALL army_combine_add(1, 5, best_leaders_army, status)
+    CALL army_combine_add(2, 5, best_leaders_army, status)
     AssertEqualStr ENUMNAME$(CombineStatus.TooLarge), ENUMNAME$(status), "130,000 troops: too large"
     AssertEqualInt 1200, army_size(0), "army 0 has army 1's troops only"
 END SUB
