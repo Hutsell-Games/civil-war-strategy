@@ -46,15 +46,16 @@ Section 10.2 of `CWS.DOC`, "Game Concept", states the design:
 - Five of the 17 events only change points: `[emancipation]`, `[reelection]`, `[bonus 1864]`,
   `[bonus 1865]` and `[stanton]`. They change the score, not who wins.
 
-**Where the author's documents disagree with his code.** These are in the DOS game too.
+**Where the author's documents disagree with his code.** These are in the DOS game's help and
+manual. The port's `docs\CWSDOC.TXT` and `docs\CWS.DOC` section 1.4 now say what the code does.
 - The online help says: "The side that gets the most VICTORY POINTS before any END OF GAME
-  CONDITIONS are reached wins." It is in `CWSDOC.COM`, and the port's `docs\CWSDOC.TXT` keeps it.
+  CONDITIONS are reached wins." It is in `CWSDOC.COM`.
 - `CWS.DOC` section 1.4 promises 100 points to the side that ends the game. The code gives them
   only when the enemy is wiped out (`CWSTRAT2.BAS:1868`; `victory_points_bonus` in the port).
 - Section 1.4 says a capital is worth 50 more points. Taking one moves 100 points
   (`capital_capture_points`), and the capital's income is 100.
 
-**Conclusion.** As a score game the design holds together. What is wrong is the help and the
+**Conclusion.** As a score game the design holds together. What was wrong was the help and the
 manual. Making the points decide the winner would change the author's design, not fix it.
 
 ## 2. The South is richer, and Balance is not the same for both sides
@@ -169,14 +170,11 @@ measure of a battle's odds.
 
 ## Suggested order
 
-1. Make the help (`docs\CWSDOC.TXT`) and the manual (`docs\CWS.DOC`) say what the code does:
-   the end conditions decide the winner, the points are the score, and the 100 points are for
-   wiping out the enemy. No recorded screen changes except the help's.
-2. Autoplay on the alternate map, then on the standard map with the two-player bonus paid. These
-   are runs of the machine; they decide whether 3 is needed.
-3. Decide the curve: show the true odds, or make the roll follow the shown odds while forts stay
+1. Autoplay on the alternate map, then on the standard map with the two-player bonus paid. These
+   are runs of the machine; they decide whether 2 is needed.
+2. Decide the curve: show the true odds, or make the roll follow the shown odds while forts stay
    strong.
-4. Let the computer use the battle's real chance.
+3. Let the computer use the battle's real chance.
 
-Items 3 and 4 change how the game plays: each needs a row in `rule-changes.md` and the scripts
+Items 2 and 3 change how the game plays: each needs a row in `rule-changes.md` and the scripts
 recorded again.

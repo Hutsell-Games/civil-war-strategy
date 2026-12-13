@@ -15,10 +15,11 @@ FOR MORE INFORMATION, SEE THE FILE CWS.TXT
 
 OBJECT OF THE GAME
 This is a 1 or 2 person strategic level game of the American Civil War.
-The side that gets the most VICTORY POINTS before any END OF GAME
-CONDITIONS are reached wins.
+The first side to reach an END OF GAME CONDITION wins. When time runs
+out, the Confederates win.
 
-You get victory points for
+VICTORY POINTS are your score: the best 5 scores of each side go in the
+Hall of Fame. Points do not decide who wins. You get victory points for
     - capturing cities (larger cities are worth more points)
     - destroying enemy armies (25 victory points)
     - winning battles (1 point per battle won)

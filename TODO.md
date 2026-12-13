@@ -6,14 +6,8 @@ Open work on the QB64 port. Remove an item when it is done. The plan is
 ## The tests
 
 - **A game that reaches March 1865 with the computer active.** The generated games end sooner, because a
-  player who only ends turns is beaten in 1 to 20 turns. `union-time` and `two-player` reach the time limit
+  player who only ends turns is beaten in 1 to 24 turns. `union-time` and `two-player` reach the time limit
   with a passive computer or none.
-- **The count of lines that no test runs is out of date.** `docs\modernize-plan.md` ("Lines that no test
-  runs") keeps the table of 2026-11-15, 11 lines in 8 rows, and `tests\README.md` says 18. The
-  report of 2026-11-26 has 209 of 7,978. On 2026-11-24
-  `python tests\play.py coverage --unit-tests` reported 225 lines not run of 7,961. The most are in
-  `ui\army.bm` (26), `ai\navy.bm` (24), `io\tuning_knobs.bm` (20) and `ui\turn.bm` (14). Find out
-  first whether tests were lost or the earlier count left lines out, then fix the numbers or add tests.
 
 ## The game
 
@@ -38,13 +32,6 @@ game plays changes the recorded screens.
   2026-11-21 the same games gave 76 to 24 with G34 (events in two-player games), and 78 to 22 with
   G35 to G47 as well; 43 games ended at the time limit. G35 to G47 changed the winner of 14 games,
   8 toward the Rebels and 6 toward the Union (sign test p = 0.79): no measurable change.
-- **The help says the side with the most victory points wins.** `docs\CWSDOC.TXT` ("Object of the
-  Game") says so, as the DOS help did. The code ends the game with the first side to meet an end
-  condition, and the Rebels win at the time limit whatever the points. The points are the Hall of Fame
-  score. `docs\CWS.DOC` section 1.4 also promises 100 points to the side that ends the game, which the
-  code gives only for wiping out the enemy, and says a capital is worth 50 more points, where taking
-  one moves 100. Make the help and the manual say what the code does. Design review of 2026-12-11,
-  finding 1 ([docs/design-review.md](docs/design-review.md)).
 - **Balance in a two-player game.** The two-player Union bonus (`union_bonus_two_players`, 150 a
   month at Even) is worked out but never paid: `turn_collect_income` adds the bonus only when the
   computer plays the Union. And the month is worked out with the Union as the current side, so

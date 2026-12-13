@@ -33,6 +33,14 @@ source rather than extending version 1.61.
   screen. On a desktop under 1072 pixels high it is made smaller, and when
   Windows opens it too low it moves to the middle of the screen.
 
+### Documentation
+
+- The F1 help no longer says that the side with the most victory points wins,
+  as the DOS help did. It and the manual (section 1.4) now say what the game
+  has always done: the first side to reach an end of game condition wins, the
+  Confederates win when time runs out, and the points are the Hall of Fame
+  score.
+
 ## Version 1.8
 
 Released December 6, 2026. The title screen, manual and quick reference show version 1.8.

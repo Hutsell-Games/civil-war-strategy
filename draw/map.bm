@@ -1,6 +1,7 @@
 ' The map: its line work (draw_map), the cities and their names, the fleets, and the markers
 ' of armies and moves (draw_map_marker, draw_stack_markers).
 
+' MoveLine, Recruit (yellow box), Explosion, EraseArmy, EraseLine, FlashFrame, Box, Restore, Pointer, Road
 SUB draw_map_marker (from_city, to_city, mark AS MapMark)
     DIM x AS INTEGER
     DIM y AS INTEGER
