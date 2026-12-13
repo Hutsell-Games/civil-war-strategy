@@ -90,7 +90,7 @@ prompt
 text c
 prompt
 text j
-# Inform: each report, a key after each.
+# Inform: each report, a checkpoint and a key after each.
 prompt
 text i
 prompt
@@ -103,12 +103,14 @@ text i
 prompt
 text r
 prompt
+digest
 key space
 prompt
 text i
 prompt
 text c
 prompt
+digest
 key space
 prompt
 text i
@@ -129,6 +131,7 @@ text i
 prompt
 text b
 prompt
+digest
 key space
 # Ships: build two, sail to Baltimore, the first port.
 prompt
