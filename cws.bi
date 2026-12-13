@@ -397,6 +397,12 @@ CONST FLAG_BUFFER_SIZE = 300
 CONST MARKER_BUFFER_SIZE = 500
 CONST CAPITAL_BUFFER_SIZE = 210
 CONST MESSAGE_BOX_BUFFER_SIZE = 41100
+' The area under a city's flag that saved_under_army() holds: its top left corner, left of and
+' above the flag's center (flag_x, flag_y), and its size.
+CONST FLAG_PICTURE_LEFT = 9
+CONST FLAG_PICTURE_UP = 7
+CONST FLAG_PICTURE_WIDTH = 19
+CONST FLAG_PICTURE_HEIGHT = 14
 '==========================================================================
 ' The menu that menu_select shows (ui/menu.bm).
 DIM SHARED menu_choice%, menu_col%, menu_row%, menu_item_count%, menu_color%, menu_highlight%, menu_key$

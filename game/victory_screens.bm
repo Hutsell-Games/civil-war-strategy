@@ -5,7 +5,6 @@ SUB draw_union_victory
     DIM i AS INTEGER
     CALL screen_show
     CLS
-    ' CLS sets DRAW's scale back to S4, the DOS game's. The Capitol below takes the game's own.
     DRAW "S8"
     LINE (1, 1)-(DRAW_RIGHT, 150), 4, BF
     LINE (1, 150)-(DRAW_RIGHT, 300), 15, BF

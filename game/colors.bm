@@ -1,8 +1,8 @@
 ' The colors of the Civil War's sides, in the reports, the top bar and the map. They are roles of
-' the theme (io/theme_values.bi); the modern theme's are the colors the game always had.
+' the theme (io/theme_values.bi).
 
-' The side's color: the theme's union or rebel, light blue and gray in the modern theme. Any
-' other side gets the Union's color, as each test of SIDE_REBEL that this replaced did.
+' The side's color: the theme's union or rebel. Any other side gets the Union's color,
+' as each test of SIDE_REBEL that this replaced did.
 FUNCTION side_color_of (side)
     side_color_of = theme_union
     IF side = SIDE_REBEL THEN
@@ -10,9 +10,8 @@ FUNCTION side_color_of (side)
     END IF
 END FUNCTION
 
-' The side's bright color: the theme's union_bright or rebel_bright, light blue and white in the
-' modern theme. The trains are painted in it, and the headings of the army report and of the
-' computer's turn print in it.
+' The side's bright color. The trains are painted in it, and the headings of the
+' army report and of the computer's turn print in it.
 FUNCTION side_bright_color (side)
     side_bright_color = theme_union_bright
     IF side = SIDE_REBEL THEN
@@ -20,8 +19,8 @@ FUNCTION side_bright_color (side)
     END IF
 END FUNCTION
 
-' The side's panel color: the theme's union_panel or rebel_panel, blue and gray in the modern
-' theme. It fills the box of a player's turn and of a victory, and frames a surrender.
+' The side's panel color It fills the box of a player's turn and of a victory,
+' and frames a surrender.
 FUNCTION side_panel_color (side)
     side_panel_color = theme_union_panel
     IF side = SIDE_REBEL THEN

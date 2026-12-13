@@ -20,16 +20,19 @@ END SUB
 
 ' Keeps the picture of the flag beside a city in saved_under_army(), or puts it back.
 SUB flag_picture_save (city)
-    GET (flag_x(city) - 9, flag_y(city) - 7)-(flag_x(city) + 9, flag_y(city) + 6), saved_under_army()
+    DIM x AS INTEGER
+    DIM y AS INTEGER
+    x = flag_x(city) - FLAG_PICTURE_LEFT
+    y = flag_y(city) - FLAG_PICTURE_UP
+    GET (x, y)-(x + FLAG_PICTURE_WIDTH - 1, y + FLAG_PICTURE_HEIGHT - 1), saved_under_army()
 END SUB
 
 ' Puts the picture kept in saved_under_army() back over the flag beside the city.
 SUB flag_picture_restore (city)
-    PUT (flag_x(city) - 9, flag_y(city) - 7), saved_under_army(), PSET
+    PUT (flag_x(city) - FLAG_PICTURE_LEFT, flag_y(city) - FLAG_PICTURE_UP), saved_under_army(), PSET
 END SUB
 
-' Animate the army flag icon as it moves between locations. The caller has already recorded
-' the city's other occupier (city_update_occupier_without), whose flag is drawn there.
+' Animate the army flag icon as it moves between locations.
 SUB animate_army (army, picture_taken AS ArmyPicture)
     DIM step_y AS INTEGER
     DIM from_city AS INTEGER
