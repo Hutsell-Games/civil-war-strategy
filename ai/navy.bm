@@ -98,7 +98,7 @@ SUB ai_navy_carry_out (side, order AS NavyOrder)
     DIM again AS INTEGER
     action = order
     CALL ai_navy_first_action(side, action)
-    CALL draw_ai_navy_color
+    CALL draw_ai_navy_color()
     DO
         CALL navy_mark_side(side)
         quit = FALSE
@@ -203,7 +203,7 @@ SUB ai_navy_sail (side, again)
         EXIT SUB
     END IF
     IF NOT fleet_exists(side) THEN
-        CALL navy_say_no_ships
+        CALL navy_say_no_ships()
         again = TRUE
         EXIT SUB
     END IF
@@ -224,7 +224,7 @@ SUB ai_navy_sail (side, again)
     IF fleets_meet THEN
         CALL navy_combat_auto(side)
     END IF
-    CALL navy_finish_move
+    CALL navy_finish_move()
 END SUB
 
 ' Raid, for the computer: the fleet goes to sea to raid commerce. The fleets fight if the
@@ -242,10 +242,10 @@ SUB ai_navy_raid (side, again)
     CALL navy_start_raid(side)
     IF fleets_meet THEN
         CALL navy_combat_auto(side)
-        CALL navy_finish_move
+        CALL navy_finish_move()
         EXIT SUB
     END IF
-    CALL navy_redraw_map
+    CALL navy_redraw_map()
 END SUB
 
 ' Invasion, for the computer: a ship lands a new army. With no commander left it lands

@@ -163,7 +163,7 @@ SUB menu_select (kind, start_row)
     COLOR menu_color
     CALL menu_unmark_row(kind, row)
     VIEW
-    CALL menu_reset_style
+    CALL menu_reset_style()
 END SUB
 
 ' The place and colors of the next menu, until its caller sets them: placed by menu_place, in
@@ -253,9 +253,9 @@ END SUB
 ' Draws the screen again under an open menu: the map, the menu and the top bar.
 SUB menu_redraw (title_col, menu_width)
     CLS
-    CALL draw_map
+    CALL draw_map()
     CALL draw_menu(title_col, menu_width)
-    CALL draw_top_bar
+    CALL draw_top_bar()
 END SUB
 
 ' A key of two bytes at a menu, given by its second byte. Up, Down, PgUp and PgDn move the row,
@@ -278,7 +278,7 @@ SUB menu_arrow_key (kind, pressed$, row, title_col, menu_width, done)
             row = menu_item_count
         CASE KEY_F1$
             IF takes_keys THEN
-                CALL help_show
+                CALL help_show()
                 CALL menu_redraw(title_col, menu_width)
             END IF
         CASE KEY_F3$
@@ -292,7 +292,7 @@ SUB menu_arrow_key (kind, pressed$, row, title_col, menu_width, done)
             END IF
         CASE KEY_F4$
             IF takes_keys THEN
-                CALL report_force_summary
+                CALL report_force_summary()
                 CALL menu_redraw(title_col, menu_width)
             END IF
     END SELECT

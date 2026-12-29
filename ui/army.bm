@@ -22,7 +22,7 @@ SUB menu_army_combine (side, found)
     found = TRUE
     menu_text$(0) = "Join"
     CALL menu_select(MENU_CITY_POINTER, 10)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 1 THEN
         EXIT SUB
     END IF
@@ -46,7 +46,7 @@ SUB menu_raze_fort (raze)
     menu_color = theme_menu_pick
     CALL menu_set_two("Raze ?", "No", "Yes")
     CALL menu_select(MENU_PLAIN, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     raze = (menu_choice = 2)
 END SUB
 
@@ -79,25 +79,25 @@ SUB menu_army_move
     menu_highlight = COLOR_LIGHT_GREEN
     menu_color = theme_menu_pick
     CALL menu_select(MENU_CITY_ARMY, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 0 THEN
         EXIT SUB
     END IF
     IF winter_stops_move(current_side, menu_value(menu_choice)) THEN
         CALL say("No campaigns in winter", PAUSE_LONG)
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         EXIT SUB
     END IF
 
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT "Army "; army; " "; army_name$(army); " is moving from "; city_name$(city); " to "; city_name$(menu_value(menu_choice));
     CALL sound_effect(2200, .5)
     CALL sound_effect(2900, .7)
     CALL draw_map_marker(city, menu_value(menu_choice), MapMark.MoveLine)
     CALL army_set_order(army, menu_value(menu_choice))
     CALL wait_seconds(opt_pause!)
-    CALL clear_bottom_line
-    CALL clear_right_panel
+    CALL clear_bottom_line()
+    CALL clear_right_panel()
 END SUB
 
 ' Picks an unordered army and its city, returning army = -1 when none is available and 0 on cancellation.
@@ -127,7 +127,7 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     CALL menu_bubble_sort(menu_item_count)
     menu_highlight = theme_menu_pick_highlight
     CALL menu_select(MENU_CITY_BOX, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 0 THEN
         EXIT SUB
     END IF
@@ -150,7 +150,7 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     menu_color = theme_menu_pick
     menu_highlight = theme_menu_pick_highlight
     CALL menu_select(MENU_ARMY_STATS, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 0 THEN
         army = 0
         EXIT SUB
@@ -194,7 +194,7 @@ SUB menu_army_recruit (side)
         END IF
         CALL draw_recruit_funds(side)
         CALL menu_select(MENU_CITY_ARMY, start_row)
-        CALL clear_right_panel
+        CALL clear_right_panel()
         IF menu_choice < 1 THEN
             EXIT SUB
         END IF
@@ -208,7 +208,7 @@ END SUB
 ' the side's funds, when the player may see them, and the menu's place.
 SUB draw_recruit_funds (side)
     IF (side = current_side) OR (opt_players = PLAYERS_TWO) THEN
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         PRINT side_name$(side); " funds available "; side_cash(side);
     END IF
     menu_col = PANEL_COL
@@ -247,7 +247,7 @@ SUB menu_army_cancel (side)
     DIM army AS INTEGER
     first_army = side_first_army(side)
     last_army = side_last_army(side)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     menu_item_count = 0
     FOR listed_army = first_army TO last_army
         IF army_in_city(listed_army) AND army_has_move(listed_army) THEN
@@ -261,13 +261,13 @@ SUB menu_army_cancel (side)
     menu_highlight = theme_menu_pick_highlight
     menu_text$(0) = "Cancel"
     IF menu_item_count < 1 THEN
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "No units have orders to cancel";
         EXIT SUB
     END IF
     CALL menu_select(MENU_CITY_BOX, 1)
     IF menu_choice < 1 OR menu_choice > menu_item_count THEN
-        CALL clear_right_panel
+        CALL clear_right_panel()
         EXIT SUB
     END IF
     city = menu_value(menu_choice)
@@ -282,7 +282,7 @@ SUB menu_army_cancel (side)
         END IF
     NEXT candidate
     IF army = 0 THEN
-        CALL clear_right_panel
+        CALL clear_right_panel()
         EXIT SUB
     END IF
 
@@ -291,7 +291,7 @@ SUB menu_army_cancel (side)
     CALL army_set_order(army, ORDER_NONE)
     CALL sound_effect(2999, .5)
     CALL draw_stack_markers(side)
-    CALL clear_right_panel
+    CALL clear_right_panel()
 END SUB
 
 ' Lets the player replace an unordered army's commander with a leader from the available list.
@@ -321,7 +321,7 @@ SUB menu_army_relieve (side)
     CALL menu_bubble_sort(menu_item_count)
     menu_text$(0) = "Relieve"
     CALL menu_select(MENU_ARMY_POINTER, 10)
-    CALL clear_right_panel
+    CALL clear_right_panel()
 
     IF menu_choice < 1 THEN
         EXIT SUB
@@ -346,14 +346,14 @@ SUB menu_army_relieve (side)
         menu_row = 2
         menu_color = theme_menu_pick
         CALL menu_select(MENU_PLAIN, 1)
-        CALL clear_right_panel
+        CALL clear_right_panel()
     LOOP WHILE menu_choice < 1
     new_name$ = leader_name$(menu_value(menu_choice))
     CALL army_take_leader(army, menu_value(menu_choice))
     COLOR theme_emphasis
     CALL say_in_current_color(new_name$ + " has replaced " + old_name$ + " in " + city_name$(army_city(army)), PAUSE_LONG)
     CALL draw_map_marker(army_city(army), 0, MapMark.Restore)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
 END SUB
 
 ' Chooses a neighboring friendly retreat city for a human defender, leaving retreat_city at 0 when none is chosen.
@@ -388,7 +388,7 @@ SUB menu_army_retreat (defender, retreat_city)
     menu_text$(0) = "Retreat"
     CALL menu_bubble_sort(menu_item_count)
     CALL menu_select(MENU_CITY_POINTER, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 0 OR menu_choice > menu_item_count THEN
         EXIT SUB
     END IF
@@ -412,7 +412,7 @@ SUB menu_supply (picked)
             _CONTINUE
         END IF
         IF army_supply_cut_off(army) THEN
-            CALL clear_bottom_line
+            CALL clear_bottom_line()
             COLOR theme_emphasis
             PRINT side_name$(current_side); " army in "; city_name$(army_city(army)); " is CUT OFF !";
             CALL wait_seconds(opt_pause!)
@@ -421,7 +421,7 @@ SUB menu_supply (picked)
         CALL menu_add_row(menu_short_name$(army_name$(army)), army)
     NEXT army
     CALL menu_select(MENU_ARMY_POINTER, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 0 THEN
         EXIT SUB
     END IF
@@ -438,7 +438,7 @@ SUB menu_army_detach (again)
     DIM army_slot AS INTEGER
     again = FALSE
     IF NOT side_can_detach(current_side) THEN
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "Option not available to Union";
         EXIT SUB
     END IF
@@ -447,7 +447,7 @@ SUB menu_army_detach (again)
     PRINT "DETACH UNIT"
     CALL menu_army_select(army, city, PickPurpose.Detach)
     IF army = -1 THEN
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "No armies remain eligible to detach in "; month_name$(turn_month);
         EXIT SUB
     END IF
@@ -459,7 +459,7 @@ SUB menu_army_detach (again)
         EXIT SUB
     END IF
     CALL army_detach(army, city, army_slot)
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT "Unit #"; army_slot; " with ";
     CALL print_army_size(army_slot)
     PRINT " men detached under "; army_name$(army_slot);
@@ -480,7 +480,7 @@ SUB menu_army_drill (again)
     PRINT "DRILL ARMY"
     CALL menu_army_select(army, city, PickPurpose.Drill)
     IF army = -1 THEN
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "No armies remain eligible for drills in "; month_name$(turn_month);
         EXIT SUB
     END IF
@@ -492,5 +492,5 @@ SUB menu_army_drill (again)
     CALL army_say_drilled(army)
     CALL sound_effect(2222, 1)
     CALL wait_seconds(opt_pause!)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
 END SUB

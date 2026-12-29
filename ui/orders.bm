@@ -29,7 +29,7 @@ SUB menu_commands
         menu_text$(COMMANDS_MAIN_MENU) = "MAIN MENU"
         menu_item_count = COMMANDS_MAIN_MENU
         CALL menu_select(MENU_PLAIN, row)
-        CALL clear_right_panel
+        CALL clear_right_panel()
         row = menu_choice
         SELECT CASE row
             CASE COMMANDS_CANCEL
@@ -37,25 +37,25 @@ SUB menu_commands
                 CALL turn_set_moves_done(FALSE)
             CASE COMMANDS_FORTIFY
                 IF NOT fort_affordable(current_side) THEN
-                    CALL start_bottom_message
+                    CALL start_bottom_message()
                     PRINT "Not enough money for fort";
                     EXIT SUB
                 END IF
-                CALL menu_city_fortify
+                CALL menu_city_fortify()
                 IF NOT fort_affordable(current_side) THEN
                     EXIT SUB
                 END IF
             CASE COMMANDS_JOIN
                 CALL menu_army_combine(current_side, found)
                 IF NOT found THEN
-                    CALL start_bottom_message
+                    CALL start_bottom_message()
                     PRINT "No eligible armies in same city to combine";
                     CALL draw_stack_markers(current_side)
                     EXIT SUB
                 END IF
             CASE COMMANDS_SUPPLY
                 IF NOT side_can_supply(current_side) THEN
-                    CALL start_bottom_message
+                    CALL start_bottom_message()
                     IF side_needs_supply(current_side) THEN
                         PRINT "Not enough funds in the Treasury for supplies";
                     ELSE

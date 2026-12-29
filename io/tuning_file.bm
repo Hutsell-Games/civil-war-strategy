@@ -10,7 +10,7 @@
 ' Last, the rules between knobs are checked (tuning_relations$, io/tuning_knobs.bm).
 SUB load_tuning
     tuning_error$ = ""
-    CALL tuning_defaults
+    CALL tuning_defaults()
     CALL tuning_read(SCNDIR + "TUNING.DAT")
     IF tuning_error$ = "" THEN
         CALL tuning_read(scenario_file$("TUNING.DAT"))
@@ -93,7 +93,7 @@ SUB tuning_apply_list (list$)
     DIM item$
     DIM why$
     DIM cut AS INTEGER
-    CALL tuning_defaults
+    CALL tuning_defaults()
     rest$ = list$
     DO WHILE rest$ <> ""
         item$ = text_take_item$(rest$, ";")

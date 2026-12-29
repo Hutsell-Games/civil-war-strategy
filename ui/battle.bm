@@ -16,7 +16,7 @@ SUB calculate_battle (attacker, defender, winner, loser)
     CALL draw_map_marker(army_city(defender), 0, MapMark.Pointer)
     LOCATE 1, 1
     PRINT SPACE$(80)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     CALL draw_battle_attacker(attacker, attack_steps())
     CALL draw_battle_defender(defender, defend_steps())
     CALL draw_battle_odds(attack_strength, defend_strength)
@@ -31,7 +31,7 @@ SUB calculate_battle (attacker, defender, winner, loser)
 
     IF army_is_computers(attacker) THEN
         COLOR theme_prompt
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         PRINT "hit any key to continue";
         CALL wait_key("B")
     END IF
@@ -146,14 +146,14 @@ SUB draw_battle_fort (defender)
     DIM fort_level AS INTEGER
     DIM file$
     IF opt_graphics >= GRAPHICS_FULL THEN
-        CALL draw_cannon
+        CALL draw_cannon()
         fort_level = city_fort(army_city(defender))
         file$ = graphic_file$("FORT" + LTRIM$(STR$(fort_level)) + ".PNG")
         IF _FILEEXISTS(file$) THEN
             CALL draw_picture(550, 270, file$)
         END IF
     ELSE
-        CALL clear_right_panel
+        CALL clear_right_panel()
     END IF
 END SUB
 

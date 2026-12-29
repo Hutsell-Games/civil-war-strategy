@@ -3,7 +3,9 @@
 A review of the game as a game designer would see it: what the player is told, who is favored, and
 how combat answers the player's choices. Claude wrote it on 2026-12-11, at the user's request. The
 readings of the author's intent are Claude's, drawn from the author's own words. They are not the
-author's rulings, and nothing here is decided. The open items are in [../TODO.md](../TODO.md).
+author's rulings, and nothing here is decided. The open items are in [../TODO.md](../TODO.md). Finding 1, on the victory
+points, is done: it is in [archived/devnotes-completed.md](archived/devnotes-completed.md), "Design review of
+2026-12-11: completed items".
 
 What was read: the rules layer (`rules\battle.bm`, `rules\turn.bm`, `rules\victory.bm`,
 `rules\city.bm`, `rules\army\recruit.bm`), `ai\army.bm`, `scenarios\standard`,
@@ -27,36 +29,6 @@ Section 10.2 of `CWS.DOC`, "Game Concept", states the design:
 >
 > The game is intended first and foremost to be fun, and is basically a 2 player game. The
 > computer AI ability is limited, and results may be quite a historical.
-
-## 1. Victory points do not decide the winner
-
-**What the code does.** The first side to meet an end condition wins (`check_victory_conditions`,
-`ui\victory.bm`). When time runs out, the Rebels win whatever the points are (`victory_winner`,
-`rules\victory.bm`). The points only make the Hall of Fame score. The DOS game's `SUB victor`
-(`CWSTRAT2.BAS:1760`) does the same.
-
-**The author's intent: points are a high score.**
-- `CWS.DOC` section 1.1: "The object of the game is to accumulate as many victory points as
-  possible." The Hall of Fame keeps 5 scores for each side.
-- The points fall by a fifth each turn (`points_kept`), on purpose. Section 1.4: "the score will
-  not instantly track the performance on battlefield, but rather will 'lag' slightly." A side's
-  points settle near 1.5 times its income plus cities, about 500. So a battle won (1 point) or an
-  army destroyed (25) fades within a few turns.
-- The Rebel win at the time limit is on purpose: European recognition, in the quote above.
-- Five of the 17 events only change points: `[emancipation]`, `[reelection]`, `[bonus 1864]`,
-  `[bonus 1865]` and `[stanton]`. They change the score, not who wins.
-
-**Where the author's documents disagree with his code.** These are in the DOS game's help and
-manual. The port's `docs\CWSDOC.TXT` and `docs\CWS.DOC` section 1.4 now say what the code does.
-- The online help says: "The side that gets the most VICTORY POINTS before any END OF GAME
-  CONDITIONS are reached wins." It is in `CWSDOC.COM`.
-- `CWS.DOC` section 1.4 promises 100 points to the side that ends the game. The code gives them
-  only when the enemy is wiped out (`CWSTRAT2.BAS:1868`; `victory_points_bonus` in the port).
-- Section 1.4 says a capital is worth 50 more points. Taking one moves 100 points
-  (`capital_capture_points`), and the capital's income is 100.
-
-**Conclusion.** As a score game the design holds together. What was wrong was the help and the
-manual. Making the points decide the winner would change the author's design, not fix it.
 
 ## 2. The South is richer, and Balance is not the same for both sides
 
@@ -160,21 +132,3 @@ have thought the curve was gentle.
 **Conclusion.** The computer could weigh an attack by the same chance the battle rolls, from
 `battle_strengths`. The battle screen's odds could show that chance too, so the game has one
 measure of a battle's odds.
-
-## Checked and found sound
-
-- **The Troops menu's cities.** `army_recruit_cities` walks the cities in order and stops when its
-  list is full, which could favor the cities early in the list. At the Union's start, each of its
-  11 cities is offered in 20% to 25% of months, by a simulation of 200,000 months. The lean is
-  small.
-
-## Suggested order
-
-1. Autoplay on the alternate map, then on the standard map with the two-player bonus paid. These
-   are runs of the machine; they decide whether 2 is needed.
-2. Decide the curve: show the true odds, or make the roll follow the shown odds while forts stay
-   strong.
-3. Let the computer use the battle's real chance.
-
-Items 2 and 3 change how the game plays: each needs a row in `rule-changes.md` and the scripts
-recorded again.

@@ -58,8 +58,8 @@ SUB vary_start_conditions
         rules(rule) = victory_rule(rule)
     NEXT rule
     event_balance = opt_event_balance
-    CALL game_reset
-    CALL load_scenario
+    CALL game_reset()
+    CALL load_scenario()
     side_cash(SIDE_UNION) = side_cash(SIDE_UNION) - vary_cash_shift + vary_cash_spread * RND
     side_cash(SIDE_REBEL) = side_cash(SIDE_REBEL) + vary_cash_shift + vary_cash_spread * RND
     opt_ai_aggression = AGGRESSION_HIGHEST * RND
@@ -103,11 +103,11 @@ SUB vary_start_conditions
         END IF
         leader_rating(leader) = at_least(leader_rating(leader), 1)
     NEXT leader
-    CALL game_apply_settings
+    CALL game_apply_settings()
     opt_event_balance = event_balance
-    CALL set_union_advantage
+    CALL set_union_advantage()
     ' The cities as at the start, and the army that holds each.
-    CALL load_cities
+    CALL load_cities()
     FOR rule = 1 TO 6
         victory_rule(rule) = rules(rule)
     NEXT rule
@@ -122,7 +122,7 @@ END SUB
 SUB option_swap_side
     current_side = other_side(current_side)
     turn_recruit_count = 0
-    CALL option_events_favor_computer
+    CALL option_events_favor_computer()
 END SUB
 
 ' The special events favor the side left to the computer: 7 for the Rebels, 3 for the Union.
@@ -144,7 +144,7 @@ END SUB
 ' players. The original kept the old one until Balance or Realism changed (G54).
 SUB option_toggle_players
     opt_players = PLAYERS_ONE + PLAYERS_TWO - opt_players
-    CALL set_union_advantage
+    CALL set_union_advantage()
 END SUB
 
 ' Graphics: the next level of the map's detail, and after the last the first again.
@@ -207,7 +207,7 @@ END SUB
 ' Balance: level is 1 (Rebel ++) to 5 (Union ++).
 SUB option_set_balance (level)
     opt_difficulty = level
-    CALL set_union_advantage
+    CALL set_union_advantage()
 END SUB
 
 ' Rndom Evt: choice is the menu's row: off, favor the Union, neutral, favor the Rebels.
@@ -266,7 +266,7 @@ SUB option_toggle_realism
     ELSE
         opt_realism = REALISM_ON
     END IF
-    CALL set_union_advantage
+    CALL set_union_advantage()
 END SUB
 
 SUB option_toggle_history
@@ -286,17 +286,17 @@ END SUB
 ' read, and the map's cities. The first game reads the list of scenarios and starts on its first.
 SUB game_new
     IF scenario_now = 0 THEN
-        CALL load_scenario_list
+        CALL load_scenario_list()
         scenario_now = 1
     END IF
-    CALL game_reset
-    CALL load_scenario
+    CALL game_reset()
+    CALL load_scenario()
     CALL config_read(current_side)
     CALL load_events(SCNDIR + "EVENTS.DAT")
-    CALL load_tuning
-    CALL game_apply_settings
-    CALL set_union_advantage
-    CALL load_cities
+    CALL load_tuning()
+    CALL game_apply_settings()
+    CALL set_union_advantage()
+    CALL load_cities()
 END SUB
 
 ' Clears the armies, the fleets, the trains, the city counts, the victory points and the game's
@@ -308,7 +308,7 @@ SUB game_reset
     DIM side AS INTEGER
     game_over = FALSE
     vary_start_open = TRUE
-    CALL turn_reset_commands
+    CALL turn_reset_commands()
     raiding_side = SIDE_NONE
     raid_loss = 0
     fleet_pursuit = FALSE
@@ -355,7 +355,7 @@ SUB game_apply_settings
     IF opt_players = PLAYERS_TWO THEN
         current_side = SIDE_UNION
     END IF
-    CALL option_events_favor_computer
+    CALL option_events_favor_computer()
     FOR side = SIDE_UNION TO SIDE_REBEL
         IF balance_help(side) > 0 THEN
             side_cash(side) = side_cash(side) + start_cash_per_balance * (DIFFICULTY_EVEN + balance_help(side))

@@ -15,7 +15,7 @@ SUB special_events
     ' An announcement: its text on the bottom line, and an alarm.
     IF event_before(event) THEN
         COLOR COLOR_YELLOW
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         PRINT event_message$(event_text$(event, variant));
         IF opt_sound >= SOUND_EFFECTS THEN
             FOR k = 1 TO 5
@@ -27,7 +27,7 @@ SUB special_events
         CALL wait_key("I")
         EXIT SUB
     END IF
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     COLOR COLOR_YELLOW
     PRINT event_banner$;
     IF event_effect(event) = EventEffect.CityNeutral THEN
@@ -38,7 +38,7 @@ SUB special_events
     ' The banner stays for an event good for the Union, and goes for one good for the South,
     ' as in the original.
     IF favored_side = SIDE_REBEL THEN
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
     END IF
     CALL scribe_message(event_message$(event_text$(event, variant)), MessageDisplay.Box)
     CALL event_show_then(event, raid_before)
@@ -59,12 +59,12 @@ SUB event_show_city (event, variant)
     IF event_city = 0 THEN
         EXIT SUB
     END IF
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     COLOR theme_emphasis
     PRINT event_message$(event_text$(event, variant));
-    CALL draw_cities
+    CALL draw_cities()
     CALL wait_seconds(opt_pause!)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     CALL show_message_box(event_message$(event_outcome$(event)), theme_alert_box)
     CALL wait_seconds(opt_pause!)
 END SUB
@@ -89,9 +89,9 @@ SUB event_show_then (event, raid_before)
     END IF
     SELECT CASE redraw
         CASE EventRedraw.Fleets
-            CALL draw_fleets
+            CALL draw_fleets()
         CASE EventRedraw.Map
-            CALL draw_map
+            CALL draw_map()
         CASE EventRedraw.None
             ' Nothing is drawn again.
     END SELECT

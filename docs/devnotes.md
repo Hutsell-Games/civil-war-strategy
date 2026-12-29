@@ -51,9 +51,12 @@ qb64rust -y cws.bas -o cws.bas
 ```
 
 Format Document in VS Code does the same. `tests\rules_test.bas` is left packed: checked as a program it has
-errors, because `qb64rust test` supplies its `Assert` SUBs, so the formatter does not rewrite it. A SUB's name
-followed by a colon (`clear_right_panel: EXIT SUB`) also stays on one line, as the formatter cannot tell it
-from a label.
+errors, because `qb64rust test` supplies its `Assert` SUBs, so the formatter does not rewrite it.
+
+Every call of a SUB is written with `CALL` and parentheses: `CALL menu_add("Cancel", 0)`, and
+`CALL game_new()` for a SUB without parameters (user, 2026-12-29). A FUNCTION is used in an expression,
+without `CALL`. QB64Rust's `CALLPARENS` extension refuses `menu_add "Cancel", 0`; it does not ask for
+`CALL`, nor for the empty parentheses.
 
 ## What was changed from `canonical-source`, and why
 

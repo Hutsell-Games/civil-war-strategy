@@ -50,7 +50,7 @@ SUB menu_victory_conditions
         END SELECT
     LOOP
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB
 
 ' Opens the Information menu, shows the chosen report and redraws the map afterward.
@@ -74,18 +74,18 @@ SUB menu_report (side)
         CASE 2
             CALL report_armies(other_side(side))
         CASE 3
-            CALL report_cities
+            CALL report_cities()
         CASE 4
-            CALL report_force_summary
+            CALL report_force_summary()
         CASE 5
-            CALL report_intelligence
+            CALL report_intelligence()
         CASE 6
-            CALL report_battle_summary
+            CALL report_battle_summary()
         CASE 7
-            CALL report_recap
+            CALL report_recap()
     END SELECT
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB
 
 '                               Army Report
@@ -182,7 +182,7 @@ SUB report_armies (side)
     END IF
     LINE (0, 0)-(DRAW_RIGHT, 449), 15, B
     LINE (0, 62)-(DRAW_RIGHT, 62), 15
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 ' One city's line of the city report, at the row and in the column given (1 or 41): its
@@ -232,7 +232,7 @@ SUB report_cities
     COLOR COLOR_RED
     PRINT side_name$(SIDE_NONE); TAB(12); MAX_CITIES - side_city_count(SIDE_UNION) - side_city_count(SIDE_REBEL)
     LINE (1, 382)-(630, 382), 15
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 '                               Intelligence
@@ -244,7 +244,7 @@ SUB report_intelligence
     DIM column AS INTEGER
     DIM row AS INTEGER
     side_color = side_color_of(current_side)
-    CALL draw_map
+    CALL draw_map()
     FOR army = side_first_army(current_side) TO side_last_army(current_side)
         ' An army on the train has no city to show. The original placed it by city 0, off
         ' the screen, which stopped the game (U17).
@@ -275,7 +275,7 @@ SUB report_intelligence
             CALL wait_seconds(1)
         END IF
     NEXT army
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 '                               Force Summary
@@ -295,7 +295,7 @@ SUB report_force_summary
     NEXT city
 
     CLS
-    CALL draw_map
+    CALL draw_map()
     FOR city = 1 TO MAX_CITIES
         IF city_troops(city) > 0 THEN
             side_color = side_color_of(city_owner(city))
@@ -307,7 +307,7 @@ SUB report_force_summary
     COLOR COLOR_YELLOW
     LOCATE 1, 20
     PRINT "Total Forces in Cities (100's)"
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 '                               Battle Report
@@ -322,7 +322,7 @@ SUB report_battle_summary
     CALL report_battle_totals(11, "THIS WAR", side_battles_won(SIDE_UNION), side_battles_won(SIDE_REBEL), side_casualties&(SIDE_UNION), side_casualties&(SIDE_REBEL))
     ' Below, the same for every game played on this machine.
     CALL report_battle_totals(19, "ALL GAMES", all_battles_won&(SIDE_UNION), all_battles_won&(SIDE_REBEL), all_casualties&(SIDE_UNION), all_casualties&(SIDE_REBEL))
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 ' One box of the battle summary, its title at text row title_row: the battles each side won,
@@ -385,7 +385,7 @@ SUB report_recap
         END IF
     LOOP
     CLOSE #file_num
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 ' Prints the report's key prompt and waits at the script hook shared by report screens.

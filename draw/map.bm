@@ -158,7 +158,7 @@ SUB city_redraw_fort (city)
     x = city_x(city)
     y = city_y(city)
     LINE (x - 5, y - 5)-(x + 5, y + 5), 2, BF
-    CALL draw_cities
+    CALL draw_cities()
 END SUB
 
 ' The cities' names on the map, as the theme says (theme_city_names): printed in the theme's font,
@@ -182,7 +182,7 @@ SUB draw_city_names
     DIM name_left(MAX_CITIES) AS INTEGER
     DIM name_top(MAX_CITIES) AS INTEGER
     IF theme_city_names = THEME_CITY_NAMES_STROKES THEN
-        CALL draw_city_names_in_strokes
+        CALL draw_city_names_in_strokes()
         EXIT SUB
     END IF
     FOR city = 1 TO MAX_CITIES
@@ -518,8 +518,8 @@ END SUB
 
 ' Clears the screen and draws the map, with everything on it.
 SUB draw_map
-    CALL screen_show
-    CALL draw_map_area
+    CALL screen_show()
+    CALL draw_map_area()
 END SUB
 
 ' Draws the map again over its area, (1, 16) to (MAP_RIGHT, 440). The rest of the screen stays as
@@ -531,14 +531,14 @@ SUB draw_map_area
     ' DRAW's scale as screen_show leaves it, since the letters and marks below take the scale in force.
     DRAW "S8"
     IF map_base < -1 THEN
-        CALL draw_map_put_bare
+        CALL draw_map_put_bare()
     ELSE
-        CALL draw_map_bare
+        CALL draw_map_bare()
     END IF
     ' The marks start from the same color and pen whichever way the bare map came.
     COLOR COLOR_LIGHT_GREEN
     PSET (380, 120), POINT(380, 120)
-    CALL draw_map_marks
+    CALL draw_map_marks()
 END SUB
 
 ' Puts the bare map, as draw_map_bare kept it in map_base, back over the map's area. It copies the
@@ -712,7 +712,7 @@ SUB draw_map_bare
     LINE -(510, 206)
 
     '=========================== Chesapeake ====================================
-    CALL draw_chesapeake
+    CALL draw_chesapeake()
     '=============== Ohio, Pennslyvania, Maryland, Virginia =====================
     LINE (291, 111)-(301, 101), 1
     LINE -(316, 96), 1
@@ -856,7 +856,7 @@ END SUB
 ' the marks, the fleets, the train's box and the month.
 SUB draw_map_marks
     DIM side AS INTEGER
-    CALL draw_cities
+    CALL draw_cities()
     PSET (493, 280), 1
     IF fleet_city(SIDE_UNION) = MAP_PHILADELPHIA OR fleet_city(SIDE_REBEL) = MAP_PHILADELPHIA THEN
         DRAW "C11U7R4D3L3BR6BU3D7BU4R3U3D7BR3U7BD4BR4BU4D7R4"
@@ -864,7 +864,7 @@ SUB draw_map_marks
     END IF
 
     IF opt_graphics >= GRAPHICS_NAMES THEN
-        CALL draw_city_names
+        CALL draw_city_names()
     END IF
     CALL draw_commerce_box(raiding_side)
 
@@ -881,7 +881,7 @@ SUB draw_map_marks
             CALL draw_train(side, TrainDraw.Show)
         END IF
     NEXT side
-    CALL draw_army_flags
+    CALL draw_army_flags()
 
     FOR side = SIDE_UNION TO SIDE_REBEL
         CALL draw_stack_markers(side)
@@ -891,7 +891,7 @@ SUB draw_map_marks
         CALL draw_move_lines(SIDE_UNION)
         CALL draw_move_lines(SIDE_REBEL)
     END IF
-    CALL draw_fleets
-    CALL draw_train_box
-    CALL draw_month_label
+    CALL draw_fleets()
+    CALL draw_train_box()
+    CALL draw_month_label()
 END SUB

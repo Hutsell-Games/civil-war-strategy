@@ -72,7 +72,7 @@ SUB draw_ironclad
     DIM k AS INTEGER
     DIM x AS INTEGER
     DIM y AS INTEGER
-    CALL screen_show
+    CALL screen_show()
     LINE (1, 240)-(DRAW_RIGHT, 309), 3, BF
     LINE (DRAW_RIGHT, 309)-(1, DRAW_BOTTOM), 1, BF
 
@@ -283,7 +283,7 @@ END SUB
 SUB draw_schooner
     DIM k AS INTEGER
     DIM x AS INTEGER
-    CALL screen_show
+    CALL screen_show()
     LINE (1, 240)-(DRAW_RIGHT, 309), 3, BF
     LINE (DRAW_RIGHT, 309)-(1, DRAW_BOTTOM), 1, BF
     COLOR COLOR_BROWN
@@ -531,9 +531,9 @@ SUB draw_fleet_sailing (side)
     IF opt_graphics >= GRAPHICS_FULL THEN
         SELECT CASE LEFT$(fleet_ships$(side), 1)
             CASE SHIP_IRONCLAD$
-                CALL draw_ironclad
+                CALL draw_ironclad()
             CASE SHIP_WOODEN$
-                CALL draw_schooner
+                CALL draw_schooner()
         END SELECT
         CALL wait_seconds(2 * opt_pause!)
     ELSE

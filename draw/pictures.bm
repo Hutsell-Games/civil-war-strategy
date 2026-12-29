@@ -15,7 +15,7 @@ END SUB
 SUB draw_cannon
     DIM x AS INTEGER
     DIM y AS INTEGER
-    CALL clear_right_panel
+    CALL clear_right_panel()
     LINE (528, 80)-(DRAW_RIGHT, 310), 3, BF
     LINE (528, 310)-(DRAW_RIGHT, 435), 2, BF
     LINE (528, 405)-(DRAW_RIGHT, 420), 0, BF
@@ -131,7 +131,7 @@ END SUB
 
 ' The title screen. It also takes the capital's star from the icon file, for draw_cities.
 SUB draw_title
-    CALL screen_show
+    CALL screen_show()
     CALL draw_picture(100, 100, graphic_file$("CWSICON.PNG"))
     GET (101, 101)-(113, 113), pic_capital()
     CLS

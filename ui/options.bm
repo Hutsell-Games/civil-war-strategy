@@ -46,55 +46,55 @@ SUB menu_utility
             menu_text$(UTILITY_AGGRESSION) = "Aggress" + STR$(opt_ai_aggression)
         END IF
         CALL menu_select(MENU_NO_KEYS, row)
-        CALL clear_right_panel
+        CALL clear_right_panel()
         row = menu_choice
         SELECT CASE row
             CASE UTILITY_SIDE
-                CALL menu_option_side
+                CALL menu_option_side()
                 EXIT SUB
             CASE UTILITY_PLAYERS
-                CALL menu_option_players
+                CALL menu_option_players()
             CASE UTILITY_GRAPHICS
-                CALL menu_option_graphics
+                CALL menu_option_graphics()
             CASE UTILITY_NOISE
                 CALL menu_option_sound(picked)
                 IF NOT picked THEN
                     EXIT SUB
                 END IF
             CASE UTILITY_DISPLAY
-                CALL menu_option_display
+                CALL menu_option_display()
             CASE UTILITY_BALANCE
                 CALL menu_option_balance(picked)
                 IF NOT picked THEN
                     EXIT SUB
                 END IF
             CASE UTILITY_END_COND
-                CALL menu_victory_conditions
+                CALL menu_victory_conditions()
             CASE UTILITY_EVENTS
-                CALL menu_option_events
+                CALL menu_option_events()
             CASE UTILITY_VARY_START
                 ' Only before the first End Turn of a new game (vary_start_conditions).
                 IF vary_start_open THEN
-                    CALL vary_start_conditions
+                    CALL vary_start_conditions()
                     CLS
-                    CALL draw_map
+                    CALL draw_map()
                 ELSE
                     CALL say("Vary Start only before the first End Turn of a new game", PAUSE_LONG)
-                    CALL clear_bottom_line
+                    CALL clear_bottom_line()
                 END IF
             CASE UTILITY_JANUARY
-                CALL menu_option_january
+                CALL menu_option_january()
             CASE UTILITY_REALISM
-                CALL menu_option_realism
+                CALL menu_option_realism()
             CASE UTILITY_CHECK_LINKS
-                CALL check_map_links
+                CALL check_map_links()
                 CALL wait_seconds(99)
-                CALL draw_map
+                CALL draw_map()
                 EXIT SUB
             CASE UTILITY_HISTORY
-                CALL menu_option_history
+                CALL menu_option_history()
             CASE UTILITY_AGGRESSION
-                CALL menu_option_aggression
+                CALL menu_option_aggression()
             CASE ELSE
                 EXIT SUB
         END SELECT
@@ -106,19 +106,19 @@ SUB menu_option_side
     IF opt_players = PLAYERS_TWO THEN
         EXIT SUB
     END IF
-    CALL option_swap_side
+    CALL option_swap_side()
     COLOR side_color_of(current_side)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT "Now playing "; side_name$(current_side); " side";
     CALL sound_effect(999, 1)
-    CALL draw_top_bar
+    CALL draw_top_bar()
 END SUB
 
 ' 1 Player or 2 Player.
 SUB menu_option_players
     DIM setting$
-    CALL option_toggle_players
-    CALL clear_bottom_line
+    CALL option_toggle_players()
+    CALL clear_bottom_line()
     COLOR COLOR_LIGHT_RED
     CALL sound_effect(999, 1)
     setting$ = "Solo"
@@ -131,7 +131,7 @@ END SUB
 ' Graphics: the next level of the map's detail, and the map drawn with it.
 SUB menu_option_graphics
     DIM setting$
-    CALL option_next_graphics
+    CALL option_next_graphics()
     SELECT CASE opt_graphics
         CASE GRAPHICS_OFF
             setting$ = "DISABLED"
@@ -143,8 +143,8 @@ SUB menu_option_graphics
             setting$ = "ROADS"
     END SELECT
     CLS
-    CALL draw_map
-    CALL start_bottom_message
+    CALL draw_map()
+    CALL start_bottom_message()
     PRINT "Graphics : "; setting$;
     CALL sound_effect(2700, 1)
 END SUB
@@ -152,7 +152,7 @@ END SUB
 ' Noise: the SOUNDS menu. picked is FALSE when the player left it with Esc.
 SUB menu_option_sound (picked)
     picked = FALSE
-    CALL clear_right_panel
+    CALL clear_right_panel()
     menu_text$(0) = "SOUNDS"
     menu_text$(1) = "Quiet"
     menu_text$(2) = "Sound"
@@ -161,11 +161,11 @@ SUB menu_option_sound (picked)
     menu_col = PANEL_COL
     menu_row = 12
     CALL menu_select(MENU_PLAIN, 1 + opt_sound)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 1 THEN
         EXIT SUB
     END IF
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT "Sound Option : "; menu_text$(menu_choice);
     CALL option_set_sound(menu_choice - 1)
     CALL sound_effect(999, 1)
@@ -188,20 +188,20 @@ SUB menu_option_display
     menu_row = 15
     menu_item_count = DISPLAY_SPEED_ROWS + 2
     CALL menu_select(MENU_PLAIN, option_display_row)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     SELECT CASE menu_choice
         CASE IS < 1
         CASE IS <= DISPLAY_SPEED_ROWS
             CALL option_set_display_speed(menu_choice)
-            CALL start_bottom_message
+            CALL start_bottom_message()
             PRINT "Display Speed : "; menu_text$(menu_choice);
         CASE DISPLAY_SPEED_ROWS + 1
-            CALL option_toggle_alt_colors
+            CALL option_toggle_alt_colors()
             CLS
-            CALL draw_map
-            CALL draw_top_bar
+            CALL draw_map()
+            CALL draw_top_bar()
         CASE DISPLAY_SPEED_ROWS + 2
-            CALL menu_option_theme
+            CALL menu_option_theme()
     END SELECT
 END SUB
 
@@ -220,26 +220,26 @@ SUB menu_option_theme
     menu_row = 15
     menu_item_count = theme_count
     CALL menu_select(MENU_PLAIN, theme_now)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 1 OR menu_choice > theme_count THEN
         EXIT SUB
     END IF
     ' The copies of the map hold the screen's font, which _FREEFONT refuses to free while any
     ' image uses it. draw_map makes them again.
-    CALL map_free_copies
+    CALL map_free_copies()
     IF NOT theme_change(menu_choice) THEN
         CALL say_in_pieces(theme_error$, PAUSE_LONG)
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         EXIT SUB
     END IF
     CALL theme_apply_palette(screen_image)
     opt_theme$ = theme_folder$(theme_now)
-    CALL config_write_theme
-    CALL load_mountain_picture
+    CALL config_write_theme()
+    CALL load_mountain_picture()
     _FONT screen_font
     CLS
-    CALL draw_map
-    CALL draw_top_bar
+    CALL draw_map()
+    CALL draw_top_bar()
 END SUB
 
 ' Balance: the menu with the faces. picked is FALSE when the player left it with Esc.
@@ -255,11 +255,11 @@ SUB menu_option_balance (picked)
     menu_row = 15
     menu_item_count = 5
     CALL menu_select(MENU_FACES, opt_difficulty)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 1 THEN
         EXIT SUB
     END IF
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT "Play Balance : "; menu_text$(menu_choice);
     CALL option_set_balance(menu_choice)
     picked = TRUE
@@ -296,14 +296,14 @@ SUB menu_option_events
         setting$ = " " + event_row_text$(option_event_balance_row)
         prompt_col = 49
     END IF
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     COLOR theme_message
     PRINT "Random Events : "; setting$;
     COLOR theme_prompt
     PRINT TAB(prompt_col); "press a key";
     CALL wait_key("R")
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB
 
 ' The text of the Random Events menu's row (event_balance_of_row), padded to one width; "" for
@@ -324,20 +324,20 @@ END FUNCTION
 ' Jan Campgn: whether an army may attack in January and February.
 SUB menu_option_january
     DIM setting$
-    CALL option_toggle_winter_campaigns
+    CALL option_toggle_winter_campaigns()
     setting$ = "PROHIBITED"
     IF opt_winter_campaigns = WINTER_CAMPAIGNS_ON THEN
         setting$ = "ALLOWED"
     END IF
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT "January Campaigns : "; setting$;
 END SUB
 
 ' Realism: recruits by the city's size, or a fixed number: the knobs new_army_size and
 ' reinforce_size, which the message names. Before 2026-11-29 it named their defaults always.
 SUB menu_option_realism
-    CALL option_toggle_realism
-    CALL start_bottom_message
+    CALL option_toggle_realism()
+    CALL start_bottom_message()
     IF opt_realism = REALISM_OFF THEN
         PRINT "Recruiting FIXED :  "; troops_text$(new_army_size); " for NEW Armies   "; troops_text$(reinforce_size); " for Additions";
     ELSE
@@ -348,19 +348,19 @@ END SUB
 ' History: whether the game's events go to the file cws.his.
 SUB menu_option_history
     DIM setting$
-    CALL option_toggle_history
+    CALL option_toggle_history()
     setting$ = "OFF"
     IF opt_history = HISTORY_ON THEN
         setting$ = "ON"
     END IF
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT "History is now "; setting$;
 END SUB
 
 ' Aggress: how bold the computer is, 0 to 5.
 SUB menu_option_aggression
     DIM setting$
-    CALL option_next_aggression
+    CALL option_next_aggression()
     SELECT CASE opt_ai_aggression
         CASE 0
             setting$ = "PASSIVE"
@@ -375,6 +375,6 @@ SUB menu_option_aggression
         CASE 5
             setting$ = "RECKLESS"
     END SELECT
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT "Enemy Aggression : "; setting$; " ("; LTRIM$(STR$(opt_ai_aggression)); ")";
 END SUB

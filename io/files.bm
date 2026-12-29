@@ -46,7 +46,7 @@ SUB load_scenario
     DIM rule AS INTEGER
     DIM star AS INTEGER
     DIM file_num AS INTEGER
-    CALL load_scenario_leaders
+    CALL load_scenario_leaders()
     file_num = FREEFILE
     OPEN "I", file_num, scenario_file$("CWS.INI")
     FOR side = 0 TO 2
@@ -189,12 +189,12 @@ SUB load_game (slot, problem$)
     END IF
     IF row <> scenario_now THEN
         scenario_now = row
-        CALL load_scenario
-        CALL load_cities
+        CALL load_scenario()
+        CALL load_cities()
     END IF
     ' The free leaders are not saved: they are the scenario's, less those who command an army
     ' below (G33). The DOS game kept the list of the game played before the load.
-    CALL load_scenario_leaders
+    CALL load_scenario_leaders()
     file_num = FREEFILE
     OPEN "I", file_num, file$
     IF named THEN
@@ -289,7 +289,7 @@ SUB load_game (slot, problem$)
     raiding_side = SIDE_NONE
     raid_loss = 0
     fleet_pursuit = FALSE
-    CALL navy_note_raiding_side
+    CALL navy_note_raiding_side()
     ' The strength ratio is not saved either. It is 0, as in a game loaded from the title,
     ' until the month's end works it out (G32).
     ai_strength_ratio! = 0
@@ -445,10 +445,10 @@ SUB config_write (side)
     WRITE #file_num, side, opt_graphics, opt_sound, opt_difficulty, opt_players, opt_pause!, opt_event_balance, train_capacity(SIDE_UNION), train_capacity(SIDE_REBEL), opt_winter_campaigns, opt_realism, all_battles_won&(SIDE_UNION), all_battles_won&(SIDE_REBEL), all_casualties&(SIDE_UNION), all_casualties&(SIDE_REBEL), opt_history, opt_ai_aggression
     CLOSE #file_num
     IF opt_theme$ <> "" THEN
-        CALL config_write_theme
+        CALL config_write_theme()
     END IF
     IF NOT opt_autosave THEN
-        CALL config_write_autosave
+        CALL config_write_autosave()
     END IF
 END SUB
 

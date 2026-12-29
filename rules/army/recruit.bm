@@ -92,7 +92,7 @@ SUB army_recruit_cities (side, cities(), count)
     NEXT city
     IF count = 0 THEN
         IF side = current_side AND turn_recruit_count = 0 THEN
-            CALL turn_close_recruiting
+            CALL turn_close_recruiting()
         END IF
         EXIT SUB
     END IF

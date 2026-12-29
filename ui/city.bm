@@ -20,14 +20,14 @@ SUB menu_city_fortify
         END IF
     NEXT candidate
     IF menu_item_count = 0 THEN
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "No cities eligible to fortify";
         EXIT SUB
     END IF
     CALL menu_bubble_sort(menu_item_count)
     menu_text$(0) = "Fortify"
     CALL menu_select(MENU_CITY_POINTER, 10)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 0 THEN
         EXIT SUB
     END IF
@@ -56,7 +56,7 @@ SUB menu_city_select (city)
         menu_highlight = theme_menu_pick_highlight
         menu_text$(2) = city_name$(city)
         CALL menu_select(MENU_RAW_KEYS, 2)
-        CALL clear_right_panel
+        CALL clear_right_panel()
         SELECT CASE menu_key$
             CASE CHR$(KEY_ESC)
                 city = 0
@@ -79,12 +79,12 @@ SUB menu_move_capital (city)
     DIM old_capital$
     city = 0
     IF NOT capital_can_move(current_side) THEN
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "Cannot move capital";
         EXIT SUB
     END IF
     CALL capital_move_pay(current_side)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     menu_text$(0) = "Capital"
     old_capital$ = city_name$(side_capital(current_side))
     city = side_capital(current_side)
@@ -93,10 +93,10 @@ SUB menu_move_capital (city)
         EXIT SUB
     END IF
     CALL capital_move_to(current_side, city)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT side_name$(current_side); " capital moved from "; old_capital$; " to "; city_name$(side_capital(current_side));
-    CALL clear_right_panel
-    CALL draw_cities
+    CALL clear_right_panel()
+    CALL draw_cities()
     CALL wait_seconds(PAUSE_LONG)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
 END SUB

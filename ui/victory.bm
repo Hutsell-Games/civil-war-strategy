@@ -86,7 +86,7 @@ SUB check_victory_conditions
     DIM message$
     DIM side AS INTEGER
 
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     COLOR COLOR_YELLOW
     IF victory_time_near THEN
         message$ = "Time almost expired (" + month_name$(victory_rule(VICTORY_MONTH)) + "," + STR$(victory_rule(VICTORY_YEAR)) + ")"
@@ -108,7 +108,7 @@ END SUB
 ' enemy_troops are the troops in the field of the side and of the enemy.
 SUB victory_warnings (side, own_troops, enemy_troops)
     DIM message$
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     COLOR COLOR_YELLOW
     IF victory_near_cities(side) THEN
         message$ = side_name$(side) + " side almost controls" + STR$(victory_rule(VICTORY_CITIES)) + " cities"
@@ -138,7 +138,7 @@ SUB end_game (side, rule)
         ' and the program ends. Autoplay skips the menus, so the game cannot be played on.
         CALL victory_won(side, rule)
         IF rule = VICTORY_YEAR THEN
-            CALL victory_technical_points
+            CALL victory_technical_points()
         END IF
         CALL script_autoplay_end(side, rule)
     END IF
@@ -160,7 +160,7 @@ SUB end_game (side, rule)
     side_color = side_panel_color(side)
     LINE (0, 0)-(DRAW_RIGHT, DRAW_BOTTOM), 4, BF
     LINE (0, 40)-(550, 460), 0, BF
-    CALL draw_map
+    CALL draw_map()
     LINE (70, 140)-(485, 265), 0, BF
     LINE (50, 120)-(465, 250), side_color, BF
     LINE (50, 120)-(465, 250), 4, B
@@ -213,20 +213,20 @@ SUB end_game (side, rule)
     END IF
 
     CALL victory_won(side, rule)
-    CALL draw_map
-    CALL save_battle_summary
+    CALL draw_map()
+    CALL save_battle_summary()
     ' The battle totals of all games, with this game's battles, before the next game reads them.
-    CALL config_write_totals
-    CALL report_battle_summary
+    CALL config_write_totals()
+    CALL report_battle_summary()
     IF rule = VICTORY_YEAR THEN
-        CALL victory_technical_points
-        CALL draw_rebel_victory
+        CALL victory_technical_points()
+        CALL draw_rebel_victory()
         message$ = "REBEL TECHNICAL VICTORY  VP's=" + STR$(side_victory_points(SIDE_REBEL))
     ELSEIF side = SIDE_UNION THEN
-        CALL draw_union_victory
+        CALL draw_union_victory()
         message$ = "UNION VICTORY  VP's=" + STR$(side_victory_points(SIDE_UNION))
     ELSE
-        CALL draw_rebel_victory
+        CALL draw_rebel_victory()
         message$ = "REBEL VICTORY  VP's=" + STR$(side_victory_points(SIDE_REBEL))
     END IF
     COLOR COLOR_WHITE
@@ -237,7 +237,7 @@ SUB end_game (side, rule)
     COLOR COLOR_YELLOW
     LOCATE 4, 40 - .5 * LEN(reason$)
     PRINT reason$
-    CALL hall_of_fame
+    CALL hall_of_fame()
 END SUB
 
 ' The player plays on after a victory rule was met: the rule is raised or turned off, and
@@ -245,5 +245,5 @@ END SUB
 SUB end_game_play_on (rule)
     CALL victory_play_on(rule)
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB

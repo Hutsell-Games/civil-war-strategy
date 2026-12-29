@@ -58,7 +58,7 @@ SUB load_theme
     DIM name$
     theme_error$ = ""
     IF theme_count = 0 THEN
-        CALL load_theme_list
+        CALL load_theme_list()
         IF theme_error$ <> "" THEN
             EXIT SUB
         END IF
@@ -72,14 +72,14 @@ SUB load_theme
         END IF
     END IF
     theme_now = at_least(theme_index(name$), 1)
-    CALL theme_load_values
+    CALL theme_load_values()
 END SUB
 
 ' Sets the values of the theme in use: the defaults, then its THEME.DAT on top, when it has one.
 ' A font file that is in neither the theme's folder nor GFXDIR is an error too.
 SUB theme_load_values
     theme_error$ = ""
-    CALL theme_defaults
+    CALL theme_defaults()
     CALL theme_read(theme_file$(THEME_VALUES_FILE))
     IF theme_error$ = "" AND NOT _FILEEXISTS(theme_font_file$) THEN
         theme_error$ = "The font " + theme_font$ + " of the theme " + theme_folder$(theme_now) + " is in neither " + theme_file$("") + " nor " + GFXDIR + "."
@@ -170,15 +170,15 @@ FUNCTION theme_change (theme)
     DIM why$
     was = theme_now
     theme_now = theme
-    CALL theme_load_values
+    CALL theme_load_values()
     IF theme_error$ = "" AND screen_image < -1 THEN
-        CALL theme_load_fonts
+        CALL theme_load_fonts()
     END IF
     theme_change = (theme_error$ = "")
     IF theme_error$ <> "" THEN
         why$ = theme_error$
         theme_now = was
-        CALL theme_load_values
+        CALL theme_load_values()
         theme_error$ = why$
     END IF
 END FUNCTION

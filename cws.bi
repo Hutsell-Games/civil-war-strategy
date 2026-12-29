@@ -489,11 +489,11 @@ DIM SHARED script_dice$, script_dice_now$
 ' defaults are set here, when the program starts, so that the unit tests see them too.
 ' $INCLUDE: 'io/tuning_knobs.bi'
 DIM SHARED tuning_error$
-CALL tuning_defaults
+CALL tuning_defaults()
 ' The theme's values: how the game looks, read from the THEME.DAT of the theme in use (load_theme,
 ' io/theme_file.bm). Each has the name of its line in that file, and what it does is said in
 ' themes/modern/THEME.DAT and tools/theme/values.txt, from which io/theme_values.bi is written.
 ' Their defaults, the modern theme's, are set here, so that the unit tests see them too.
 ' $INCLUDE: 'io/theme_values.bi'
 DIM SHARED theme_error$
-CALL theme_defaults
+CALL theme_defaults()

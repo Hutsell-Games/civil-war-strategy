@@ -136,7 +136,7 @@ SUB ai_recruit (side)
     IF side_cash(side) < cost_recruit THEN
         EXIT SUB
     END IF
-    CALL draw_ai_recruit_color
+    CALL draw_ai_recruit_color()
     CALL army_recruit_cities(side, cities(), count)
     IF count = 0 THEN
         EXIT SUB

@@ -119,6 +119,10 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
 
 ## The code
 
+- **Let the formatter write the calls.** `call-parens = true` and `call-keyword = true` under `[format]` in
+  `qb64rust.toml` write each SUB call as `CALL name(...)`. QB64Rust v0.6.0, which the build on GitHub uses,
+  refuses the second key, so add both when `QB64RUST_REF` in `.github\workflows\build.yml` names a release
+  that has it. `call-parens` alone would take `CALL` out.
 - **The Battles report's ALL GAMES casualties outgrow their box.** `report_battle_totals` (`ui\reports.bm`)
   prints each side's men lost, in thousands, at columns 38 and 45, inside boxes that end at x 345 and x 400.
   A 5-digit total (10 million men, about 30 wars at 300,000 each) prints as `" 12345 "`. The Rebel column

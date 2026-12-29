@@ -16,7 +16,7 @@ SUB event_roll (event, variant, favored_side)
     favored_side = 0
     event_city = 0
     event_army = 0
-    CALL script_dice_next
+    CALL script_dice_next()
     event_weight = balance_seen_by_player
     CALL event_pick(TRUE, SIDE_NONE, event_weight, event, variant)
     IF event <> EVENT_NONE THEN
@@ -271,7 +271,7 @@ SUB event_apply (row, favored_side, weight)
             ' raiding_side set, so the raid went on from port until a fleet moved (G52).
             IF event_effect(row) = EventEffect.ShipsToPort THEN
                 fleet_city(favored_side) = port
-                CALL navy_note_raiding_side
+                CALL navy_note_raiding_side()
             END IF
         CASE EventEffect.Reinforce
             ' The troops join the army in the side's capital, or else form a new army there under

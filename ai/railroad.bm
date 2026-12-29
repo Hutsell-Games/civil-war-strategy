@@ -14,7 +14,7 @@ SUB ai_railroad_orders (side)
         CASE IS > 0
             CALL railroad_arrive(side)
     END SELECT
-    CALL railroad_finish
+    CALL railroad_finish()
 END SUB
 
 ' The computer's train: an army that is far from the enemy (ai_railroad_army), and a city of

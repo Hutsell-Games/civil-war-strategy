@@ -20,7 +20,7 @@ SUB help_show
         COLOR COLOR_YELLOW
         LOCATE 14, 10
         PRINT "The help is the file "; HELP_FILE; ", and it is missing."
-        CALL report_wait_key
+        CALL report_wait_key()
         EXIT SUB
     END IF
     topic = 0

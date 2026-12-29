@@ -48,7 +48,7 @@ SUB menu_navy_build (side, again)
         menu_color = COLOR_LIGHT_BLUE
         CALL menu_set_two("Type", "Wooden", "Ironclad")
         CALL menu_select(MENU_PLAIN, 1)
-        CALL clear_right_panel
+        CALL clear_right_panel()
         IF menu_choice < 1 THEN
             EXIT SUB
         END IF
@@ -70,13 +70,13 @@ SUB menu_navy_build (side, again)
     menu_row = 12
     IF menu_item_count < 1 THEN
         CALL navy_cancel_new_fleet(side)
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         PRINT "NO SHIPYARDS AVAILABLE !";
         again = FALSE
         EXIT SUB
     END IF
     CALL menu_select(MENU_CITY_POINTER, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     ' Esc at the Port menu: the ship is not built. The original showed the menu again.
     IF menu_choice < 1 THEN
         CALL navy_cancel_new_fleet(side)
@@ -108,7 +108,7 @@ SUB menu_navy_sail (side, again)
     again = FALSE
     CALL navy_count_ships(side)
     IF NOT fleet_exists(side) OR fleet_size(side) < 1 THEN
-        CALL navy_say_no_ships
+        CALL navy_say_no_ships()
         again = TRUE
         EXIT SUB
     END IF
@@ -128,7 +128,7 @@ SUB menu_navy_sail (side, again)
     menu_row = 12
 
     CALL menu_select(MENU_CITY_POINTER, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 1 THEN
         EXIT SUB
     END IF
@@ -140,7 +140,7 @@ SUB menu_navy_sail (side, again)
     IF fleets_meet THEN
         CALL menu_navy_combat(side)
     END IF
-    CALL navy_finish_move
+    CALL navy_finish_move()
 END SUB
 
 ' Raid: the fleet goes to sea to raid the other side's commerce. It fights the enemy's fleet
@@ -157,10 +157,10 @@ SUB menu_navy_raid (side, again)
     CALL navy_start_raid(side)
     IF fleets_meet THEN
         CALL menu_navy_combat(side)
-        CALL navy_finish_move
+        CALL navy_finish_move()
         EXIT SUB
     END IF
-    CALL navy_redraw_map
+    CALL navy_redraw_map()
 END SUB
 
 ' Invasion: a ship lands a new army in the neutral city the fleet lies off. With no commander
@@ -183,7 +183,7 @@ SUB menu_navy_combat (side)
     DIM hits(SIDE_REBEL)
     CALL navy_combat_begin(hits())
     DO
-        CALL navy_combat_draw
+        CALL navy_combat_draw()
         DO
             CALL menu_set_two("Options", "Attack", "Retreat")
             menu_color = theme_menu_pick
@@ -209,11 +209,11 @@ END SUB
 ' original left the menu here when the fleet had acted, which an Attack on no enemy city set.)
 SUB menu_navy (side)
     DIM start_row AS INTEGER
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT "Funds available "; side_cash(side);
     CALL menu_navy_items(side, start_row)
     CALL menu_select(MENU_PLAIN, start_row)
-    CALL clear_right_panel
+    CALL clear_right_panel()
 END SUB
 
 ' Fills the Ships menu: Build, Attack, Sail and Raid, each "-" when the fleet cannot do it,

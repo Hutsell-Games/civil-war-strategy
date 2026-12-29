@@ -8,7 +8,7 @@ SUB city_capture (moving_army, city, side, weaken_fort)
     was_enemy_capital = (city = side_capital(other_side(side)))
     razed = (city_fort(city) > 0 AND weaken_fort <> 0)
     CALL city_take(city, side, weaken_fort)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     message$ = army_name$(moving_army) + " has captured " + city_name$(city)
     COLOR theme_message
     PRINT message$;
@@ -29,8 +29,8 @@ END SUB
 ' drawn again.
 SUB city_fortify (side, city)
     CALL city_build_fort(side, city)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT city_name$(city); " fortifications increased to "; city_fort(city);
     CALL draw_map_marker(city, 0, MapMark.FlashFrame)
-    CALL draw_cities
+    CALL draw_cities()
 END SUB

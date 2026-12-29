@@ -10,7 +10,7 @@ SUB menu_files (action AS FilesAction)
     DIM toggled AS INTEGER
     action = FilesAction.Back
     toggled = FALSE
-    CALL saved_games_check
+    CALL saved_games_check()
     DO
         start_row = FILES_SAVE
         IF turn_year = FIRST_YEAR THEN
@@ -32,20 +32,20 @@ SUB menu_files (action AS FilesAction)
         menu_col = PANEL_COL
         menu_row = 15
         CALL menu_select(MENU_PLAIN, start_row)
-        CALL clear_right_panel
+        CALL clear_right_panel()
         again = FALSE
         SELECT CASE menu_choice
             CASE FILES_LOAD
                 IF saves_exist THEN
-                    CALL menu_load_game
+                    CALL menu_load_game()
                 ELSE
                     again = TRUE
                 END IF
             CASE FILES_SAVE
-                CALL menu_save_game
+                CALL menu_save_game()
             CASE FILES_AUTOSAVE
                 opt_autosave = NOT opt_autosave
-                CALL config_write_autosave
+                CALL config_write_autosave()
                 toggled = TRUE
                 again = TRUE
             CASE FILES_NEW_GAME
@@ -84,27 +84,27 @@ SUB menu_load_game
     menu_col = PANEL_COL
     menu_row = 14 - .5 * menu_item_count
     CALL menu_select(MENU_PLAIN, 1)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 1 THEN
         EXIT SUB
     END IF
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT "Loading";
     CALL load_game(menu_value(menu_choice), problem$)
     IF problem$ <> "" THEN
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         COLOR COLOR_YELLOW
         PRINT problem$;
         CALL wait_seconds(PAUSE_LONG)
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         menu_choice = MENU_ESCAPED
         EXIT SUB
     END IF
     PRINT STRING$(MAX_CITIES, ".");
     CLS
-    CALL draw_map
-    CALL clear_bottom_line
-    CALL turn_reset_commands
+    CALL draw_map()
+    CALL clear_bottom_line()
+    CALL turn_reset_commands()
     ' The game loaded is the autosave from now on.
     IF opt_autosave THEN
         CALL save_game_file(AUTOSAVE_SLOT)
@@ -128,16 +128,16 @@ SUB menu_save_game
     menu_item_count = SAVE_SLOTS
     CALL menu_select(MENU_PLAIN, 1)
     IF menu_choice < 1 THEN
-        CALL clear_right_panel
+        CALL clear_right_panel()
         EXIT SUB
     END IF
     slot = menu_choice
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT "Saving";
     CALL save_game(slot)
     PRINT STRING$(MAX_CITIES, ".");
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB
 
 ' Quit: Yes or No. action becomes FilesAction.Quit on Yes, and cws.cfg keeps the battle totals of
@@ -148,9 +148,9 @@ SUB menu_quit (action AS FilesAction)
     menu_col = PANEL_COL
     menu_row = 15
     CALL menu_select(MENU_PLAIN, 2)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice = 1 THEN
         action = FilesAction.Quit
-        CALL config_write_totals
+        CALL config_write_totals()
     END IF
 END SUB

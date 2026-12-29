@@ -7,9 +7,9 @@ SUB turn_date_and_supply
     DIM blockaded AS INTEGER
     DIM starved AS INTEGER
 
-    CALL draw_army_flags
+    CALL draw_army_flags()
 
-    CALL turn_advance_month
+    CALL turn_advance_month()
 
     FOR army = 1 TO MAX_ARMIES
         IF NOT army_in_city(army) THEN
@@ -21,7 +21,7 @@ SUB turn_date_and_supply
             CALL say_in_current_color(army_name$(army) + " is blockaded", opt_pause!)
         END IF
         IF starved THEN
-            CALL clear_bottom_line
+            CALL clear_bottom_line()
             PRINT army_name$(army); " is out of supplies";
             CALL draw_army_flag(army)
             CALL wait_seconds(opt_pause!)
@@ -30,7 +30,7 @@ SUB turn_date_and_supply
     FOR side = SIDE_UNION TO SIDE_REBEL
         CALL draw_stack_markers(side)
     NEXT side
-    CALL turn_strength_ratio
+    CALL turn_strength_ratio()
 END SUB
 
 ' Runs the special events and computer decisions, train arrivals, army moves and commerce raids, then
@@ -42,9 +42,9 @@ SUB turn_resolve
     DIM entry AS INTEGER
     DIM moving_army AS INTEGER
     IF opt_players = PLAYERS_ONE THEN
-        CALL ai_turn
+        CALL ai_turn()
     ELSE
-        CALL special_events
+        CALL special_events()
         CALL draw_move_lines(SIDE_UNION)
         CALL draw_move_lines(SIDE_REBEL)
     END IF
@@ -53,10 +53,10 @@ SUB turn_resolve
     PRINT SPACE$(80);
     LOCATE 1, 20
     PRINT "Update for "; month_name$(turn_month); ","; turn_year
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT "press any key for "; month_name$(turn_month); ","; turn_year; " events";
     CALL wait_key("U")
-    CALL draw_update_box
+    CALL draw_update_box()
 
     '                       Assign Time of Action
     FOR side = SIDE_UNION TO SIDE_REBEL
@@ -65,15 +65,15 @@ SUB turn_resolve
             IF side = current_side THEN
                 CALL wait_seconds(PAUSE_LONG)
             END IF
-            CALL railroad_finish
+            CALL railroad_finish()
             LINE (5, 17)-(100, 63), 3, BF
             LINE (5, 17)-(100, 63), 0, B
-            CALL draw_train_box
+            CALL draw_train_box()
         END IF
     NEXT side
 
-    CALL turn_free_acted_armies
-    CALL turn_set_move_order
+    CALL turn_free_acted_armies()
+    CALL turn_set_move_order()
 
     '                       Begin Main Loop
     FOR entry = 1 TO MAX_ARMIES
@@ -84,20 +84,20 @@ SUB turn_resolve
         CALL turn_move_army(moving_army)
     NEXT entry
 
-    CALL navy_commerce_raid
+    CALL navy_commerce_raid()
 
-    CALL draw_map_area
-    CALL turn_date_and_supply
+    CALL draw_map_area()
+    CALL turn_date_and_supply()
 
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     LINE (390, 350)-(520, 400), 1, BF
-    CALL draw_month_label
+    CALL draw_month_label()
     CALL turn_update_victory_points(SIDE_UNION)
     CALL turn_boost_computer_short_of_cities(SIDE_UNION)
     CALL turn_update_victory_points(SIDE_REBEL)
     CALL turn_boost_computer_short_of_cities(SIDE_REBEL)
     IF opt_players = PLAYERS_TWO THEN
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         COLOR theme_prompt
         PRINT "press a key";
         CALL wait_key("K")
@@ -117,13 +117,13 @@ SUB turn_move_army (moving_army)
         EXIT SUB
     END IF
     to_city = army_order(moving_army)
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT army_name$(moving_army); " is moving to "; city_name$(to_city);
 
     CALL turn_army_marches(moving_army, starved)
     IF starved THEN
         CALL wait_seconds(opt_pause!)
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         PRINT army_name$(moving_army); " is out of supplies !";
     END IF
 
@@ -136,7 +136,7 @@ SUB turn_move_army (moving_army)
         IF army_side(city_army(to_city)) = side THEN
             CALL say(army_name$(moving_army) + " and " + army_name$(city_army(to_city)) + " meet in " + city_name$(to_city), opt_pause!)
             CALL draw_map_marker(to_city, 0, MapMark.FlashFrame)
-            CALL clear_bottom_line
+            CALL clear_bottom_line()
         ELSE
             CALL turn_attack(moving_army, to_city, fought, took)
             IF NOT took THEN
@@ -166,13 +166,13 @@ SUB turn_attack (moving_army, city, fought, took)
             CALL calculate_battle(moving_army, defender, winner, loser)
             fought = TRUE
             IF opt_graphics >= GRAPHICS_BASIC THEN
-                CALL draw_update_box
+                CALL draw_update_box()
             END IF
         END IF
         CALL turn_battle_experience(winner)
 
         IF army_size(loser) < 2 THEN
-            CALL clear_bottom_line
+            CALL clear_bottom_line()
             message$ = army_name$(loser) + "'s army is crushed in " + city_name$(army_city(defender))
             CALL scribe_message(message$, MessageDisplay.Box)
             ' The winner takes the points and the supplies: the defender when the attacker
@@ -186,7 +186,7 @@ SUB turn_attack (moving_army, city, fought, took)
                 EXIT SUB
             END IF
         ELSE
-            CALL clear_right_panel
+            CALL clear_right_panel()
             IF winner <> moving_army THEN
                 CALL turn_attacker_withdraws(moving_army, city, defender)
                 EXIT SUB
@@ -219,7 +219,7 @@ SUB turn_attacker_withdraws (moving_army, city, defender)
     DIM old_order AS INTEGER
     army_order(moving_army) = army_city(moving_army)
     army_city(moving_army) = city
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT army_name$(moving_army); " withdrew to "; city_name$(army_order(moving_army));
 
     CALL city_update_occupier_without(city, moving_army)
@@ -266,7 +266,7 @@ SUB turn_defender_retreats (moving_army, city, defender, gone)
     CALL animate_army(defender, ArmyPicture.Take) ' animate retreat
 
     CALL turn_retreat_to(defender, retreat_city)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT army_name$(defender) + " is withdrawing to " + city_name$(retreat_city);
 
     CALL draw_army_flag(defender) ' in new city
@@ -290,14 +290,14 @@ SUB turn_army_surrenders (army, winner)
     END IF
     side = army_side(army)
     IF opt_sound >= SOUND_MUSIC AND (opt_players = PLAYERS_TWO OR side <> current_side) THEN
-        CALL play_surrender_tune
+        CALL play_surrender_tune()
     END IF
     IF army_has_move(army) THEN
         CALL draw_map_marker(army_city(army), army_order(army), MapMark.EraseArmy)
     END IF
     CALL turn_army_lost(army, winner)
     CALL wait_seconds(PAUSE_LONG)
-    CALL clear_right_panel
+    CALL clear_right_panel()
 END SUB
 
 ' An army moves into the city, which is now free of the enemy, and takes it if it is not
@@ -334,7 +334,7 @@ END SUB
 ' The computer's half of the month: special events, then each of its decisions in turn, which
 ' carry out their orders on screen.
 SUB ai_turn
-    CALL special_events
+    CALL special_events()
     CALL ai_side_turn(other_side(current_side))
 END SUB
 
@@ -347,7 +347,7 @@ SUB ai_player_turn
     side = current_side
     ratio! = ai_strength_ratio!
     current_side = other_side(side)
-    CALL turn_strength_ratio
+    CALL turn_strength_ratio()
     CALL ai_side_turn(side)
     current_side = side
     ai_strength_ratio! = ratio!
@@ -367,7 +367,7 @@ SUB ai_side_turn (ai_side)
     CALL ai_fortify(ai_side)
     CALL ai_raise_forces(ai_side)
     CALL ai_fleet_orders(ai_side)
-    CALL draw_fleets
+    CALL draw_fleets()
     CALL ai_combine(ai_side)
     CALL ai_railroad_orders(ai_side)
     CALL ai_army_orders(ai_side, side_color)

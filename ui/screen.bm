@@ -330,14 +330,14 @@ END SUB
 ' theme), the color of most of the game's messages.
 SUB start_bottom_message
     COLOR theme_message
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
 END SUB
 
 ' A message of text alone on the bottom line, in the message color, shown for pause! seconds
 ' (wait_seconds). A message that prints a number keeps its own PRINT: PRINT puts a space after
 ' a number, and STR$ does not.
 SUB say (text$, pause!)
-    CALL start_bottom_message
+    CALL start_bottom_message()
     PRINT text$;
     CALL wait_seconds(pause!)
 END SUB
@@ -367,7 +367,7 @@ END SUB
 
 ' The same as say, in the color already set.
 SUB say_in_current_color (text$, pause!)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT text$;
     CALL wait_seconds(pause!)
 END SUB

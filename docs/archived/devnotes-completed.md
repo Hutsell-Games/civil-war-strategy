@@ -21,6 +21,7 @@ section, not a new file.
 - [Done: the plan to run Civil War Strategy in a browser with QBJS](#done-the-plan-to-run-civil-war-strategy-in-a-browser-with-qbjs)
 - [Code smells review: completed items](#code-smells-review-completed-items)
 - [Code smells review of 2026-11-29: completed items](#code-smells-review-of-2026-11-29-completed-items)
+- [Design review of 2026-12-11: completed items](#design-review-of-2026-12-11-completed-items)
 
 ## Done: developer notes of the port
 
@@ -5924,3 +5925,45 @@ Done on 2026-12-01, in the same change as item 15.
 Moved on 2026-12-02 to item 17 of `docs\code-smells-review.md` (things that would break in
 another war), as the item asked. `draw_fleets` and `draw_map_marks` (`draw\map.bm`) write
 Philadelphia as `30`, and cities 28 and 24 by number.
+
+## Design review of 2026-12-11: completed items
+
+From `docs\design-review.md`, which keeps the open findings. The help and the manual were put right, and the
+points still decide only the high score.
+
+### 1. Victory points do not decide the winner
+
+**What the code does.** The first side to meet an end condition wins (`check_victory_conditions`,
+`ui\victory.bm`). When time runs out, the Rebels win whatever the points are (`victory_winner`,
+`rules\victory.bm`). The points only make the Hall of Fame score. The DOS game's `SUB victor`
+(`CWSTRAT2.BAS:1760`) does the same.
+
+**The author's intent: points are a high score.**
+- `CWS.DOC` section 1.1: "The object of the game is to accumulate as many victory points as
+  possible." The Hall of Fame keeps 5 scores for each side.
+- The points fall by a fifth each turn (`points_kept`), on purpose. Section 1.4: "the score will
+  not instantly track the performance on battlefield, but rather will 'lag' slightly." A side's
+  points settle near 1.5 times its income plus cities, about 500. So a battle won (1 point) or an
+  army destroyed (25) fades within a few turns.
+- The Rebel win at the time limit is on purpose: European recognition, in the quote
+  at the top of `docs\design-review.md`.
+- Five of the 17 events only change points: `[emancipation]`, `[reelection]`, `[bonus 1864]`,
+  `[bonus 1865]` and `[stanton]`. They change the score, not who wins.
+
+**Where the author's documents disagree with his code.** These are in the DOS game's help and
+manual. The port's `docs\CWSDOC.TXT` and `docs\CWS.DOC` section 1.4 now say what the code does.
+- The online help says: "The side that gets the most VICTORY POINTS before any END OF GAME
+  CONDITIONS are reached wins." It is in `CWSDOC.COM`.
+- `CWS.DOC` section 1.4 promises 100 points to the side that ends the game. The code gives them
+  only when the enemy is wiped out (`CWSTRAT2.BAS:1868`; `victory_points_bonus` in the port).
+- Section 1.4 says a capital is worth 50 more points. Taking one moves 100 points
+  (`capital_capture_points`), and the capital's income is 100.
+
+**Conclusion.** As a score game the design holds together. What was wrong was the help and the
+manual. Making the points decide the winner would change the author's design, not fix it.
+
+### Checked and found sound
+
+The Troops menu's city list. `army_recruit_cities` stops when its list is full, which could favor the cities
+early in the list. At the Union's start, each of its 11 cities is offered in 20% to 25% of months (a
+simulation of 200,000 months), so the lean is small.

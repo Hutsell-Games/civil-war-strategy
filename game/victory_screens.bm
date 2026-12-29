@@ -3,7 +3,7 @@
 SUB draw_union_victory
     DIM capitol_wing AS INTEGER
     DIM i AS INTEGER
-    CALL screen_show
+    CALL screen_show()
     CLS
     DRAW "S8"
     LINE (1, 1)-(DRAW_RIGHT, 150), 4, BF
@@ -73,7 +73,7 @@ SUB draw_rebel_victory
     DIM i AS INTEGER
     DIM x AS INTEGER
     DIM y AS INTEGER
-    CALL screen_show
+    CALL screen_show()
     CLS
     LINE (2, 2)-(637, 239), 4, BF
     COLOR COLOR_WHITE
@@ -180,7 +180,7 @@ SUB draw_surrender (army)
     DIM panel_left AS INTEGER
     DIM x AS INTEGER
     DIM y AS INTEGER
-    CALL screen_show
+    CALL screen_show()
     side = army_side(army)
     side_color = side_panel_color(side)
     COLOR COLOR_BLACK
