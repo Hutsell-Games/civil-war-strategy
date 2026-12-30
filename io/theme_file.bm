@@ -33,13 +33,12 @@ END SUB
 
 ' The row of THEMES.LST whose folder is folder$, whatever its case; 0 when none is.
 FUNCTION theme_index (folder$)
-    theme_index = 0
     FOR theme AS INTEGER = 1 TO theme_count
         IF LCASE$(folder$) = LCASE$(theme_folder$(theme)) THEN
-            theme_index = theme
-            EXIT FUNCTION
+            RETURN theme
         END IF
     NEXT theme
+    RETURN 0
 END FUNCTION
 
 ' The path of a file in the folder of the theme in use.
@@ -227,36 +226,33 @@ END FUNCTION
 ' whatever its case. 0 when it is none of them, and why$ lists them.
 FUNCTION theme_word (key$, value$, words$, why$)
     DIM number AS INTEGER
-    theme_word = 0
     DIM rest$ = words$
     DO WHILE rest$ <> ""
         number += 1
         IF LCASE$(value$) = text_take_item$(rest$, " ") THEN
-            theme_word = number
-            EXIT FUNCTION
+            RETURN number
         END IF
     LOOP
     why$ = key$ + " must be one of: " + text_replace$(words$, " ", ", ")
+    RETURN 0
 END FUNCTION
 
 ' theme_set's check of a color: the number of value$, a number from 0 to 15 or a color's name
 ' (theme_color_name$), whatever its case. When it is neither, why$ says so.
 FUNCTION theme_color (key$, value$, why$)
-    theme_color = 0
     IF text_is_number(value$) THEN
         IF VAL(value$) = INT(VAL(value$)) AND VAL(value$) >= COLOR_BLACK AND VAL(value$) <= COLOR_WHITE THEN
-            theme_color = VAL(value$)
-            EXIT FUNCTION
+            RETURN VAL(value$)
         END IF
     ELSE
         FOR number AS INTEGER = COLOR_BLACK TO COLOR_WHITE
             IF LCASE$(value$) = theme_color_name$(number) THEN
-                theme_color = number
-                EXIT FUNCTION
+                RETURN number
             END IF
         NEXT number
     END IF
     why$ = key$ + " must be a color: a number from 0 to 15, or a color's name"
+    RETURN 0
 END FUNCTION
 
 ' The name of one of the 16 colors in a theme's file, as themes/modern/THEME.DAT lists them.
@@ -301,7 +297,6 @@ END FUNCTION
 ' case, gives the color as _RGB32 would, without its alpha. When it is not, why$ says so.
 FUNCTION theme_rgb& (key$, value$, why$)
     DIM position AS INTEGER
-    theme_rgb& = 0
     IF LEN(value$) = 6 THEN
         FOR position = 1 TO 6
             IF INSTR("0123456789abcdef", LCASE$(MID$(value$, position, 1))) = 0 THEN
@@ -309,9 +304,9 @@ FUNCTION theme_rgb& (key$, value$, why$)
             END IF
         NEXT position
         IF position > 6 THEN
-            theme_rgb& = VAL("&H" + value$ + "&")
-            EXIT FUNCTION
+            RETURN VAL("&H" + value$ + "&")
         END IF
     END IF
     why$ = key$ + " must be six hexadecimal digits of red, green and blue, as ff8000"
+    RETURN 0
 END FUNCTION

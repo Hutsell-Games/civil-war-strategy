@@ -165,13 +165,12 @@ END FUNCTION
 ' Whether Army Drill would drill an army: the side has an army with no order that drill can still
 ' improve. The Commands menu shows Army Drill as "-" otherwise.
 FUNCTION side_can_drill (side)
-    side_can_drill = FALSE
     FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_is_idle(army) _ANDALSO army_can_drill(army) THEN
-            side_can_drill = TRUE
-            EXIT FUNCTION
+            RETURN TRUE
         END IF
     NEXT army
+    RETURN FALSE
 END FUNCTION
 
 ' A month of drill: one more level of experience, and the army is busy for the month.

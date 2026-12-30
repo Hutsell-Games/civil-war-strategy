@@ -18,17 +18,15 @@ END SUB
 ' scenario the game is on (scenario_now) is found first, so that a game with no list (the unit
 ' tests: row 0, folder "") finds its own.
 FUNCTION scenario_find (folder$)
-    scenario_find = -1
     IF LCASE$(folder$) = LCASE$(scenario_folder$(scenario_now)) THEN
-        scenario_find = scenario_now
-        EXIT FUNCTION
+        RETURN scenario_now
     END IF
     FOR scenario AS INTEGER = 1 TO scenario_count
         IF LCASE$(folder$) = LCASE$(scenario_folder$(scenario)) THEN
-            scenario_find = scenario
-            EXIT FUNCTION
+            RETURN scenario
         END IF
     NEXT scenario
+    RETURN -1
 END FUNCTION
 
 ' The path of one of the files of the scenario the game is on (scenario_now).
@@ -333,13 +331,12 @@ END SUB
 
 ' Whether one of the nine save slots, cws1.sav to cws9.sav, or Autosave's file holds a saved game.
 FUNCTION any_saved_game
-    any_saved_game = FALSE
     FOR slot AS INTEGER = AUTOSAVE_SLOT TO SAVE_SLOTS
         IF _FILEEXISTS(save_file_name$(slot)) THEN
-            any_saved_game = TRUE
-            EXIT FUNCTION
+            RETURN TRUE
         END IF
     NEXT slot
+    RETURN FALSE
 END FUNCTION
 
 ' The name of save slot slot's file: cws1.sav to cws9.sav, and autosave.sav for AUTOSAVE_SLOT.

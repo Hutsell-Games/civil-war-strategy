@@ -13,18 +13,16 @@ END SUB
 ' The army's leader goes back among the free leaders (leader_return). Relieve calls it first;
 ' a combine calls it for each army that joins, except the one whose leader takes command.
 SUB army_free_leader (army)
-    DIM slot AS INTEGER
-    CALL leader_return(army_name$(army), army_leader_rating(army), army_side(army), army, slot)
+    CALL leader_return(army_name$(army), army_leader_rating(army), army_side(army), army)
 END SUB
 
 ' A leader goes back among the side's free leaders with rating, at least 1, the lowest a leader
 ' has. He takes the slot preferred when it holds no free leader, or else the side's first slot
-' that holds none. slot is the slot he took, or 0 when every slot of the side holds a free
-' leader; he is then not kept. A leader who came to his army by Relieve keeps the point he
-' lost then. The original put him in the army's slot with that slot's own rating, over any
-' leader freed there before (G36).
-SUB leader_return (name$, rating, side, preferred, slot)
-    slot = 0
+' that holds none. He is not kept when every slot of the side holds a free leader. A leader who
+' came to his army by Relieve keeps the point he lost then. The original put him in the army's
+' slot with that slot's own rating, over any leader freed there before (G36).
+SUB leader_return (name$, rating, side, preferred)
+    DIM slot AS INTEGER
     IF leader_name$(preferred) = "" THEN
         slot = preferred
     ELSE

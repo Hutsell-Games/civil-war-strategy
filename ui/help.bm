@@ -73,13 +73,12 @@ END FUNCTION
 
 ' The topic whose heading a line is, or 0 when it is no heading.
 FUNCTION help_topic_of (text$)
-    help_topic_of = 0
     FOR topic AS INTEGER = 1 TO HELP_TOPICS
         IF RTRIM$(text$) = help_heading$(topic) THEN
-            help_topic_of = topic
-            EXIT FUNCTION
+            RETURN topic
         END IF
     NEXT topic
+    RETURN 0
 END FUNCTION
 
 ' The lines of a topic, first to last: from its heading to the line before the next heading,

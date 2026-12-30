@@ -334,11 +334,10 @@ END FUNCTION
 
 ' The row of the event with a name of EVENTS.DAT, in lower case. 0 when there is none.
 FUNCTION event_find (name$)
-    event_find = 0
     FOR row AS INTEGER = 1 TO event_count
         IF event_name$(row) = name$ THEN
-            event_find = row
-            EXIT FUNCTION
+            RETURN row
         END IF
     NEXT row
+    RETURN 0
 END FUNCTION

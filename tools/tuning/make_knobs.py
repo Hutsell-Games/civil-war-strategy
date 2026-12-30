@@ -130,6 +130,7 @@ def make_bi(knobs: list[Knob]) -> str:
 
 
 def make_bm(knobs: list[Knob], checks: list[Check]) -> str:
+    """The text of io/tuning_knobs.bm."""
     out = [f"' The tuning knobs' defaults, names and ranges. {NOTE}",
            "' load_tuning and the SUBs these call are in io/tuning_file.bm.",
            "",
@@ -162,14 +163,12 @@ def make_bm(knobs: list[Knob], checks: list[Check]) -> str:
     out += ["    tuning_changes$ = list$", "END FUNCTION",
             "",
             "' The rules between knobs: \"\" when the knobs keep them all; otherwise the first one broken.",
-            "FUNCTION tuning_relations$",
-            "    tuning_relations$ = \"\""]
+            "FUNCTION tuning_relations$"]
     for c in checks:
         out += [f"    IF NOT ({basic_condition(c.condition, knobs)}) THEN",
-                f"        tuning_relations$ = \"{c.message}\"",
-                "        EXIT FUNCTION",
+                f"        RETURN \"{c.message}\"",
                 "    END IF"]
-    out += ["END FUNCTION"]
+    out += ["    RETURN \"\"", "END FUNCTION"]
     return "\n".join(out) + "\n"
 
 

@@ -188,13 +188,12 @@ END FUNCTION
 
 ' True when an army of the side already has an order to march to the city.
 FUNCTION ai_city_targeted (side, city)
-    ai_city_targeted = FALSE
     FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_city(army) _ANDALSO army_order(army) = city THEN
-            ai_city_targeted = TRUE
-            EXIT FUNCTION
+            RETURN TRUE
         END IF
     NEXT army
+    RETURN FALSE
 END FUNCTION
 
 ' The score of a road to a city where the enemy has an army (occupant): score_before, changed

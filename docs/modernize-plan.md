@@ -68,7 +68,8 @@ starting it. The table for every phase is in `archived\devnotes-completed.md`, "
 ## How a SUB is split
 
 - Put pure rule work in `rules\` and pure computer decisions in `ai\`. Return what the caller
-  needs through parameters or a FUNCTION; do not use the menu's globals as a return channel.
+  needs as a FUNCTION's results, or through a parameter when it is an array or is read too; do not
+  use the menu's globals as a return channel.
 - Keep screen work in `ui\` and drawing helpers in `draw\`; put commands shared by the player
   and computer in `commands\`. Screen code delegates game-state changes to rules or commands.
 - Preserve statement order, random draws, cursor position and color across the split. Return

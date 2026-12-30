@@ -80,15 +80,13 @@ END SUB
 ' tests/play.py checks the values when it reads a script's "#! dice" line (dice_error).
 FUNCTION script_rnd!
     IF script_dice_now$ = "" THEN
-        script_rnd! = RND
-        EXIT FUNCTION
+        RETURN RND
     END IF
     DIM item$ = text_take_item$(script_dice_now$, ",")
     IF item$ = "r" THEN
-        script_rnd! = RND
-    ELSE
-        script_rnd! = VAL(item$)
+        RETURN RND
     END IF
+    RETURN VAL(item$)
 END FUNCTION
 
 ' The date the history file starts with: today, or a fixed one when the

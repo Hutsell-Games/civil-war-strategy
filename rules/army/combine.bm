@@ -58,7 +58,6 @@ END SUB
 ' The original took the first leader only when his rating was above 0, so armies whose leaders
 ' all had 0 joined army 0 and were lost (G35).
 SUB army_combine_add (army, city, best_leaders_army, status AS CombineStatus)
-    DIM slot AS INTEGER
     status = CombineStatus.Skipped
     IF NOT army_may_join(army, city) THEN
         EXIT SUB
@@ -70,7 +69,7 @@ SUB army_combine_add (army, city, best_leaders_army, status AS CombineStatus)
 
     IF best_leaders_army = 0 OR army_leader_rating(army) > army_leader_rating(0) THEN
         IF best_leaders_army > 0 THEN
-            CALL leader_return(army_name$(0), army_leader_rating(0), army_side(army), best_leaders_army, slot)
+            CALL leader_return(army_name$(0), army_leader_rating(0), army_side(army), best_leaders_army)
         END IF
         army_name$(0) = army_name$(army)
         army_leader_rating(0) = army_leader_rating(army)

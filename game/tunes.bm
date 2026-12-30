@@ -46,17 +46,16 @@ END SUB
 ' pressed (the key is used up), and 0 when the tune played to its end.
 FUNCTION play_until_key% (tune$)
     DIM finish AS INTEGER
-    play_until_key% = 0
     DIM start AS INTEGER = 1
     DO WHILE start <= LEN(tune$)
         IF INKEY$ <> "" THEN
-            play_until_key% = -1
-            EXIT FUNCTION
+            RETURN -1
         END IF
         finish = tune_note_end%(tune$, start)
         PLAY MID$(tune$, start, finish - start + 1)
         start = finish + 1
     LOOP
+    RETURN 0
 END FUNCTION
 
 ' The position in tune$ of the last character of the piece that starts at start and holds one

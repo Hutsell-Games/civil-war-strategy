@@ -36,13 +36,12 @@ END SUB
 ' The number of roads that leave city: its list up to the first 0 (city_close_road_gaps). A
 ' loop over the city's roads goes FOR road = 1 TO city_road_count(city) and meets no 0.
 FUNCTION city_road_count (city)
-    city_road_count = MAX_ROADS
     FOR road AS INTEGER = 1 TO MAX_ROADS
         IF city_road(city, road) = 0 THEN
-            city_road_count = road - 1
-            EXIT FUNCTION
+            RETURN road - 1
         END IF
     NEXT road
+    RETURN MAX_ROADS
 END FUNCTION
 
 ' The number of cities next to city that side holds: 0 when the city is cut off.
@@ -90,7 +89,6 @@ END SUB
 ' end: the first city the side holds within max_steps steps, or 0 when there is none. With
 ' max_steps MAX_CITIES a city the side holds is always found, if only city itself.
 FUNCTION side_city_step (city, side, direction, max_steps)
-    side_city_step = 0
     DIM next_city AS INTEGER = city
     FOR steps AS INTEGER = 1 TO max_steps
         next_city += direction
@@ -100,10 +98,10 @@ FUNCTION side_city_step (city, side, direction, max_steps)
             next_city = MAX_CITIES
         END IF
         IF city_owner(next_city) = side THEN
-            side_city_step = next_city
-            EXIT FUNCTION
+            RETURN next_city
         END IF
     NEXT steps
+    RETURN 0
 END FUNCTION
 
 ' The city a letter picks in the city picker (menu_city_select): the first city whose name

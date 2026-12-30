@@ -56,8 +56,7 @@ END FUNCTION
 FUNCTION railroad_capacity (side)
     DIM base_cities AS INTEGER
     IF opt_realism = REALISM_OFF THEN
-        railroad_capacity = train_capacity(side)
-        EXIT FUNCTION
+        RETURN train_capacity(side)
     END IF
     base_cities = rail_union_cities
     IF side = SIDE_REBEL THEN
@@ -65,5 +64,5 @@ FUNCTION railroad_capacity (side)
     END IF
     DIM capacity AS INTEGER = train_capacity(side) + rail_per_city * (side_city_count(side) - base_cities)
     DIM max_capacity AS INTEGER = rail_most_times * train_capacity(side)
-    railroad_capacity = kept_between(capacity, max_capacity \ rail_least_divisor, max_capacity)
+    RETURN kept_between(capacity, max_capacity \ rail_least_divisor, max_capacity)
 END FUNCTION

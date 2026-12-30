@@ -58,9 +58,8 @@ END FUNCTION
 FUNCTION ai_fortify_pick (side)
     DIM candidate_city AS INTEGER
     DIM enemy_strength AS INTEGER
-    ai_fortify_pick = 0
     IF 1 + RND < opt_ai_aggression + ai_strength_ratio! THEN
-        EXIT FUNCTION
+        RETURN 0
     END IF
     FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         candidate_city = army_city(army)
@@ -72,10 +71,10 @@ FUNCTION ai_fortify_pick (side)
         END IF
         enemy_strength = city_nearby_enemy_strength(candidate_city)
         IF enemy_strength > army_size(army) THEN
-            ai_fortify_pick = army_city(army)
-            EXIT FUNCTION
+            RETURN army_city(army)
         END IF
     NEXT army
+    RETURN 0
 END FUNCTION
 
 ' The computer builds the Union's first ship, then recruits unless it has armies enough. It

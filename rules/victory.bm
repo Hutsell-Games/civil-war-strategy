@@ -147,13 +147,12 @@ END SUB
 ' The place in the side's Hall of Fame that its score earns: the first whose score it reaches, or
 ' 0 when it reaches none.
 FUNCTION hall_of_fame_place (side, hall_score())
-    hall_of_fame_place = 0
     FOR place AS INTEGER = 1 TO HALL_OF_FAME_PLACES
         IF side_victory_points(side) >= hall_score(side, place) THEN
-            hall_of_fame_place = place
-            EXIT FUNCTION
+            RETURN place
         END IF
     NEXT place
+    RETURN 0
 END FUNCTION
 
 ' Puts commander name$ in the side's Hall of Fame at place, with the side's score. The entries

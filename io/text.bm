@@ -116,13 +116,12 @@ END FUNCTION
 
 ' The place of the last space in a text. 0 when it has none.
 FUNCTION text_last_space (text$)
-    text_last_space = 0
     FOR position AS INTEGER = LEN(text$) TO 1 STEP -1
         IF MID$(text$, position, 1) = " " THEN
-            text_last_space = position
-            EXIT FUNCTION
+            RETURN position
         END IF
     NEXT position
+    RETURN 0
 END FUNCTION
 
 ' text$ with with$ in place of every find$.

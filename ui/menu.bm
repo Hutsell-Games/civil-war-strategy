@@ -39,13 +39,12 @@ END SUB
 
 ' Whether a row of the menu already holds the value. Gives -1 or 0, as a comparison does.
 FUNCTION menu_has_value (value)
-    menu_has_value = FALSE
     FOR row AS INTEGER = 1 TO menu_item_count
         IF menu_value(row) = value THEN
-            menu_has_value = TRUE
-            EXIT FUNCTION
+            RETURN TRUE
         END IF
     NEXT row
+    RETURN FALSE
 END FUNCTION
 
 ' A name cut to the 11 characters a menu of armies or leaders shows.
@@ -205,13 +204,12 @@ END FUNCTION
 
 ' The first row whose text starts with the letter pressed$, in either case; 0 when none does.
 FUNCTION menu_letter_row (pressed$)
-    menu_letter_row = 0
     FOR row AS INTEGER = 1 TO menu_item_count
         IF UCASE$(LEFT$(LTRIM$(menu_text$(row)), 1)) = UCASE$(pressed$) THEN
-            menu_letter_row = row
-            EXIT FUNCTION
+            RETURN row
         END IF
     NEXT row
+    RETURN 0
 END FUNCTION
 
 ' Shows a row highlighted, with what the menu's kind shows beside it (menu_mark_row).

@@ -330,13 +330,12 @@ END SUB
 ' Without one the fleet cannot retreat (menu_navy_combat). The original retreated it to no
 ' port: the fleet kept its ships, was never drawn and counted as no fleet (G44).
 FUNCTION navy_has_retreat_port (side)
-    navy_has_retreat_port = FALSE
     FOR city AS INTEGER = 1 TO MAX_CITIES
         IF navy_is_retreat_port(side, city) THEN
-            navy_has_retreat_port = TRUE
-            EXIT FUNCTION
+            RETURN TRUE
         END IF
     NEXT city
+    RETURN FALSE
 END FUNCTION
 
 ' Naval combat: the side's fleet retreats to one of its other sea ports. Each in turn becomes
