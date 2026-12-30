@@ -176,10 +176,8 @@ SUB paint_fill (x, y, fill_color, border_color)
     DIM by AS INTEGER
     DIM nx AS INTEGER
     DIM ny AS INTEGER
-    DIM direction AS INTEGER
     DIM facing AS INTEGER
     DIM filled AS INTEGER
-    DIM corner AS INTEGER
     IF x < 0 OR x > DRAW_RIGHT OR y < 0 OR y > DRAW_BOTTOM THEN
         EXIT SUB
     END IF
@@ -188,11 +186,11 @@ SUB paint_fill (x, y, fill_color, border_color)
         ' The point's block has a line in it: fill the block's pixels that its pixel reaches, and
         ' start from the blocks beside those pixels.
         filled = paint_block_part(image, x, y, 1, fill_color, border_color)
-        FOR corner = 0 TO 3
+        FOR corner AS INTEGER = 0 TO 3
             IF filled AND 2 ^ corner THEN
                 nx = x + (corner AND 1) * 2 - 1
                 ny = y
-                FOR direction = 1 TO 2
+                FOR direction AS INTEGER = 1 TO 2
                     IF nx >= 0 AND nx <= DRAW_RIGHT AND ny >= 0 AND ny <= DRAW_BOTTOM THEN
                         IF done(nx, ny) = 0 AND NOT paint_block_is_border(image, nx, ny, border_color) THEN
                             done(nx, ny) = 1
@@ -221,7 +219,7 @@ SUB paint_fill (x, y, fill_color, border_color)
         _MEMPUT image, offset + 1, fill_color AS _UNSIGNED _BYTE
         _MEMPUT image, offset + SCREEN_PIXEL_WIDTH, fill_color AS _UNSIGNED _BYTE
         _MEMPUT image, offset + SCREEN_PIXEL_WIDTH + 1, fill_color AS _UNSIGNED _BYTE
-        FOR direction = 1 TO 4
+        FOR direction AS INTEGER = 1 TO 4
             nx = bx
             ny = by
             ' The pixels of the next block that face this one: bit `corner` is that corner's pixel,
@@ -272,9 +270,8 @@ FUNCTION paint_block_part (image AS _MEM, bx, by, start, fill_color, border_colo
     DIM open_pixels AS INTEGER
     DIM filled AS INTEGER
     DIM grown AS INTEGER
-    DIM corner AS INTEGER
     offset = image.OFFSET + (2 * by) * SCREEN_PIXEL_WIDTH + 2 * bx
-    FOR corner = 0 TO 3
+    FOR corner AS INTEGER = 0 TO 3
         IF _MEMGET(image, offset + (corner \ 2) * SCREEN_PIXEL_WIDTH + (corner AND 1), _UNSIGNED _BYTE) <> border_color THEN
             open_pixels = open_pixels OR 2 ^ corner
         END IF
@@ -283,7 +280,7 @@ FUNCTION paint_block_part (image AS _MEM, bx, by, start, fill_color, border_colo
     DO
         ' A pixel's neighbors in the block: corner XOR 1 beside it, corner XOR 2 above or below it.
         grown = filled
-        FOR corner = 0 TO 3
+        FOR corner AS INTEGER = 0 TO 3
             IF filled AND 2 ^ corner THEN
                 grown = grown OR (2 ^ (corner XOR 1) OR 2 ^ (corner XOR 2)) AND open_pixels
             END IF
@@ -293,7 +290,7 @@ FUNCTION paint_block_part (image AS _MEM, bx, by, start, fill_color, border_colo
         END IF
         filled = grown
     LOOP
-    FOR corner = 0 TO 3
+    FOR corner AS INTEGER = 0 TO 3
         IF filled AND 2 ^ corner THEN
             _MEMPUT image, offset + (corner \ 2) * SCREEN_PIXEL_WIDTH + (corner AND 1), fill_color AS _UNSIGNED _BYTE
         END IF
@@ -378,7 +375,6 @@ END SUB
 
 ' Shows the trains carrying armies and their destination names in a box at the map's upper left.
 SUB draw_train_box
-    DIM side AS INTEGER
     DIM side_color AS INTEGER
     IF train_army(SIDE_UNION) + train_army(SIDE_REBEL) = 0 THEN
         EXIT SUB
@@ -387,7 +383,7 @@ SUB draw_train_box
     LINE (5, 17)-(100, 47), 0, B
     LINE (5, 47)-(100, 63), 0, B
 
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         IF train_army(side) = 0 THEN
             _CONTINUE
         END IF

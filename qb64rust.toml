@@ -19,8 +19,10 @@ copy = ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios", "themes", "docs/CWSDO
 # enums. QB64pe cannot build a program that uses them. MODULES: rules/numbers.bm and io/text.bm are modules.
 # CALLPARENS: a SUB call has its parentheses, and `Show 3, 4` is an error. The game writes CALL too.
 # OPASSIGN: `n += 1` for `n = n + 1`, and `-=` and `*=`.
+# DIMINIT: `FOR army AS INTEGER = 1 TO 3` declares its counter.
 [extensions]
 enum = true
 modules = true
 callparens = true
 opassign = true
+diminit = true

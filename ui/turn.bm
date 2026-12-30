@@ -2,8 +2,6 @@
 
 ' Advances the month, applies army supply rules with on-screen warnings and updates the force ratio.
 SUB turn_date_and_supply
-    DIM army AS INTEGER
-    DIM side AS INTEGER
     DIM blockaded AS INTEGER
     DIM starved AS INTEGER
 
@@ -11,7 +9,7 @@ SUB turn_date_and_supply
 
     CALL turn_advance_month()
 
-    FOR army = 1 TO MAX_ARMIES
+    FOR army AS INTEGER = 1 TO MAX_ARMIES
         IF NOT army_in_city(army) THEN
             _CONTINUE
         END IF
@@ -27,7 +25,7 @@ SUB turn_date_and_supply
             CALL wait_seconds(opt_pause!)
         END IF
     NEXT army
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         CALL draw_stack_markers(side)
     NEXT side
     CALL turn_strength_ratio()
@@ -38,8 +36,6 @@ END SUB
 ' both players' orders. current_side is already back to the Union, so the Balance setting weighs the events
 ' as it does when one player plays the Union.
 SUB turn_resolve
-    DIM side AS INTEGER
-    DIM entry AS INTEGER
     DIM moving_army AS INTEGER
     IF opt_players = PLAYERS_ONE THEN
         CALL ai_turn()
@@ -59,7 +55,7 @@ SUB turn_resolve
     CALL draw_update_box()
 
     '                       Assign Time of Action
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         IF train_army(side) > 0 THEN
             CALL railroad_arrive(side)
             IF side = current_side THEN
@@ -76,7 +72,7 @@ SUB turn_resolve
     CALL turn_set_move_order()
 
     '                       Begin Main Loop
-    FOR entry = 1 TO MAX_ARMIES
+    FOR entry AS INTEGER = 1 TO MAX_ARMIES
         IF move_order_key(entry) = MOVE_KEY_NONE THEN
             EXIT FOR
         END IF

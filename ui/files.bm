@@ -62,7 +62,6 @@ END SUB
 ' when there is one, and the map is drawn with it. With no saved game, or one whose scenario is not in the list, it loads
 ' nothing. A game loaded opens the month's Troops, Moves and Ships again.
 SUB menu_load_game
-    DIM slot AS INTEGER
     DIM file$
     DIM problem$
     IF NOT any_saved_game THEN
@@ -75,7 +74,7 @@ SUB menu_load_game
         ' The file's name, autosave.sav, is wider than the panel's 11 characters.
         CALL menu_add_row("A Autosave", AUTOSAVE_SLOT)
     END IF
-    FOR slot = 1 TO SAVE_SLOTS
+    FOR slot AS INTEGER = 1 TO SAVE_SLOTS
         file$ = save_file_name$(slot)
         IF _FILEEXISTS(file$) THEN
             CALL menu_add_row(LTRIM$(STR$(slot)) + " " + file$, slot)
@@ -115,10 +114,9 @@ END SUB
 ' game has a mark after its name. A row has at most 11 characters, as the right panel has room
 ' for no more.
 SUB menu_save_game
-    DIM row AS INTEGER
     DIM slot AS INTEGER
     menu_text$(0) = "Save Game"
-    FOR row = 1 TO SAVE_SLOTS
+    FOR row AS INTEGER = 1 TO SAVE_SLOTS
         menu_text$(row) = LTRIM$(STR$(row)) + " " + save_file_name$(row)
         IF _FILEEXISTS(save_file_name$(row)) THEN
             menu_text$(row) += CHR$(251) ' Checkmark

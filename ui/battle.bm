@@ -159,8 +159,7 @@ END SUB
 
 ' Two notes of cannon fire for each round of the battle, when sound effects are on.
 SUB battle_cannon_sound (rounds)
-    DIM shot AS INTEGER
-    FOR shot = 1 TO rounds
+    FOR shot AS INTEGER = 1 TO rounds
         CALL cannon_shot(.1)
     NEXT shot
 END SUB

@@ -3,10 +3,7 @@
 
 ' Shows both sides' high scores, asks for qualifying commanders' names and saves the updated Hall of Fame.
 SUB hall_of_fame
-    DIM i AS INTEGER
     DIM place AS INTEGER
-    DIM side AS INTEGER
-    DIM k AS INTEGER
     DIM commander$
     DIM hall_name$(2, HALL_OF_FAME_PLACES)
     DIM hall_score(2, HALL_OF_FAME_PLACES)
@@ -26,13 +23,13 @@ SUB hall_of_fame
     PRINT STRING$(57, 178)
     LOCATE 9, 7
     PRINT STRING$(57, 178)
-    FOR i = 1 TO 6
+    FOR i AS INTEGER = 1 TO 6
         LOCATE 2 + i, 7
         PRINT CHR$(178); SPACE$(55); CHR$(178)
     NEXT i
 
     CALL hall_of_fame_load(hall_name$(), hall_score())
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         COLOR COLOR_YELLOW, COLOR_RED
         LOCATE 3, 30 * (side - 1) + 10
         PRINT side_name$(side); " HALL of FAME"
@@ -43,7 +40,7 @@ SUB hall_of_fame
         NEXT place
     NEXT side
 
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         place = hall_of_fame_place(side, hall_score())
         IF place = 0 THEN
             _CONTINUE
@@ -52,7 +49,7 @@ SUB hall_of_fame
         IF side = SIDE_REBEL THEN
             COLOR COLOR_RED, COLOR_GRAY
         END IF
-        FOR k = 12 TO 14
+        FOR k AS INTEGER = 12 TO 14
             LOCATE k, 1
             PRINT SPACE$(80);
         NEXT k
@@ -84,7 +81,6 @@ SUB check_victory_conditions
     DIM rule AS INTEGER
     DIM enemy_troops AS INTEGER
     DIM message$
-    DIM side AS INTEGER
 
     CALL clear_bottom_line()
     COLOR COLOR_YELLOW
@@ -92,7 +88,7 @@ SUB check_victory_conditions
         message$ = "Time almost expired (" + month_name$(victory_rule(VICTORY_MONTH)) + "," + STR$(victory_rule(VICTORY_YEAR)) + ")"
         CALL show_message_box(message$, theme_alert_box)
     END IF
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         own_troops = side_field_troops(side)
         enemy_troops = side_field_troops(other_side(side))
         CALL victory_rule_met(side, own_troops, enemy_troops, rule)

@@ -249,9 +249,8 @@ END SUB
 ' Approximates a normal draw from twelve random values, centered half a standard deviation above mean.
 FUNCTION normal_random_number (mean, variance)
     DIM sum!
-    DIM k AS INTEGER
     sum! = 0
-    FOR k = 1 TO 12
+    FOR k AS INTEGER = 1 TO 12
         sum! += RND
     NEXT k
     sum! -= 5.5

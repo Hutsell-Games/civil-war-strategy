@@ -211,9 +211,8 @@ END SUB
 ' than copied from map_base. A theme whose file or font cannot be read is not used: its error
 ' shows on the bottom line, in pieces when it is longer than the line (say_in_pieces).
 SUB menu_option_theme
-    DIM theme AS INTEGER
     menu_text$(0) = "Theme"
-    FOR theme = 1 TO theme_count
+    FOR theme AS INTEGER = 1 TO theme_count
         menu_text$(theme) = theme_title$(theme)
     NEXT theme
     menu_col = PANEL_COL
@@ -269,7 +268,6 @@ END SUB
 ' force, and the line below shows it, without the menu's marker. The original kept the last
 ' choice's text, so after an Esc it showed that instead.
 SUB menu_option_events
-    DIM row AS INTEGER
     DIM setting$
     DIM prompt_col AS INTEGER
     menu_text$(0) = "Random Events"
@@ -277,7 +275,7 @@ SUB menu_option_events
     menu_col = 30
     menu_row = 8
     ' The balance in force has a left arrow; OFF has none.
-    FOR row = 1 TO EVENT_BALANCE_ROWS
+    FOR row AS INTEGER = 1 TO EVENT_BALANCE_ROWS
         menu_text$(row) = event_row_text$(row)
         IF opt_event_balance <> EVENTS_OFF AND event_balance_of_row(row) = opt_event_balance THEN
             menu_text$(row) += " " + CHR$(17) ' Left arrow

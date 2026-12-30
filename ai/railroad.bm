@@ -46,22 +46,20 @@ END SUB
 FUNCTION ai_railroad_army (side)
     DIM least_threat AS INTEGER
     DIM spare_army AS INTEGER
-    DIM army AS INTEGER
     DIM enemy_neighbors AS INTEGER
     DIM routes AS INTEGER
-    DIM road AS INTEGER
     DIM neighbor AS INTEGER
     DIM enemy_strength AS INTEGER
     DIM candidate_city AS INTEGER
     ai_railroad_army = 0
     least_threat = 32767
     spare_army = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF NOT army_is_idle(army) THEN
             _CONTINUE
         END IF
         enemy_neighbors = 0
-        FOR road = 1 TO city_road_count(army_city(army))
+        FOR road AS INTEGER = 1 TO city_road_count(army_city(army))
             neighbor = city_road(army_city(army), road)
             IF city_owner(neighbor) <> side THEN
                 enemy_neighbors += 1
@@ -97,7 +95,6 @@ END FUNCTION
 ' An empty capital with the enemy near comes first when taking the capital wins the war. 0 when
 ' there is no such city.
 FUNCTION ai_railroad_city (side, spare_army)
-    DIM city AS INTEGER
     DIM routes AS INTEGER
     DIM from_city AS INTEGER
     DIM enemy_strength AS INTEGER
@@ -106,7 +103,7 @@ FUNCTION ai_railroad_city (side, spare_army)
     enemy_side = current_side
     from_city = army_city(spare_army)
     to_city = 0
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_owner(city) <> side THEN
             _CONTINUE
         END IF

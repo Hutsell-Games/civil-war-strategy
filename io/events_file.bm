@@ -164,9 +164,8 @@ END FUNCTION
 
 ' Whether a run of conditions, count of them from first, has one on "cities".
 FUNCTION event_tests_cities (first, count)
-    DIM condition AS INTEGER
     event_tests_cities = FALSE
-    FOR condition = first TO first + count - 1
+    FOR condition AS INTEGER = first TO first + count - 1
         IF condition_subject(condition) = ConditionSubject.Cities THEN
             event_tests_cities = TRUE
         END IF
@@ -194,7 +193,6 @@ END FUNCTION
 
 ' Empties a row of the events table before its lines are read.
 SUB event_clear_row (row)
-    DIM text_no AS INTEGER
     event_favors(row) = SIDE_NONE
     event_for(row) = SIDE_NONE
     event_listed(row) = TRUE
@@ -206,7 +204,7 @@ SUB event_clear_row (row)
     event_redraw(row) = EventRedraw.None
     event_text_count(row) = 0
     event_outcome$(row) = ""
-    FOR text_no = 0 TO MAX_EVENT_TEXTS
+    FOR text_no AS INTEGER = 0 TO MAX_EVENT_TEXTS
         event_text$(row, text_no) = ""
     NEXT text_no
     event_instead(row) = 0
@@ -295,9 +293,8 @@ END SUB
 ' A side from a favors or a for line: its name in CWS.INI, or 1 or 2. SIDE_NONE when it is
 ' neither.
 FUNCTION event_read_side (value$)
-    DIM side AS INTEGER
     event_read_side = SIDE_NONE
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         IF LCASE$(value$) = LCASE$(side_name$(side)) OR value$ = LTRIM$(STR$(side)) THEN
             event_read_side = side
         END IF

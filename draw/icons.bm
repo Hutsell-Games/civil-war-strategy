@@ -37,7 +37,6 @@ SUB animate_army (army, picture_taken AS ArmyPicture)
     DIM step_y AS INTEGER
     DIM from_city AS INTEGER
     DIM to_city AS INTEGER
-    DIM tenths AS INTEGER
     DIM step_x AS INTEGER
     from_city = army_city(army)
     to_city = army_order(army)
@@ -51,7 +50,7 @@ SUB animate_army (army, picture_taken AS ArmyPicture)
         END IF
     END IF
 
-    FOR tenths = 2 TO 8
+    FOR tenths AS INTEGER = 2 TO 8
         step_x = .1 * (tenths * city_x(to_city) + (10 - tenths) * city_x(from_city))
         step_y = .1 * (tenths * city_y(to_city) + (10 - tenths) * city_y(from_city))
         GET (step_x - 10, step_y - 10)-(step_x + 9, step_y + 9), saved_under_marker()
@@ -69,8 +68,7 @@ END SUB
 
 ' Flash the city icon.
 SUB animate_city (city)
-    DIM dot_color AS INTEGER
-    FOR dot_color = 1 TO 15 STEP 2
+    FOR dot_color AS INTEGER = 1 TO 15 STEP 2
         CALL draw_city_dot(city, dot_color)
         CALL wait_seconds(.1)
     NEXT dot_color
@@ -147,8 +145,6 @@ END SUB
 SUB draw_large_flag (side, x_offset, top_y)
     DIM x AS INTEGER
     DIM y AS INTEGER
-    DIM i AS INTEGER
-    DIM j AS INTEGER
     x = 585 + x_offset
     y = 200
     IF x_offset = 0 THEN
@@ -160,7 +156,7 @@ SUB draw_large_flag (side, x_offset, top_y)
     SELECT CASE side
         CASE SIDE_UNION
             LINE (x - 17, y - 15)-(x + 17, y + 7), 4, BF
-            FOR i = -13 TO 9 STEP 5
+            FOR i AS INTEGER = -13 TO 9 STEP 5
                 LINE (x - 17, y + i)-(x + 17, y + i - 1), 7, B
             NEXT i
             LINE (x - 17, y - 15)-(x, y), 1, BF
@@ -169,8 +165,8 @@ SUB draw_large_flag (side, x_offset, top_y)
                 LOCATE 10, 70
                 PRINT "U N I O N"
             END IF
-            FOR i = -16 TO -1 STEP 3
-                FOR j = -14 TO -1 STEP 4
+            FOR i AS INTEGER = -16 TO -1 STEP 3
+                FOR j AS INTEGER = -14 TO -1 STEP 4
                     PSET (x + i, y + j), 7
                 NEXT j
             NEXT i

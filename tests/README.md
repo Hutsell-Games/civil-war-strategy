@@ -27,7 +27,7 @@ python tests\play.py explore <keys file>         # one run, a PNG of every scree
 python tests\play.py seeds rebel 1 12            # the seeds from 1 to 12 that play a script to its end (below)
 python tests\make_scripts.py                     # writes the generated scripts again (below)
 python tests\make_save.py <description> <out>    # writes a saved game from a description (below)
-python -m unittest discover -s tests -p "test_*.py"   # the tests of play.py and make_scripts.py, the folder rules (test_layers.py), ASCII-only source (test_ascii.py), comparisons in parentheses (test_style.py), and `n += 1` for `n = n + 1` (test_compound_assignment.py)
+python -m unittest discover -s tests -p "test_*.py"   # the tests of play.py and make_scripts.py, the folder rules (test_layers.py), ASCII-only source (test_ascii.py), comparisons in parentheses (test_style.py), `n += 1` for `n = n + 1` (test_compound_assignment.py), and loop counters declared in their FOR lines (test_loop_counters.py)
 ```
 
 `--jobs N` (before the command) sets how many runs go at once (default 4 on Windows, 1 on Linux).

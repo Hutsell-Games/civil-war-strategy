@@ -51,12 +51,11 @@ END SUB
 ' The computer's choice of a port to sail to, from its list of count ports.
 FUNCTION ai_pick_port (side, ports(), count)
     DIM best AS INTEGER
-    DIM entry AS INTEGER
     DIM port AS INTEGER
     DIM enemy_side AS INTEGER
     enemy_side = other_side(side)
     best = 0
-    FOR entry = 1 TO count
+    FOR entry AS INTEGER = 1 TO count
         port = ports(entry)
         IF city_owner(port) = SIDE_NONE THEN
             _CONTINUE

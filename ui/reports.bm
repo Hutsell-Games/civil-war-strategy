@@ -9,7 +9,6 @@ SUB menu_victory_conditions
     DIM cities_text$
     DIM income_text$
     DIM ratio_text$
-    DIM rule AS INTEGER
     DIM start_option AS INTEGER
     cities_text$ = STR$(victory_percent_of_cities#(ABS(victory_rule(VICTORY_CITIES)))) + "% Cities"
     income_text$ = STR$(ABS(victory_rule(VICTORY_INCOME))) + "% Total Income"
@@ -21,7 +20,7 @@ SUB menu_victory_conditions
     COLOR theme_prompt
     PRINT TAB(65); "ESC when done"
     DO
-        FOR rule = 2 TO 6
+        FOR rule AS INTEGER = 2 TO 6
             IF victory_rule(rule) > 0 THEN
                 menu_text$(rule - 1) = CHR$(251) + " " ' Checkmark
             ELSE
@@ -90,8 +89,6 @@ END SUB
 
 '                               Army Report
 SUB report_armies (side)
-    DIM army AS INTEGER
-    DIM ship AS INTEGER
     DIM side_color AS INTEGER
     DIM total_points AS INTEGER
     DIM percent AS INTEGER
@@ -129,7 +126,7 @@ SUB report_armies (side)
     COLOR COLOR_LIGHT_CYAN
     PRINT " #      Name             Size  Location   Ldr Exp Suply Move To"
     total_troops = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         COLOR side_color
         IF NOT army_in_city(army) THEN
             _CONTINUE
@@ -160,7 +157,7 @@ SUB report_armies (side)
     PRINT " "; STRING$(70, 196) ' Horizontal line
     PRINT " "; side_name$(side); " NAVY has "; fleet_size(side); " ship(s) ";
     ironclads = 0
-    FOR ship = 1 TO fleet_size(side)
+    FOR ship AS INTEGER = 1 TO fleet_size(side)
         IF MID$(fleet_ships$(side), ship, 1) = SHIP_IRONCLAD$ THEN
             ironclads += 1
         END IF
@@ -205,7 +202,6 @@ END SUB
 
 '                               City Report
 SUB report_cities
-    DIM city AS INTEGER
     CLS
     LOCATE 1, 1
     COLOR COLOR_YELLOW
@@ -214,11 +210,11 @@ SUB report_cities
     PRINT " #    City       Control   Value"; TAB(41); " #    City       Control   Value"
     LINE (1, 30)-(630, 30), 15
     ' Two columns, each with half the cities.
-    FOR city = 1 TO MAX_CITIES \ 2
+    FOR city AS INTEGER = 1 TO MAX_CITIES \ 2
         CALL report_city_line(city, 2 + city, 1)
     NEXT city
 
-    FOR city = MAX_CITIES \ 2 + 1 TO MAX_CITIES
+    FOR city AS INTEGER = MAX_CITIES \ 2 + 1 TO MAX_CITIES
         CALL report_city_line(city, 2 + city - MAX_CITIES \ 2, 41)
     NEXT city
     LINE (1, 360)-(630, 360), 15
@@ -237,15 +233,13 @@ END SUB
 
 '                               Intelligence
 SUB report_intelligence
-    DIM army AS INTEGER
     DIM box_width AS INTEGER
-    DIM box_line AS INTEGER
     DIM side_color AS INTEGER
     DIM column AS INTEGER
     DIM row AS INTEGER
     side_color = side_color_of(current_side)
     CALL draw_map()
-    FOR army = side_first_army(current_side) TO side_last_army(current_side)
+    FOR army AS INTEGER = side_first_army(current_side) TO side_last_army(current_side)
         ' An army on the train has no city to show. The original placed it by city 0, off
         ' the screen, which stopped the game (U17).
         IF army_in_city(army) THEN
@@ -258,7 +252,7 @@ SUB report_intelligence
             column = city_x(army_city(army)) / 8 - 2
             row = city_y(army_city(army)) / 16
             row = at_most(row, 26)
-            FOR box_line = 0 TO 3
+            FOR box_line AS INTEGER = 0 TO 3
                 LOCATE row + box_line, column
                 PRINT SPACE$(box_width);
             NEXT box_line
@@ -280,13 +274,11 @@ END SUB
 
 '                               Force Summary
 SUB report_force_summary
-    DIM city AS INTEGER
-    DIM army AS INTEGER
     DIM side_color AS INTEGER
     DIM city_troops(MAX_CITIES)
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_army(city) > 0 THEN
-            FOR army = 1 TO MAX_ARMIES
+            FOR army AS INTEGER = 1 TO MAX_ARMIES
                 IF army_city(army) = city THEN
                     city_troops(city) += army_size(army)
                 END IF
@@ -296,7 +288,7 @@ SUB report_force_summary
 
     CLS
     CALL draw_map()
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_troops(city) > 0 THEN
             side_color = side_color_of(city_owner(city))
             COLOR side_color
@@ -400,7 +392,6 @@ END SUB
 SUB check_map_links
     DIM unresolved AS INTEGER
     DIM fixed AS INTEGER
-    DIM route AS INTEGER
     DIM count AS INTEGER
     DIM added(MAX_CITIES * MAX_ROADS) AS INTEGER
     DIM from_city(MAX_CITIES * MAX_ROADS) AS INTEGER
@@ -410,7 +401,7 @@ SUB check_map_links
     CALL city_fix_return_routes(count, added(), from_city(), to_city())
     unresolved = 0
     fixed = 0
-    FOR route = 1 TO count
+    FOR route AS INTEGER = 1 TO count
         IF added(route) THEN
             PRINT "+ Adding return route from "; city_name$(from_city(route)); " to "; city_name$(to_city(route))
             fixed += 1

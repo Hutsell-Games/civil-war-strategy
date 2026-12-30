@@ -108,10 +108,9 @@ END FUNCTION
 ' strength ratio times the side's troops, which turn_boost_computer_short_of_cities raises by .7
 ' when the computer holds few cities.
 FUNCTION side_troops (side)
-    DIM army AS INTEGER
     DIM troops AS INTEGER
     troops = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_city(army) THEN
             troops += army_size(army)
         END IF
@@ -122,10 +121,9 @@ END FUNCTION
 ' A side's troops in hundreds in the field: the armies that hold a city or ride the side's train
 ' (army_in_field). The victory rules count these.
 FUNCTION side_field_troops (side)
-    DIM army AS INTEGER
     DIM troops AS INTEGER
     troops = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_field(army) THEN
             troops += army_size(army)
         END IF
@@ -136,10 +134,9 @@ END FUNCTION
 ' A side's strength in thousands of troops: a tenth of each army's size in hundreds, rounded at
 ' each step as the sum is an INTEGER. The computer plays by it.
 FUNCTION side_strength (side)
-    DIM army AS INTEGER
     DIM strength AS INTEGER
     strength = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_field(army) THEN
             strength += .1 * army_size(army)
         END IF
@@ -149,10 +146,9 @@ END FUNCTION
 
 ' How many of a side's armies are in a city. The army on its train is not counted.
 FUNCTION side_armies_in_cities (side)
-    DIM army AS INTEGER
     DIM army_count AS INTEGER
     army_count = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_city(army) THEN
             army_count += 1
         END IF
@@ -169,9 +165,8 @@ END FUNCTION
 ' Whether Army Drill would drill an army: the side has an army with no order that drill can still
 ' improve. The Commands menu shows Army Drill as "-" otherwise.
 FUNCTION side_can_drill (side)
-    DIM army AS INTEGER
     side_can_drill = FALSE
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_is_idle(army) _ANDALSO army_can_drill(army) THEN
             side_can_drill = TRUE
             EXIT FUNCTION

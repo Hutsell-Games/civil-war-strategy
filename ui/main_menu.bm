@@ -97,10 +97,9 @@ END SUB
 ' The title screen. First it loads the mountain picture and the map's letters, which are DATA
 ' in the main module. The title tune plays before the first game only (replay is FALSE).
 SUB show_title (replay)
-    DIM letter AS INTEGER
     CALL load_mountain_picture()
     RESTORE
-    FOR letter = 1 TO 26
+    FOR letter AS INTEGER = 1 TO 26
         READ map_font$(letter)
     NEXT letter
     CALL draw_title()
@@ -157,13 +156,12 @@ END SUB
 ' left by Esc or by a key that names no row. With one scenario there is no menu, and picked is
 ' that scenario.
 SUB menu_scenario (picked)
-    DIM scenario AS INTEGER
     picked = scenario_now
     IF scenario_count < 2 THEN
         EXIT SUB
     END IF
     menu_text$(0) = "Scenario"
-    FOR scenario = 1 TO scenario_count
+    FOR scenario AS INTEGER = 1 TO scenario_count
         menu_text$(scenario) = scenario_title$(scenario)
     NEXT scenario
     menu_col = 58

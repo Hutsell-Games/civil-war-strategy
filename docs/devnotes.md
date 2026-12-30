@@ -64,6 +64,11 @@ where those parentheses would change its result, as `leader_rating(leader) - 3 +
 `rules\setup.bm`, or could change how a sum of fractions rounds, as in `battle_strengths`.
 `tests\test_compound_assignment.py` keeps the rule.
 
+A loop's counter is declared in its `FOR` line (QB64Rust's `DIMINIT` extension):
+`FOR army AS INTEGER = 1 TO MAX_ARMIES`. It is known only from there to its `NEXT`. So a counter keeps its `DIM`
+where its SUB uses it outside its loops too, as `theme_rgb&` (`io\theme_file.bm`) reads `position` after an
+`EXIT FOR`. `tests\test_loop_counters.py` keeps the rule. `tests\rules_test.bas` keeps its `DIM` lines.
+
 ## What was changed from `canonical-source`, and why
 
 1. **One program, instead of three linked modules.** QB64 builds one source file. `CWSTRAT2.BAS` and

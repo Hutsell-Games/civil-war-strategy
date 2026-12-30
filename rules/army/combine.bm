@@ -17,16 +17,14 @@ END FUNCTION
 SUB army_list_combine_cities (side, cities(), count)
     DIM last_army AS INTEGER
     DIM first_army AS INTEGER
-    DIM city AS INTEGER
-    DIM army AS INTEGER
     DIM free_armies AS INTEGER
     first_army = side_first_army(side)
     last_army = side_last_army(side)
     count = 0
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_owner(city) = side AND city_army(city) > 0 THEN
             free_armies = 0
-            FOR army = first_army TO last_army
+            FOR army AS INTEGER = first_army TO last_army
                 IF army_may_join(army, city) THEN
                     free_armies += 1
                 END IF

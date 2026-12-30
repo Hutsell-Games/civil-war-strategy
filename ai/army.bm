@@ -6,9 +6,8 @@
 ' The computer gives each of its armies a move order, or leaves it where it is. text_color is
 ' the color of its messages.
 SUB ai_army_orders (side, text_color)
-    DIM army AS INTEGER
     DIM ordered AS INTEGER
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         CALL ai_army_order(side, army, ordered)
         IF ordered THEN
             CALL draw_ai_plan(army, text_color)
@@ -20,7 +19,6 @@ END SUB
 SUB ai_army_order (side, army, ordered)
     DIM city AS INTEGER
     DIM enemy_strength AS INTEGER
-    DIM road AS INTEGER
     DIM neighbor AS INTEGER
     DIM neighbor_strength AS INTEGER
     DIM best_road AS INTEGER
@@ -43,7 +41,7 @@ SUB ai_army_order (side, army, ordered)
     ' Any army in the capital stays while an enemy is next to it, when taking the capital wins
     ' the game.
     IF city = side_capital(side) AND victory_rule(VICTORY_CAPITAL) > 0 THEN
-        FOR road = 1 TO city_road_count(city)
+        FOR road AS INTEGER = 1 TO city_road_count(city)
             neighbor = city_road(city, road)
             neighbor_strength = city_nearby_enemy_strength(neighbor)
             IF neighbor_strength > 0 THEN
@@ -76,8 +74,7 @@ END SUB
 
 ' The computer drills each army that has no order and can still improve.
 SUB ai_drill (side)
-    DIM army AS INTEGER
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_order(army) = ORDER_NONE AND army_can_drill(army) THEN
             CALL army_drill(army)
             CALL draw_ai_drill(army)
@@ -95,7 +92,6 @@ SUB ai_evaluate_move (army, best_road)
     DIM from_city AS INTEGER
     DIM enemy_strength AS INTEGER
     DIM own_strength AS INTEGER
-    DIM road AS INTEGER
     DIM to_city AS INTEGER
     DIM score AS INTEGER
     DIM occupant AS INTEGER
@@ -112,7 +108,7 @@ SUB ai_evaluate_move (army, best_road)
     best_score = 0
     best_road = 0
     road_count = city_road_count(from_city)
-    FOR road = 1 TO road_count
+    FOR road AS INTEGER = 1 TO road_count
         to_city = city_road(from_city, road)
         occupant = city_army(to_city)
         ' An empty city that another of the computer's armies already marches to is left to it.
@@ -185,10 +181,9 @@ END FUNCTION
 ' cities next to it, plus ai_aggression_strength for each level of the computer's aggression.
 FUNCTION ai_move_strength (army)
     DIM strength AS INTEGER
-    DIM road AS INTEGER
     DIM to_city AS INTEGER
     strength = army_size(army)
-    FOR road = 1 TO city_road_count(army_city(army))
+    FOR road AS INTEGER = 1 TO city_road_count(army_city(army))
         to_city = city_road(army_city(army), road)
         IF city_army(to_city) > 0 THEN
             strength -= army_size(city_army(to_city))
@@ -203,9 +198,8 @@ END FUNCTION
 
 ' True when an army of the side already has an order to march to the city.
 FUNCTION ai_city_targeted (side, city)
-    DIM army AS INTEGER
     ai_city_targeted = FALSE
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_city(army) _ANDALSO army_order(army) = city THEN
             ai_city_targeted = TRUE
             EXIT FUNCTION
@@ -280,12 +274,11 @@ END FUNCTION
 ' compared a city's owner with the capital's number, so its 50 went to no city while the enemy
 ' held its capital (docs/rule-changes.md, G27).
 FUNCTION ai_beyond_score (army, occupant, to_city, enemy_side)
-    DIM road AS INTEGER
     DIM far_city AS INTEGER
     DIM odds!
     DIM bonus AS INTEGER
     bonus = 0
-    FOR road = 1 TO city_road_count(to_city)
+    FOR road AS INTEGER = 1 TO city_road_count(to_city)
         far_city = city_road(to_city, road)
         IF city_owner(far_city) = SIDE_NONE OR city_owner(far_city) = enemy_side THEN
             bonus += ai_beyond_value * city_value(far_city) + ai_beyond_fort * city_fort(far_city)
@@ -315,20 +308,18 @@ END FUNCTION
 ' The player's strength near a city: in full in the cities next to it, a tenth two roads away. The sum is an
 ' INTEGER, rounded at each step, as it was when it was a SUB's parameter.
 FUNCTION city_nearby_enemy_strength (city)
-    DIM road AS INTEGER
     DIM neighbor AS INTEGER
-    DIM far_road AS INTEGER
     DIM far_city AS INTEGER
     DIM strength AS INTEGER
     DIM enemy_side AS INTEGER
     enemy_side = current_side
     strength = 0
-    FOR road = 1 TO city_road_count(city)
+    FOR road AS INTEGER = 1 TO city_road_count(city)
         neighbor = city_road(city, road)
         IF city_owner(neighbor) = enemy_side AND city_army(neighbor) > 0 THEN
             strength += army_size(city_army(neighbor))
         END IF
-        FOR far_road = 1 TO city_road_count(neighbor)
+        FOR far_road AS INTEGER = 1 TO city_road_count(neighbor)
             far_city = city_road(neighbor, far_road)
             IF far_city = city THEN
                 _CONTINUE

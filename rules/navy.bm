@@ -53,9 +53,8 @@ END FUNCTION
 ' The sea ports where the side can start a fleet, in the map's order: its own, without the
 ' port the other side's fleet lies off.
 SUB navy_list_shipyards (side, cities(), count)
-    DIM city AS INTEGER
     count = 0
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF navy_is_shipyard(side, city) THEN
             count += 1
             cities(count) = city
@@ -65,9 +64,8 @@ END SUB
 
 ' The sea ports the side's fleet can sail to, in the map's order: all but the one it lies off.
 SUB navy_list_ports (side, cities(), count)
-    DIM city AS INTEGER
     count = 0
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_port_type(city) > PORT_RIVER AND fleet_city(side) <> city THEN
             count += 1
             cities(count) = city
@@ -252,9 +250,8 @@ END SUB
 
 ' After a fleet has moved or fought: which side's fleet is at sea, raiding commerce.
 SUB navy_note_raiding_side
-    DIM side AS INTEGER
     raiding_side = SIDE_NONE
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         IF fleet_is_at_sea(side) THEN
             raiding_side = side
         END IF
@@ -336,9 +333,8 @@ END SUB
 ' Without one the fleet cannot retreat (menu_navy_combat). The original retreated it to no
 ' port: the fleet kept its ships, was never drawn and counted as no fleet (G44).
 FUNCTION navy_has_retreat_port (side)
-    DIM city AS INTEGER
     navy_has_retreat_port = FALSE
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF navy_is_retreat_port(side, city) THEN
             navy_has_retreat_port = TRUE
             EXIT FUNCTION
@@ -350,9 +346,8 @@ END FUNCTION
 ' the target, and the search stops there with a chance of 7 in 10. port is 0 when there is none,
 ' and the fleet then stays where it is; navy_has_retreat_port is asked first.
 SUB navy_retreat (side, port)
-    DIM city AS INTEGER
     port = 0
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF navy_is_retreat_port(side, city) THEN
             port = city
             IF RND > .3 THEN

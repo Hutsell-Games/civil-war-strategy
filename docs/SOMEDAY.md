@@ -67,10 +67,10 @@ Two effects call the same `RND` as the rules. So the Sound and Graphics settings
 battles, events and computer moves that come after them. This was item 1 of the code smells
 review of 2026-11-26, moved here on 2026-11-27 (user, 2026-11-27).
 
-- **The explosion's sound** (`draw\map.bm`, lines 39 to 42) draws `RND` only when
+- **The explosion's sound** (`draw_map_marker`, `draw\map.bm`) draws `RND` only when
   `opt_sound >= SOUND_EFFECTS`. It sits in loops of 3 by 7, so one explosion draws 21 numbers with
   the sound on and none with it off. The comment there says this keeps the original's behavior.
-- **The schooner's sparks** (`draw\ships.bm`, lines 507 to 511) draw `RND` four times.
+- **The schooner's sparks** (`draw_schooner`, `draw\ships.bm`) draw `RND` four times.
   `draw_schooner` runs only from `draw_fleet_sailing`, with `opt_graphics >= GRAPHICS_FULL` and a
   schooner as the lead ship. `draw_ironclad` draws none.
 

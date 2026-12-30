@@ -54,7 +54,6 @@ END SUB
 SUB menu_army_move
     DIM army AS INTEGER
     DIM city AS INTEGER
-    DIM road AS INTEGER
     CALL menu_army_select(army, city, PickPurpose.Any)
     IF city <= 0 OR army <= 0 THEN
         IF army = -1 THEN
@@ -71,7 +70,7 @@ SUB menu_army_move
     PRINT city_name$(city)
     menu_item_count = 0
     menu_text$(0) = "To"
-    FOR road = 1 TO city_road_count(city)
+    FOR road AS INTEGER = 1 TO city_road_count(city)
         CALL menu_add_row(city_name$(city_road(city, road)), city_road(city, road))
     NEXT road
     CALL menu_bubble_sort(menu_item_count)
@@ -105,7 +104,6 @@ END SUB
 SUB menu_army_select (army, city, purpose AS PickPurpose)
     DIM last_army AS INTEGER
     DIM first_army AS INTEGER
-    DIM candidate AS INTEGER
     menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 5
@@ -114,7 +112,7 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     city = 0
     first_army = side_first_army(current_side)
     last_army = side_last_army(current_side)
-    FOR candidate = first_army TO last_army
+    FOR candidate AS INTEGER = first_army TO last_army
         IF menu_army_offered(candidate, purpose) _ANDALSO NOT menu_has_value(army_city(candidate)) THEN
             CALL menu_add_row(city_name$(army_city(candidate)), army_city(candidate))
         END IF
@@ -134,7 +132,7 @@ SUB menu_army_select (army, city, purpose AS PickPurpose)
     city = menu_value(menu_choice)
 
     menu_item_count = 0
-    FOR candidate = first_army TO last_army
+    FOR candidate AS INTEGER = first_army TO last_army
         IF army_city(candidate) = city AND menu_army_offered(candidate, purpose) THEN
             army = candidate
             CALL menu_add_row("Army" + STR$(candidate), candidate)
@@ -241,15 +239,13 @@ END FUNCTION
 SUB menu_army_cancel (side)
     DIM last_army AS INTEGER
     DIM first_army AS INTEGER
-    DIM listed_army AS INTEGER
     DIM city AS INTEGER
-    DIM candidate AS INTEGER
     DIM army AS INTEGER
     first_army = side_first_army(side)
     last_army = side_last_army(side)
     CALL clear_right_panel()
     menu_item_count = 0
-    FOR listed_army = first_army TO last_army
+    FOR listed_army AS INTEGER = first_army TO last_army
         IF army_in_city(listed_army) AND army_has_move(listed_army) THEN
             CALL menu_add_row(cancel_short_name$(army_name$(listed_army)), army_city(listed_army))
         END IF
@@ -273,7 +269,7 @@ SUB menu_army_cancel (side)
     city = menu_value(menu_choice)
 
     army = 0
-    FOR candidate = first_army TO last_army
+    FOR candidate AS INTEGER = first_army TO last_army
         IF army_city(candidate) = city AND army_has_move(candidate) THEN
             IF cancel_short_name$(army_name$(candidate)) = menu_text$(menu_choice) THEN
                 army = candidate
@@ -298,8 +294,6 @@ END SUB
 SUB menu_army_relieve (side)
     DIM last_army AS INTEGER
     DIM first_army AS INTEGER
-    DIM candidate AS INTEGER
-    DIM leader AS INTEGER
     DIM army AS INTEGER
     DIM old_name$
     DIM new_name$
@@ -309,7 +303,7 @@ SUB menu_army_relieve (side)
     first_army = side_first_army(side)
     last_army = side_last_army(side)
     menu_item_count = 0
-    FOR candidate = first_army TO last_army
+    FOR candidate AS INTEGER = first_army TO last_army
         IF army_size(candidate) > 0 AND army_is_idle(candidate) THEN
             CALL menu_add_row(menu_short_name$(army_name$(candidate)), candidate)
         END IF
@@ -333,7 +327,7 @@ SUB menu_army_relieve (side)
     CALL army_free_leader(army)
 
     menu_item_count = 0
-    FOR leader = first_army TO last_army
+    FOR leader AS INTEGER = first_army TO last_army
         IF leader_name$(leader) <> "" THEN
             CALL menu_add_row(menu_short_name$(leader_name$(leader)), leader)
         END IF
@@ -360,7 +354,6 @@ END SUB
 SUB menu_army_retreat (defender, retreat_city)
     DIM city AS INTEGER
     DIM side AS INTEGER
-    DIM road AS INTEGER
     retreat_city = 0
     IF army_is_computers(defender) THEN
         EXIT SUB
@@ -373,7 +366,7 @@ SUB menu_army_retreat (defender, retreat_city)
     menu_item_count = 0
     city = army_city(defender)
     side = army_side(defender)
-    FOR road = 1 TO city_road_count(city)
+    FOR road AS INTEGER = 1 TO city_road_count(city)
         IF city_owner(city_road(city, road)) = side THEN
             CALL menu_add_row(city_name$(city_road(city, road)), city_road(city, road))
         END IF
@@ -399,7 +392,6 @@ END SUB
 ' picked gets supplies. picked is that army, or 0 when the player gave up. The Commands menu
 ' calls it only when side_can_supply, so the menu has at least one army.
 SUB menu_supply (picked)
-    DIM army AS INTEGER
     picked = 0
     menu_text$(0) = "Supply"
     menu_col = PANEL_COL
@@ -407,7 +399,7 @@ SUB menu_supply (picked)
     menu_color = theme_menu_dialog
     menu_highlight = theme_menu_dialog_highlight
     menu_item_count = 0
-    FOR army = side_first_army(current_side) TO side_last_army(current_side)
+    FOR army AS INTEGER = side_first_army(current_side) TO side_last_army(current_side)
         IF NOT army_in_city(army) OR army_supply(army) > 1 THEN
             _CONTINUE
         END IF

@@ -169,7 +169,6 @@ END SUB
 ' The fleet that raids commerce: it sinks part of the other side's income, or loses a ship
 ' and tries again while it has one.
 SUB navy_commerce_raid
-    DIM k AS INTEGER
     DIM raider AS INTEGER
     DIM sank AS INTEGER
     DIM again AS INTEGER
@@ -198,7 +197,7 @@ SUB navy_commerce_raid
                     again = TRUE
                 ELSE
                     CALL draw_commerce_box(0)
-                    FOR k = 1 TO 5
+                    FOR k AS INTEGER = 1 TO 5
                         CIRCLE (480, 315), 4 * k, 11
                     NEXT k
                     CALL wait_seconds(PAUSE_LONG)
@@ -215,12 +214,11 @@ END SUB
 
 ' The fight's title, and the hits each side's last ship can take.
 SUB navy_combat_begin (hits())
-    DIM side AS INTEGER
     CLS
     LOCATE 1, 30
     COLOR COLOR_LIGHT_CYAN
     PRINT "NAVAL COMBAT"
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         hits(side) = navy_ship_hits(side)
     NEXT side
 END SUB
@@ -229,7 +227,6 @@ END SUB
 SUB navy_combat_draw
     DIM x AS INTEGER
     DIM y AS INTEGER
-    DIM ship AS INTEGER
     LOCATE 9, 1
     PRINT SPACE$(79)
     LOCATE 15, 1
@@ -242,7 +239,7 @@ SUB navy_combat_draw
     LINE (10, 80)-(530, 110), 1, BF
     LINE (10, 80)-(530, 110), 11, B
     COLOR COLOR_BLUE
-    FOR ship = 1 TO fleet_size(SIDE_UNION)
+    FOR ship AS INTEGER = 1 TO fleet_size(SIDE_UNION)
         x += 50
         PSET (x, y), COLOR_BLUE
         CALL draw_fleet_ship(SIDE_UNION, ship)
@@ -255,7 +252,7 @@ SUB navy_combat_draw
     x = 10
     y = 200
     COLOR COLOR_BLUE
-    FOR ship = 1 TO fleet_size(SIDE_REBEL)
+    FOR ship AS INTEGER = 1 TO fleet_size(SIDE_REBEL)
         x += 50
         PSET (x, y), COLOR_BLUE
         CALL draw_fleet_ship(SIDE_REBEL, ship)

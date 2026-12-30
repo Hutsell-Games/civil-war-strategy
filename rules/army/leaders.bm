@@ -24,12 +24,11 @@ END SUB
 ' lost then. The original put him in the army's slot with that slot's own rating, over any
 ' leader freed there before (G36).
 SUB leader_return (name$, rating, side, preferred, slot)
-    DIM leader AS INTEGER
     slot = 0
     IF leader_name$(preferred) = "" THEN
         slot = preferred
     ELSE
-        FOR leader = side_first_army(side) TO side_last_army(side)
+        FOR leader AS INTEGER = side_first_army(side) TO side_last_army(side)
             IF leader_name$(leader) = "" THEN
                 slot = leader
                 EXIT FOR
@@ -66,11 +65,10 @@ SUB army_pick_commander (side, army_slot)
     DIM last_army AS INTEGER
     DIM generated_name$
     DIM first_army AS INTEGER
-    DIM army AS INTEGER
     army_slot = 0
     first_army = side_first_army(side)
     last_army = side_last_army(side)
-    FOR army = first_army TO last_army
+    FOR army AS INTEGER = first_army TO last_army
         IF NOT army_in_field(army) AND leader_name$(army) <> "" THEN
             army_slot = army
             EXIT SUB
@@ -78,7 +76,7 @@ SUB army_pick_commander (side, army_slot)
     NEXT army
 
     '                 generic leaders if set list is exhausted
-    FOR army = first_army TO last_army
+    FOR army AS INTEGER = first_army TO last_army
         IF NOT army_in_field(army) THEN
             CALL army_generate_name(army, generated_name$)
             army_slot = army

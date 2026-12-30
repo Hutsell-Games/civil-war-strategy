@@ -35,9 +35,8 @@ END SUB
 
 ' The row of THEMES.LST whose folder is folder$, whatever its case; 0 when none is.
 FUNCTION theme_index (folder$)
-    DIM theme AS INTEGER
     theme_index = 0
-    FOR theme = 1 TO theme_count
+    FOR theme AS INTEGER = 1 TO theme_count
         IF LCASE$(folder$) = LCASE$(theme_folder$(theme)) THEN
             theme_index = theme
             EXIT FUNCTION
@@ -251,7 +250,6 @@ END FUNCTION
 ' theme_set's check of a color: the number of value$, a number from 0 to 15 or a color's name
 ' (theme_color_name$), whatever its case. When it is neither, why$ says so.
 FUNCTION theme_color (key$, value$, why$)
-    DIM number AS INTEGER
     theme_color = 0
     IF text_is_number(value$) THEN
         IF VAL(value$) = INT(VAL(value$)) AND VAL(value$) >= COLOR_BLACK AND VAL(value$) <= COLOR_WHITE THEN
@@ -259,7 +257,7 @@ FUNCTION theme_color (key$, value$, why$)
             EXIT FUNCTION
         END IF
     ELSE
-        FOR number = COLOR_BLACK TO COLOR_WHITE
+        FOR number AS INTEGER = COLOR_BLACK TO COLOR_WHITE
             IF LCASE$(value$) = theme_color_name$(number) THEN
                 theme_color = number
                 EXIT FUNCTION

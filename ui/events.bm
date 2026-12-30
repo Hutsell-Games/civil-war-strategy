@@ -5,7 +5,6 @@ SUB special_events
     DIM event AS INTEGER
     DIM variant AS INTEGER
     DIM favored_side AS INTEGER
-    DIM k AS INTEGER
     DIM raid_before AS INTEGER
     raid_before = raiding_side
     CALL event_roll(event, variant, favored_side)
@@ -18,7 +17,7 @@ SUB special_events
         CALL clear_bottom_line()
         PRINT event_message$(event_text$(event, variant));
         IF opt_sound >= SOUND_EFFECTS THEN
-            FOR k = 1 TO 5
+            FOR k AS INTEGER = 1 TO 5
                 SOUND 140, 1
                 SOUND 37, 1
             NEXT k

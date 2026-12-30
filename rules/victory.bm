@@ -144,8 +144,7 @@ END SUB
 ' A technical victory when the time ran out: both sides keep time_limit_points_share of their
 ' points.
 SUB victory_technical_points
-    DIM side AS INTEGER
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         side_victory_points(side) *= time_limit_points_share#
     NEXT side
 END SUB
@@ -153,9 +152,8 @@ END SUB
 ' The place in the side's Hall of Fame that its score earns: the first whose score it reaches, or
 ' 0 when it reaches none.
 FUNCTION hall_of_fame_place (side, hall_score())
-    DIM place AS INTEGER
     hall_of_fame_place = 0
-    FOR place = 1 TO HALL_OF_FAME_PLACES
+    FOR place AS INTEGER = 1 TO HALL_OF_FAME_PLACES
         IF side_victory_points(side) >= hall_score(side, place) THEN
             hall_of_fame_place = place
             EXIT FUNCTION
@@ -166,8 +164,7 @@ END FUNCTION
 ' Puts commander name$ in the side's Hall of Fame at place, with the side's score. The entries
 ' below move down one, and the last drops out.
 SUB hall_of_fame_insert (side, place, name$, hall_name$(), hall_score())
-    DIM lower_place AS INTEGER
-    FOR lower_place = HALL_OF_FAME_PLACES TO place + 1 STEP -1
+    FOR lower_place AS INTEGER = HALL_OF_FAME_PLACES TO place + 1 STEP -1
         hall_score(side, lower_place) = hall_score(side, lower_place - 1)
         hall_name$(side, lower_place) = hall_name$(side, lower_place - 1)
     NEXT lower_place
@@ -179,9 +176,8 @@ END SUB
 ' does not escape, and at most 12 characters, which fit the name's column of the table. A
 ' longer name pushed the score into the next column or past the box.
 FUNCTION hall_of_fame_name$ (typed$)
-    DIM position AS INTEGER
     DIM kept$
-    FOR position = 1 TO LEN(typed$)
+    FOR position AS INTEGER = 1 TO LEN(typed$)
         IF MID$(typed$, position, 1) <> CHR$(34) THEN
             kept$ += MID$(typed$, position, 1)
         END IF

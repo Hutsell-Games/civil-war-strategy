@@ -133,17 +133,17 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   over a star of 13 by 13 pixels, with nothing erased first. So the star's points and the capital's fort box
   beside it (x + 8 to x + 15) stay until the month's end. Put the map back under the old star before the dot
   is drawn. Seen in the code, not on screen (2026-12-12, review of the map copy for erased flags).
-- **Vary Start gives each fleet `10 * RND` ships** (`rules\setup.bm` lines 73 and 77). That is a random
+- **Vary Start gives each fleet `10 * RND` ships** (`vary_start_conditions`, `rules\setup.bm`). That is a random
   size, not the fleet limit, so it stays 10 rather than `MAX_FLEET_SHIPS`.
 - **`fleet_city() = 0`, "the side has no fleet", has no constant.** Its tests read `fleet_exists(side)`
   since 2026-11-13 (`docs\archived\devnotes-completed.md`, the structure review, item 2); 7 assignments
   of 0 are left. The constants table there ("Constants") has no row for it; a `FLEET_NONE` would be a new name to agree.
-- **An army without supply moves last**: `move_order_key(army) = 900 + army` (`rules\turn.bm` line 273). The 900
+- **An army without supply moves last**: `move_order_key(army) = 900 + army` (`turn_set_move_order`, `rules\turn.bm`). The 900
   is a sort key below `MOVE_KEY_NONE` (999), not a special value, so it stays.
 - **Tests of `menu_choice` by sign keep their numbers** (`> 0`, `< 0`, `< 1`); see
   `docs\archived\devnotes-completed.md`, "Constants", section 2. Those of `army_order()` read `army_has_move` and `army_has_acted`.
 - **The loops over the victory rules keep their numbers**: `FOR rule = 1 TO 6` when the rules are read
-  (`io\files.bm` line 60) and `FOR rule = 2 TO 6` in `menu_victory_conditions` (`ui\reports.bm` line 30), which
+  (`load_scenario`, `io\files.bm`) and `FOR rule = 2 TO 6` in `menu_victory_conditions` (`ui\reports.bm`), which
   also maps a rule to a menu row (`rule - 1`).
 - **Constants that stay CONSTs while others became enums** (2026-11-30). The events table's kinds
   four results that a SUB gives back and seven modes that a SUB takes are enums in `cws.bi`. These
@@ -162,14 +162,14 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
   - `opt_graphics`, `opt_sound` and `city_port_type()` could be enums, at the cost of a conversion
     where each is read from a file, and for the two settings where a menu steps them. `SIDE_*` has
     297 uses, with loops, array indexes and saved games; it is a step of its own.
-- **`total_income = union_income_bonus + 200`** (`load_cities`, `io\files.bm` line 122), where the cities are read. The 200
+- **`total_income = union_income_bonus + 200`** (`load_cities`, `io\files.bm`), where the cities are read. The 200
   may be the two capitals' income (`2 * capital_income`), but nothing says so, and the main loop works
   `total_income` out again from the sides' income. It stays a number.
 - **The Emancipation Proclamation comes after 1862** (`year above 1862`, `[emancipation]` in
   `scenarios\EVENTS.DAT`). That is the date of an event, not `IRONCLAD_YEAR`; phase 11 moved the
   events' dates to data (2026-11-13).
-- **`CALL wait_seconds(99)`, "press a key", stays a number** (`ui\options.bm` line 93, Chk Links;
-  `ui\turn.bm` line 213, "There are still defenders"; left alone by group 9). It goes with phase 7's
+- **`CALL wait_seconds(99)`, "press a key", stays a number** (`menu_utility` in `ui\options.bm`, Chk Links;
+  `turn_attack` in `ui\turn.bm`, "There are still defenders"; left alone by group 9). It goes with phase 7's
   `wait_key`, which replaces the 12 loops that announce a wait and read a key. Outside a script, a 99-second
   pause ends by itself; those loops do not, so `wait_key` must keep the difference or decide it.
 - **`turn_resolve` clears two screen boxes by number** (`ui\turn.bm`): `LINE (5, 17)-(100, 63), 3, BF` with

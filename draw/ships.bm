@@ -10,7 +10,6 @@ END SUB
 SUB draw_ship_icon (side, ship$)
     DIM x AS INTEGER
     DIM y AS INTEGER
-    DIM row AS INTEGER
     DIM edge AS SINGLE
     DIM half AS SINGLE
     x = POINT(2) - 10
@@ -19,7 +18,7 @@ SUB draw_ship_icon (side, ship$)
     ' drawn here before it filled nothing, and the new ship was drawn on the old one (U43).
     ' The oval is 18 wide and 7.2 high (18 * .4, the CIRCLE's aspect); each row stops 1
     ' inside it, so the outline stays.
-    FOR row = -7 TO 7
+    FOR row AS INTEGER = -7 TO 7
         edge = (ABS(row) + .5) / 7.2
         IF edge < 1 THEN
             half = 18 * SQR(1 - edge * edge) - 1
@@ -69,7 +68,6 @@ SUB draw_ship_jack (side)
 END SUB
 
 SUB draw_ironclad
-    DIM k AS INTEGER
     DIM x AS INTEGER
     DIM y AS INTEGER
     CALL screen_show()
@@ -164,7 +162,7 @@ SUB draw_ironclad
     LINE -(209, 324), 7
     LINE -(188, 340), 0
 
-    FOR k = 0 TO 3
+    FOR k AS INTEGER = 0 TO 3
         x = 260 + 40 * k
         y = 344 - 2 * k
         LINE (x, y)-(x + 2, y + 20)
@@ -281,7 +279,6 @@ SUB draw_ironclad
 END SUB
 
 SUB draw_schooner
-    DIM k AS INTEGER
     DIM x AS INTEGER
     CALL screen_show()
     LINE (1, 240)-(DRAW_RIGHT, 309), 3, BF
@@ -374,7 +371,7 @@ SUB draw_schooner
     LINE -(378, 291)
     CALL paint_fill(410, 325, 15, 15)
 
-    FOR k = 260 TO 400 STEP 25
+    FOR k AS INTEGER = 260 TO 400 STEP 25
         CIRCLE (k, 405), 3, 0
         CALL paint_fill(k, 405, 0, 0)
     NEXT k
@@ -513,7 +510,7 @@ SUB draw_schooner
     LINE (123, 452)-(153, 460), 11
     LINE (297, 463)-(319, 468), 11
 
-    FOR k = 1 TO 4
+    FOR k AS INTEGER = 1 TO 4
         x = 185 + 200 * RND
         LINE (x, 390)-(x + 2, 392), 12, BF
         LINE (x - 2, 392)-(x + 4, 394), 8, BF
@@ -523,8 +520,7 @@ END SUB
 ' A fleet puts to sea: the row of its ships and, with full graphics, the picture of the
 ' lead ship. Then a pause.
 SUB draw_fleet_sailing (side)
-    DIM ship AS INTEGER
-    FOR ship = 1 TO fleet_size(side)
+    FOR ship AS INTEGER = 1 TO fleet_size(side)
         PSET (120 + 41 * ship, 210), 0
         CALL draw_fleet_ship(side, ship)
     NEXT ship
