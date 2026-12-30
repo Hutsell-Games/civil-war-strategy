@@ -58,6 +58,12 @@ Every call of a SUB is written with `CALL` and parentheses: `CALL menu_add("Canc
 without `CALL`. QB64Rust's `CALLPARENS` extension refuses `menu_add "Cancel", 0`; it does not ask for
 `CALL`, nor for the empty parentheses.
 
+A variable that is added to, subtracted from or multiplied is written with `+=`, `-=` or `*=` (QB64Rust's
+`OPASSIGN` extension): `side_cash(side) -= cost_fort`. `t += v` means `t = t + (v)`. So a line stays long
+where those parentheses would change its result, as `leader_rating(leader) - 3 + 6 * RND` in
+`rules\setup.bm`, or could change how a sum of fractions rounds, as in `battle_strengths`.
+`tests\test_compound_assignment.py` keeps the rule.
+
 ## What was changed from `canonical-source`, and why
 
 1. **One program, instead of three linked modules.** QB64 builds one source file. `CWSTRAT2.BAS` and

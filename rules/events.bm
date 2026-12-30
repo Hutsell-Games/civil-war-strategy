@@ -112,13 +112,13 @@ FUNCTION event_chance! (weight)
     FOR factor = 1 TO chance_count
         SELECT CASE chance_kind(factor)
             CASE ChanceKind.Number
-                product# = product# * chance_value#(factor)
+                product# *= chance_value#(factor)
             CASE ChanceKind.Weight
-                product# = product# * weight
+                product# *= weight
             CASE ChanceKind.Year
-                product# = product# * (turn_year - chance_value#(factor))
+                product# *= turn_year - chance_value#(factor)
             CASE ChanceKind.Difficulty
-                product# = product# * (opt_difficulty - chance_value#(factor))
+                product# *= opt_difficulty - chance_value#(factor)
             CASE ChanceKind.None
                 ' A factor that could not be read: load_events reported it.
         END SELECT
@@ -250,23 +250,23 @@ SUB event_apply (row, favored_side, weight)
     second! = event_amount!(row, 1)
     SELECT CASE event_effect(row)
         CASE EventEffect.Points
-            side_victory_points(favored_side) = side_victory_points(favored_side) + amount!
-            side_victory_points(hurt_side) = side_victory_points(hurt_side) + second!
+            side_victory_points(favored_side) += amount!
+            side_victory_points(hurt_side) += second!
             CALL side_points_not_below_zero(favored_side)
             CALL side_points_not_below_zero(hurt_side)
         CASE EventEffect.EnemyPointsTimes
-            side_victory_points(hurt_side) = amount! * side_victory_points(hurt_side)
+            side_victory_points(hurt_side) *= amount!
             CALL side_points_not_below_zero(hurt_side)
         CASE EventEffect.Cash
-            side_cash(favored_side) = side_cash(favored_side) + amount! * weight
+            side_cash(favored_side) += amount! * weight
         CASE EventEffect.Ships, EventEffect.ShipsToPort
             IF event_effect(row) = EventEffect.ShipsToPort THEN
                 CALL event_delivery_port(favored_side, port, found)
             END IF
-            fleet_size(favored_side) = fleet_size(favored_side) + amount! * weight
+            fleet_size(favored_side) += amount! * weight
             fleet_size(favored_side) = at_most(fleet_size(favored_side), MAX_FLEET_SHIPS)
             new_ships = fleet_size(favored_side) - LEN(fleet_ships$(favored_side))
-            fleet_ships$(favored_side) = fleet_ships$(favored_side) + STRING$(new_ships, SHIP_WOODEN$)
+            fleet_ships$(favored_side) += STRING$(new_ships, SHIP_WOODEN$)
             ' A fleet that was raiding is in port now, and raids no more. The original left
             ' raiding_side set, so the raid went on from port until a fleet moved (G52).
             IF event_effect(row) = EventEffect.ShipsToPort THEN
@@ -284,7 +284,7 @@ SUB event_apply (row, favored_side, weight)
                 CALL event_new_army(favored_side, capital, event_army)
             END IF
             IF event_army > 0 THEN
-                army_size(event_army) = army_size(event_army) + amount! * weight
+                army_size(event_army) += amount! * weight
                 army_experience(event_army) = MAX_EXPERIENCE
                 army_supply(event_army) = MAX_SUPPLY
             END IF
@@ -297,12 +297,12 @@ SUB event_apply (row, favored_side, weight)
             NEXT army
         CASE EventEffect.EnemyArmiesTimes
             FOR army = side_first_army(hurt_side) TO side_last_army(hurt_side)
-                army_size(army) = amount! * army_size(army)
+                army_size(army) *= amount!
             NEXT army
         CASE EventEffect.Experience
             FOR army = side_first_army(favored_side) TO side_last_army(favored_side)
                 IF army_experience(army) + amount! <= MAX_EXPERIENCE THEN
-                    army_experience(army) = army_experience(army) + amount!
+                    army_experience(army) += amount!
                 END IF
             NEXT army
         CASE EventEffect.CityNeutral

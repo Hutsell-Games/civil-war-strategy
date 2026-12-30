@@ -9,7 +9,7 @@ SUB load_scenario_list
     file_num = FREEFILE
     OPEN "I", file_num, SCNDIR + "SCENARIOS.LST"
     DO WHILE NOT EOF(file_num) AND scenario_count < MAX_SCENARIOS
-        scenario_count = scenario_count + 1
+        scenario_count += 1
         INPUT #file_num, scenario_folder$(scenario_count), scenario_title$(scenario_count)
     LOOP
     CLOSE #file_num
@@ -131,11 +131,11 @@ SUB load_cities
         INPUT #file_num, city_port_type(city), city_fort(city)
         IF city_owner(city) > 0 THEN
             owner = city_owner(city)
-            side_city_count(owner) = side_city_count(owner) + 1
-            side_victory_points(owner) = side_victory_points(owner) + city_value(city)
-            side_cash(owner) = side_cash(owner) + city_value(city)
+            side_city_count(owner) += 1
+            side_victory_points(owner) += city_value(city)
+            side_cash(owner) += city_value(city)
         END IF
-        total_income = total_income + city_value(city)
+        total_income += city_value(city)
     NEXT city
     CLOSE #file_num
 END SUB
@@ -336,7 +336,7 @@ SUB save_game_file (slot)
     done_count = 0
     FOR event = 1 TO event_count
         IF event_done(event) THEN
-            done_count = done_count + 1
+            done_count += 1
         END IF
     NEXT event
     WRITE #file_num, done_count
@@ -499,7 +499,7 @@ SUB config_read_fields (field$(), count)
     file_num = FREEFILE
     OPEN "I", file_num, SETTINGS_FILE
     DO WHILE NOT EOF(file_num) AND count < CONFIG_FIELDS
-        count = count + 1
+        count += 1
         INPUT #file_num, field$(count)
     LOOP
     CLOSE #file_num
@@ -514,9 +514,9 @@ SUB config_write_fields (field$(), count)
     text$ = field$(1)
     FOR item = 2 TO count
         IF item = CONFIG_THEME_FIELD THEN
-            text$ = text$ + "," + CHR$(34) + field$(item) + CHR$(34)
+            text$ += "," + CHR$(34) + field$(item) + CHR$(34)
         ELSE
-            text$ = text$ + "," + field$(item)
+            text$ += "," + field$(item)
         END IF
     NEXT item
     file_num = FREEFILE
@@ -582,7 +582,7 @@ SUB help_load (lines$(), line_count)
         IF RIGHT$(text$, 1) = CHR$(13) THEN
             text$ = LEFT$(text$, LEN(text$) - 1)
         END IF
-        line_count = line_count + 1
+        line_count += 1
         lines$(line_count) = text$
     LOOP
     CLOSE #file_num

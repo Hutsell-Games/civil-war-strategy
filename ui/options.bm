@@ -24,7 +24,7 @@ SUB menu_utility
         menu_text$(UTILITY_GRAPHICS) = "Graphics" + STR$(opt_graphics)
         menu_text$(UTILITY_NOISE) = "Noise"
         IF opt_sound >= SOUND_EFFECTS THEN
-            menu_text$(UTILITY_NOISE) = menu_text$(UTILITY_NOISE) + STRING$(opt_sound, "*")
+            menu_text$(UTILITY_NOISE) += STRING$(opt_sound, "*")
         END IF
         menu_text$(UTILITY_DISPLAY) = "Display" + STR$(opt_pause!)
         menu_text$(UTILITY_BALANCE) = "Balance" + STR$(balance_seen_by_player)
@@ -280,7 +280,7 @@ SUB menu_option_events
     FOR row = 1 TO EVENT_BALANCE_ROWS
         menu_text$(row) = event_row_text$(row)
         IF opt_event_balance <> EVENTS_OFF AND event_balance_of_row(row) = opt_event_balance THEN
-            menu_text$(row) = menu_text$(row) + " " + CHR$(17) ' Left arrow
+            menu_text$(row) += " " + CHR$(17) ' Left arrow
         END IF
     NEXT row
     menu_color = theme_menu_dialog

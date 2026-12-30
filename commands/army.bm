@@ -21,7 +21,7 @@ SUB army_combine_gather (side, city, best_leaders_army, joined)
             CALL say_in_current_color("Cannot combine " + army_name$(army) + "... TOO LARGE", opt_pause!)
         END IF
         IF status = CombineStatus.Joined THEN
-            joined = joined + 1
+            joined += 1
             CALL clear_bottom_line()
             PRINT army_name$(army); " is combining his ";
             CALL print_army_size(army)

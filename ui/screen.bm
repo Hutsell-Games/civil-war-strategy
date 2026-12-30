@@ -144,15 +144,15 @@ SUB line_styled (x1, y1, x2, y2, line_color, style AS LONG)
         IF x = end_x AND y = end_y THEN
             EXIT DO
         END IF
-        count = count + 1
+        count += 1
         twice = 2 * excess
         IF twice > -down THEN
-            excess = excess - down
-            x = x + step_x
+            excess -= down
+            x += step_x
         END IF
         IF twice < across THEN
-            excess = excess + across
-            y = y + step_y
+            excess += across
+            y += step_y
         END IF
     LOOP
     PSET (x2, y2), POINT(x2, y2)
@@ -198,7 +198,7 @@ SUB paint_fill (x, y, fill_color, border_color)
                             done(nx, ny) = 1
                             queue_x(queue_count) = nx
                             queue_y(queue_count) = ny
-                            queue_count = queue_count + 1
+                            queue_count += 1
                         END IF
                     END IF
                     nx = x
@@ -247,11 +247,11 @@ SUB paint_fill (x, y, fill_color, border_color)
                     done(nx, ny) = 1
                     queue_x(queue_count) = nx
                     queue_y(queue_count) = ny
-                    queue_count = queue_count + 1
+                    queue_count += 1
                 END IF
             END IF
         NEXT direction
-        queue_index = queue_index + 1
+        queue_index += 1
     LOOP
     _MEMFREE image
     PSET (x, y), POINT(x, y)
@@ -352,7 +352,7 @@ SUB say_in_pieces (text$, pause!)
     DO WHILE LEN(rest$) > 79
         cut = 80
         DO WHILE cut > 1 AND MID$(rest$, cut, 1) <> " "
-            cut = cut - 1
+            cut -= 1
         LOOP
         IF cut > 1 THEN
             CALL say(LEFT$(rest$, cut - 1), pause!)
@@ -417,7 +417,7 @@ SUB wait_seconds (seconds!)
         _LIMIT 60
         ' TIMER drops back to 0 at midnight; move the start back a day so the wait still ends
         IF TIMER < start! THEN
-            start! = start! - 86400
+            start! -= 86400
         END IF
     LOOP
 END SUB
@@ -510,9 +510,9 @@ SUB draw_top_bar
         END IF
     END IF
     IF opt_graphics >= GRAPHICS_BASIC THEN
-        settings$ = settings$ + " G" + LTRIM$(STR$(opt_graphics))
+        settings$ += " G" + LTRIM$(STR$(opt_graphics))
     END IF
-    settings$ = settings$ + STR$(opt_players)
+    settings$ += STR$(opt_players)
     COLOR COLOR_WHITE
     LOCATE 1, PANEL_TEXT_COL
     PRINT "F1 =  H E L P";

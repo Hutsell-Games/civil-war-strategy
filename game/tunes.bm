@@ -76,7 +76,7 @@ FUNCTION tune_note_end% (tune$, start)
             IF noted THEN
                 EXIT DO
             END IF
-            position = position + 1
+            position += 1
         ELSEIF INSTR("ABCDEFGNP", c$) > 0 THEN
             IF noted THEN
                 EXIT DO
@@ -87,7 +87,7 @@ FUNCTION tune_note_end% (tune$, start)
                 EXIT DO
             END IF
         END IF
-        position = position + 1
+        position += 1
     LOOP
     IF position > LEN(tune$) THEN
         position = LEN(tune$) + 1

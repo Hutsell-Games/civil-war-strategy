@@ -95,13 +95,13 @@ SUB ai_raise_forces (side)
     END IF
     IF fleet_size(side) < ai_fleet_wanted AND side_cash(side) > cost_ship AND NOT fleet_is_at_sea(side) THEN
         IF city_owner(fleet_city(side)) = side THEN
-            ship_reserve = ship_reserve + cost_ship
-            side_cash(side) = side_cash(side) - cost_ship
+            ship_reserve += cost_ship
+            side_cash(side) -= cost_ship
         END IF
     END IF
     ' ai_recruit does nothing when the cash left is less than cost_recruit.
     CALL ai_recruit(side)
-    side_cash(side) = side_cash(side) + ship_reserve
+    side_cash(side) += ship_reserve
 END SUB
 
 ' TRUE when the computer's side has armies enough and raises no more: its armies are more than
@@ -118,7 +118,7 @@ FUNCTION ai_has_armies_enough (side)
     own_strength = side_strength(side)
     army_count = side_armies_in_cities(side)
     IF enemy_strength > own_strength THEN
-        army_count = army_count - 2
+        army_count -= 2
     END IF
     IF enemy_strength > 2 * own_strength THEN
         army_count = 0

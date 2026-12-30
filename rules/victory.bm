@@ -114,7 +114,7 @@ END FUNCTION
 ' The player plays on after the victory rule in rule was met: the rule asks for one more, and
 ' the capital rule (5) is turned off.
 SUB victory_play_on (rule)
-    victory_rule(rule) = victory_rule(rule) + 1
+    victory_rule(rule) += 1
     IF rule = VICTORY_CAPITAL THEN
         victory_rule(rule) = 0
     END IF
@@ -135,7 +135,7 @@ END FUNCTION
 ' the battle summary, and the game over.
 SUB victory_won (side, rule)
     IF rule = VICTORY_WIPED_OUT THEN
-        side_victory_points(side) = side_victory_points(side) + wiped_out_points + victory_points_bonus
+        side_victory_points(side) += wiped_out_points + victory_points_bonus
     END IF
     victory_side = side
     game_over = TRUE
@@ -146,7 +146,7 @@ END SUB
 SUB victory_technical_points
     DIM side AS INTEGER
     FOR side = SIDE_UNION TO SIDE_REBEL
-        side_victory_points(side) = time_limit_points_share# * side_victory_points(side)
+        side_victory_points(side) *= time_limit_points_share#
     NEXT side
 END SUB
 
@@ -183,7 +183,7 @@ FUNCTION hall_of_fame_name$ (typed$)
     DIM kept$
     FOR position = 1 TO LEN(typed$)
         IF MID$(typed$, position, 1) <> CHR$(34) THEN
-            kept$ = kept$ + MID$(typed$, position, 1)
+            kept$ += MID$(typed$, position, 1)
         END IF
     NEXT position
     hall_of_fame_name$ = LEFT$(kept$, HALL_OF_FAME_NAME_LENGTH)

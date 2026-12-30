@@ -64,10 +64,10 @@ END FUNCTION
 ' Two months pass: December goes to February. The original went to January from November and
 ' from December alike, so a game that starts in an even month lost a month each December (G69).
 SUB turn_advance_month
-    turn_month = turn_month + MONTHS_PER_TURN
+    turn_month += MONTHS_PER_TURN
     IF turn_month > MONTHS_PER_YEAR THEN
-        turn_month = turn_month - MONTHS_PER_YEAR
-        turn_year = turn_year + 1
+        turn_month -= MONTHS_PER_YEAR
+        turn_year += 1
     END IF
 END SUB
 
@@ -80,23 +80,23 @@ SUB turn_army_supply (army, blockaded, starved)
     DIM side AS INTEGER
     side = army_side(army)
     IF side_cash(side) >= upkeep_per_size# * army_size(army) _ANDALSO NOT army_supply_cut_off(army) THEN
-        army_supply(army) = army_supply(army) + 1
-        side_cash(side) = side_cash(side) - upkeep_per_size# * army_size(army)
+        army_supply(army) += 1
+        side_cash(side) -= upkeep_per_size# * army_size(army)
     END IF
     IF (turn_month < 7 OR turn_month > 10) AND city_port_type(army_city(army)) < PORT_SEA THEN
-        army_supply(army) = army_supply(army) - 1
+        army_supply(army) -= 1
     END IF
     blockaded = FALSE
     starved = FALSE
     IF city_port_type(army_city(army)) = PORT_SEA AND fleet_city(other_side(side)) = army_city(army) THEN
-        army_supply(army) = army_supply(army) - 1
+        army_supply(army) -= 1
         blockaded = TRUE
     END IF
     IF army_supply(army) < 1 THEN
         army_supply(army) = 0
         starved = TRUE
         IF RND > starve_roll# AND army_size(army) > starve_size_above THEN
-            army_size(army) = starve_keep_share# * army_size(army)
+            army_size(army) *= starve_keep_share#
         END IF
     END IF
 END SUB
@@ -115,7 +115,7 @@ END SUB
 ' An army sets out: it uses a day of supply. starved is TRUE when it had none left.
 SUB turn_army_marches (army, starved)
     starved = FALSE
-    army_supply(army) = army_supply(army) - 1
+    army_supply(army) -= 1
     IF army_supply(army) < 0 THEN
         army_supply(army) = 0
         starved = TRUE
@@ -125,7 +125,7 @@ END SUB
 ' The winner of a battle gains a level of experience.
 SUB turn_battle_experience (army)
     IF army_experience(army) < MAX_EXPERIENCE THEN
-        army_experience(army) = army_experience(army) + 1
+        army_experience(army) += 1
     END IF
 END SUB
 
@@ -185,7 +185,7 @@ END SUB
 SUB turn_army_lost (army, winner)
     DIM side AS INTEGER
     side = army_side(winner)
-    side_victory_points(side) = side_victory_points(side) + army_destroyed_points
+    side_victory_points(side) += army_destroyed_points
     CALL army_take_supplies(winner, army)
     CALL army_remove(army)
 END SUB
@@ -209,7 +209,7 @@ SUB turn_army_forages (army)
         IF army_supply(army) >= MAX_SUPPLY THEN
             EXIT SUB
         END IF
-        army_supply(army) = army_supply(army) + 1
+        army_supply(army) += 1
     LOOP WHILE RND > forage_roll#
 END SUB
 
@@ -227,24 +227,24 @@ SUB turn_collect_income
         side_cash(side) = kept_between(side_cash(side), 0, MAX_CASH)
     NEXT side
     IF side_is_computers(SIDE_UNION) THEN
-        side_income(SIDE_UNION) = side_income(SIDE_UNION) + union_income_bonus
+        side_income(SIDE_UNION) += union_income_bonus
     END IF
 
     FOR city = 1 TO MAX_CITIES
         IF city_owner(city) > 0 THEN
             owner = city_owner(city)
-            side_city_count(owner) = side_city_count(owner) + 1
-            side_income(owner) = side_income(owner) + city_value(city)
+            side_city_count(owner) += 1
+            side_income(owner) += city_value(city)
         END IF
     NEXT city
 
     FOR side = SIDE_UNION TO SIDE_REBEL
         IF side_capital(side) > 0 THEN
-            side_income(side) = side_income(side) + capital_income
+            side_income(side) += capital_income
         END IF
-        side_cash(side) = side_cash(side) + side_income(side)
+        side_cash(side) += side_income(side)
         IF raiding_side > 0 AND side <> raiding_side THEN
-            side_cash(side) = side_cash(side) - raid_loss
+            side_cash(side) -= raid_loss
         END IF
     NEXT side
     total_income = side_income(SIDE_UNION) + side_income(SIDE_REBEL)
@@ -284,19 +284,19 @@ SUB turn_set_move_order
         SELECT CASE army_size(army) 'bigger armies move slower
             CASE IS > 1000
                 IF move_order_key(army) < 700 THEN
-                    move_order_key(army) = move_order_key(army) + 300
+                    move_order_key(army) += 300
                 END IF
             CASE IS > 800
                 IF move_order_key(army) < 800 THEN
-                    move_order_key(army) = move_order_key(army) + 200
+                    move_order_key(army) += 200
                 END IF
             CASE IS > 400
                 IF move_order_key(army) < 900 THEN
-                    move_order_key(army) = move_order_key(army) + 100
+                    move_order_key(army) += 100
                 END IF
         END SELECT
         IF move_order_key(army) <> MOVE_KEY_NONE AND army_leader_rating(army) > 10 * RND THEN
-            move_order_key(army) = move_order_key(army) - 100 * (army_leader_rating(army) \ 2)
+            move_order_key(army) -= 100 * (army_leader_rating(army) \ 2)
             IF move_order_key(army) < 100 THEN
                 move_order_key(army) = 100 + army
             END IF
@@ -326,9 +326,9 @@ END SUB
 SUB turn_update_victory_points (side)
     side_victory_points(side) = points_kept# * side_victory_points(side) + points_per_income# * (side_income(side) + side_city_count(side))
     IF side_city_count(side) > cities_bonus_above THEN
-        side_victory_points(side) = side_victory_points(side) + cities_bonus
+        side_victory_points(side) += cities_bonus
         IF side_city_count(side) > cities_big_bonus_above THEN
-            side_victory_points(side) = side_victory_points(side) + cities_big_bonus
+            side_victory_points(side) += cities_big_bonus
         END IF
     END IF
     CALL side_points_not_below_zero(side)
@@ -338,6 +338,6 @@ END SUB
 ' rises by .7.
 SUB turn_boost_computer_short_of_cities (side)
     IF current_side = other_side(side) AND side_city_count(side) < 11 THEN
-        ai_strength_ratio! = ai_strength_ratio! + .7
+        ai_strength_ratio! += .7
     END IF
 END SUB

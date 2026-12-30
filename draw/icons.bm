@@ -87,8 +87,8 @@ SUB draw_army_flag (army)
     y = flag_y(army_city(army))
     CALL draw_flag_icon(x, y, side)
     IF army_supply(army) < 1 THEN
-        x = x - 3
-        y = y + 4
+        x -= 3
+        y += 4
         PSET (x, y), 13
         DRAW "S16"
         CALL draw_map_letter(map_font$(19), 11)

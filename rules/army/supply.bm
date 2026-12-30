@@ -16,8 +16,8 @@ SUB army_buy_supply (army, result AS SupplyResult)
     result = SupplyResult.NoCash
     supply_added = army_supply_days(army)
     IF supply_added >= 1 THEN
-        army_supply(army) = army_supply(army) + supply_added
-        side_cash(side) = side_cash(side) - SUPPLY_PRICE * supply_added * army_size(army)
+        army_supply(army) += supply_added
+        side_cash(side) -= SUPPLY_PRICE * supply_added * army_size(army)
         result = SupplyResult.Bought
     END IF
     side_cash(side) = at_least(side_cash(side), 0)

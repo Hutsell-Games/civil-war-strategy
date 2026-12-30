@@ -40,7 +40,7 @@ END FUNCTION
 FUNCTION text_read_line$ (file_num, line_num)
     DIM text$
     LINE INPUT #file_num, text$
-    line_num = line_num + 1
+    line_num += 1
     IF line_num = 1 THEN
         text$ = text_without_bom$(text$)
     END IF
@@ -74,13 +74,13 @@ FUNCTION text_trim$ (text$)
         IF MID$(text$, first, 1) <> " " AND MID$(text$, first, 1) <> CHR$(9) THEN
             EXIT DO
         END IF
-        first = first + 1
+        first += 1
     LOOP
     DO WHILE last >= first
         IF MID$(text$, last, 1) <> " " AND MID$(text$, last, 1) <> CHR$(9) THEN
             EXIT DO
         END IF
-        last = last - 1
+        last -= 1
     LOOP
     text_trim$ = MID$(text$, first, last - first + 1)
 END FUNCTION
@@ -107,9 +107,9 @@ FUNCTION text_is_number (text$)
     FOR position = 1 TO LEN(text$)
         c$ = MID$(text$, position, 1)
         IF c$ >= "0" AND c$ <= "9" THEN
-            digits = digits + 1
+            digits += 1
         ELSEIF c$ = "." THEN
-            points = points + 1
+            points += 1
         ELSEIF c$ <> "-" OR position > 1 THEN
             EXIT FUNCTION
         END IF

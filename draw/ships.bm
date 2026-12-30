@@ -204,32 +204,32 @@ SUB draw_ironclad
 
     y = 387
     FOR x = 180 TO 470 STEP 15
-        y = y - 1
+        y -= 1
         LINE (x, y)-(x + 1, y + 1), 0, BF
     NEXT x
     y = 360
     FOR x = 90 TO 170 STEP 15
-        y = y + 4
+        y += 4
         LINE (x, y)-(x + 1, y + 1), 0, BF
     NEXT x
     y = 373
     FOR x = 216 TO 250 STEP 7
-        y = y - 8
+        y -= 8
         LINE (x, y)-(x + 1, y + 1), 0, BF
     NEXT x
     y = 373
     FOR x = 205 TO 243 STEP 7
-        y = y - 8
+        y -= 8
         LINE (x, y)-(x + 1, y + 1), 0, BF
     NEXT x
     y = 350
     FOR x = 172 TO 200 STEP 9
-        y = y - 8
+        y -= 8
         LINE (x, y)-(x + 1, y + 1), 0, BF
     NEXT x
     y = 310
     FOR x = 397 TO 425 STEP 8
-        y = y + 11
+        y += 11
         LINE (x, y)-(x + 1, y + 1), 0, BF
     NEXT x
     COLOR COLOR_LIGHT_CYAN

@@ -26,7 +26,7 @@ SUB city_close_road_gaps (city)
     kept = 0
     FOR road = 1 TO MAX_ROADS
         IF city_road(city, road) <> 0 THEN
-            kept = kept + 1
+            kept += 1
             city_road(city, kept) = city_road(city, road)
         END IF
     NEXT road
@@ -57,7 +57,7 @@ FUNCTION city_friendly_neighbors (side, city)
     FOR road = 1 TO city_road_count(city)
         neighbor = city_road(city, road)
         IF city_owner(neighbor) = side THEN
-            friendly_neighbors = friendly_neighbors + 1
+            friendly_neighbors += 1
         END IF
     NEXT road
     city_friendly_neighbors = friendly_neighbors
@@ -78,15 +78,15 @@ END FUNCTION
 ' fort loses a level when weaken_fort is TRUE. city_capture (commands/city.bm) shows it.
 SUB city_take (city, side, weaken_fort)
     city_owner(city) = side
-    side_victory_points(side) = side_victory_points(side) + city_value(city)
+    side_victory_points(side) += city_value(city)
     IF city = side_capital(other_side(side)) THEN
-        side_victory_points(side) = side_victory_points(side) + capital_capture_points
-        side_victory_points(other_side(side)) = side_victory_points(other_side(side)) - capital_capture_points
+        side_victory_points(side) += capital_capture_points
+        side_victory_points(other_side(side)) -= capital_capture_points
         CALL side_points_not_below_zero(other_side(side))
         side_capital(other_side(side)) = 0
     END IF
     IF city_fort(city) > 0 AND weaken_fort THEN
-        city_fort(city) = city_fort(city) - 1
+        city_fort(city) -= 1
     END IF
 END SUB
 
@@ -99,7 +99,7 @@ FUNCTION side_city_step (city, side, direction, max_steps)
     side_city_step = 0
     next_city = city
     FOR steps = 1 TO max_steps
-        next_city = next_city + direction
+        next_city += direction
         IF next_city > MAX_CITIES THEN
             next_city = 1
         ELSEIF next_city < 1 THEN
@@ -147,16 +147,16 @@ END FUNCTION
 
 ' Fortify: the city's fort grows a level, and the side pays for it.
 SUB city_build_fort (side, city)
-    city_fort(city) = city_fort(city) + 1
-    side_cash(side) = side_cash(side) - cost_fort
+    city_fort(city) += 1
+    side_cash(side) -= cost_fort
 END SUB
 
 ' Capital, first half: the side pays to move its capital, and the other side gets
 ' capital_move_points victory points. This comes before the new capital is picked, so a player
 ' who then gives up has paid.
 SUB capital_move_pay (side)
-    side_cash(side) = side_cash(side) - cost_move_capital
-    side_victory_points(other_side(side)) = side_victory_points(other_side(side)) + capital_move_points
+    side_cash(side) -= cost_move_capital
+    side_victory_points(other_side(side)) += capital_move_points
 END SUB
 
 ' Capital, second half: the city is the side's capital.
@@ -186,7 +186,7 @@ SUB city_fix_return_routes (count, added(), from_city(), to_city())
                 END IF
                 IF city_road(neighbor, back_road) = 0 THEN
                     city_road(neighbor, back_road) = city
-                    count = count + 1
+                    count += 1
                     added(count) = TRUE
                     from_city(count) = neighbor
                     to_city(count) = city
@@ -195,7 +195,7 @@ SUB city_fix_return_routes (count, added(), from_city(), to_city())
                 END IF
             NEXT back_road
             IF NOT linked THEN
-                count = count + 1
+                count += 1
                 added(count) = FALSE
                 from_city(count) = neighbor
                 to_city(count) = city

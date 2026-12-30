@@ -8,7 +8,7 @@ SUB army_raise (side, army_slot, city)
     DIM troops AS INTEGER
     army_supply(army_slot) = new_army_supply + new_army_supply_spread * RND
     IF side = SIDE_UNION THEN
-        army_supply(army_slot) = army_supply(army_slot) + union_new_army_supply
+        army_supply(army_slot) += union_new_army_supply
     END IF
     army_experience(army_slot) = 1
     IF side = SIDE_REBEL THEN
@@ -25,7 +25,7 @@ SUB army_raise (side, army_slot, city)
     city_army(city) = army_slot
     army_size(army_slot) = troops
     CALL army_recruit_bonus(side, army_slot)
-    side_cash(side) = side_cash(side) - cost_recruit
+    side_cash(side) -= cost_recruit
     army_city(army_slot) = city
     army_order(army_slot) = ORDER_BUSY
 END SUB
@@ -58,10 +58,10 @@ SUB army_recruit_cities (side, cities(), count)
     END IF
     offer_count = recruit_cities_offered
     IF RND > FEWER_CITIES_ROLL THEN
-        offer_count = offer_count - 1
+        offer_count -= 1
     END IF
     IF opt_difficulty < DIFFICULTY_EVEN THEN
-        offer_count = offer_count + 1
+        offer_count += 1
     END IF
 
     FOR city = 1 TO MAX_CITIES
@@ -83,7 +83,7 @@ SUB army_recruit_cities (side, cities(), count)
             IF opt_realism = REALISM_ON AND city_first_owner(city) = other_side(side) THEN
                 _CONTINUE
             END IF
-            count = count + 1
+            count += 1
             cities(count) = city
             IF count > offer_count - 1 THEN
                 EXIT FOR
@@ -118,10 +118,10 @@ SUB army_add_recruits (side, army, isolated)
         troops = recruit_troops(side, army_city(army), TRUE)
         isolated = city_is_cut_off(side, army_city(army))
     END IF
-    army_size(army) = army_size(army) + troops
+    army_size(army) += troops
     CALL army_recruit_bonus(side, army)
     army_size(army) = at_most(army_size(army), max_army_size)
-    side_cash(side) = side_cash(side) - cost_recruit
+    side_cash(side) -= cost_recruit
 END SUB
 
 ' Whether the army has as many troops as an army may have (army_add_recruits).
@@ -154,5 +154,5 @@ END FUNCTION
 ' they go to the computer's side when the setting favors it. The original added them to army 0,
 ' or to a new army just before its size was set, so they were never seen.
 SUB army_recruit_bonus (side, army_slot)
-    army_size(army_slot) = army_size(army_slot) + balance_recruits * balance_help(side)
+    army_size(army_slot) += balance_recruits * balance_help(side)
 END SUB

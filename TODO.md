@@ -120,7 +120,7 @@ it keeps its files, so each needs its own decision and its scripts recorded agai
 ## The code
 
 - **Let the formatter write the calls.** `call-parens = true` and `call-keyword = true` under `[format]` in
-  `qb64rust.toml` write each SUB call as `CALL name(...)`. QB64Rust v0.6.0, which the build on GitHub uses,
+  `qb64rust.toml` write each SUB call as `CALL name(...)`. QB64Rust v0.11.0, which the build on GitHub uses,
   refuses the second key, so add both when `QB64RUST_REF` in `.github\workflows\build.yml` names a release
   that has it. `call-parens` alone would take `CALL` out.
 - **The Battles report's ALL GAMES casualties outgrow their box.** `report_battle_totals` (`ui\reports.bm`)

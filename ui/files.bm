@@ -121,7 +121,7 @@ SUB menu_save_game
     FOR row = 1 TO SAVE_SLOTS
         menu_text$(row) = LTRIM$(STR$(row)) + " " + save_file_name$(row)
         IF _FILEEXISTS(save_file_name$(row)) THEN
-            menu_text$(row) = menu_text$(row) + CHR$(251) ' Checkmark
+            menu_text$(row) += CHR$(251) ' Checkmark
         END IF
     NEXT row
     menu_col = PANEL_COL

@@ -243,7 +243,7 @@ SUB navy_combat_draw
     LINE (10, 80)-(530, 110), 11, B
     COLOR COLOR_BLUE
     FOR ship = 1 TO fleet_size(SIDE_UNION)
-        x = x + 50
+        x += 50
         PSET (x, y), COLOR_BLUE
         CALL draw_fleet_ship(SIDE_UNION, ship)
     NEXT ship
@@ -256,7 +256,7 @@ SUB navy_combat_draw
     y = 200
     COLOR COLOR_BLUE
     FOR ship = 1 TO fleet_size(SIDE_REBEL)
-        x = x + 50
+        x += 50
         PSET (x, y), COLOR_BLUE
         CALL draw_fleet_ship(SIDE_REBEL, ship)
     NEXT ship
@@ -274,7 +274,7 @@ SUB navy_combat_volley (side, hits(), combat_over)
         IF navy_shot_hits(side) THEN
             struck = other_side(side)
         END IF
-        hits(struck) = hits(struck) - 1
+        hits(struck) -= 1
         CALL navy_show_hits(hits())
     LOOP WHILE hits(struck) > 0
     IF struck = other_side(side) THEN

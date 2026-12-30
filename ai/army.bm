@@ -122,30 +122,30 @@ SUB ai_evaluate_move (army, best_road)
 
         score = own_strength - stay_weight * city_fort(from_city) - city_value(from_city) + ai_move_spread * RND
         IF city_fort(from_city) > 0 _ANDALSO army = city_army(from_city) THEN
-            score = score - ai_leave_fort_penalty
+            score -= ai_leave_fort_penalty
             IF opt_realism = REALISM_ON THEN
-                score = score - ai_leave_fort_realism_penalty
+                score -= ai_leave_fort_realism_penalty
             END IF
         END IF
         IF to_city = side_capital(enemy_side) _ANDALSO victory_rule(VICTORY_CAPITAL) > 0 THEN
-            score = score + ai_enemy_capital_bonus
+            score += ai_enemy_capital_bonus
         END IF
         IF city_owner(to_city) <> own_side THEN
-            score = score + ai_target_value * city_value(to_city) + ai_target_fort * city_fort(to_city)
+            score += ai_target_value * city_value(to_city) + ai_target_fort * city_fort(to_city)
         END IF
         IF city_owner(to_city) = enemy_side AND occupant = 0 THEN
-            score = score + ai_empty_enemy_value * city_value(to_city)
+            score += ai_empty_enemy_value * city_value(to_city)
         END IF
         IF city_owner(to_city) = enemy_side AND occupant <> 0 THEN
             score = ai_attack_score(army, occupant, to_city, score)
         END IF
         IF city_owner(to_city) = own_side AND occupant > 0 AND army_order(occupant) = ORDER_NONE THEN
-            score = score - army_size(occupant)
+            score -= army_size(occupant)
         END IF
         IF ai_toward_enemy(enemy_side, from_city, to_city) THEN
-            score = score + ai_march_direction_bonus
+            score += ai_march_direction_bonus
         END IF
-        score = score + ai_beyond_score(army, occupant, to_city, enemy_side)
+        score += ai_beyond_score(army, occupant, to_city, enemy_side)
 
         IF score > best_score THEN
             best_score = score
@@ -176,7 +176,7 @@ FUNCTION ai_stay_weight (enemy_strength)
         weight = 0
     END IF
     IF opt_ai_aggression > 1 THEN
-        weight = .5 * weight
+        weight *= .5
     END IF
     ai_stay_weight = weight
 END FUNCTION
@@ -191,12 +191,12 @@ FUNCTION ai_move_strength (army)
     FOR road = 1 TO city_road_count(army_city(army))
         to_city = city_road(army_city(army), road)
         IF city_army(to_city) > 0 THEN
-            strength = strength - army_size(city_army(to_city))
+            strength -= army_size(city_army(to_city))
         END IF
     NEXT road
-    strength = .01 * strength
+    strength *= .01
     IF opt_ai_aggression > AGGRESSION_LOWEST THEN
-        strength = strength + ai_aggression_strength * opt_ai_aggression
+        strength += ai_aggression_strength * opt_ai_aggression
     END IF
     ai_move_strength = strength
 END FUNCTION
@@ -227,37 +227,37 @@ FUNCTION ai_attack_score (army, occupant, to_city, score_before)
     odds! = ai_odds!(army, occupant, fort_factor)
 
     IF army_size(army) < small_army_size THEN
-        score = score - ai_small_army_penalty
+        score -= ai_small_army_penalty
         odds! = .1
     END IF
     IF opt_ai_aggression < ai_cautious_aggression AND army_size(army) < ai_cautious_army_size AND odds! < ai_cautious_odds# THEN
         score = 0
     END IF
     IF opt_realism = REALISM_ON THEN
-        score = score - ai_realism_penalty
+        score -= ai_realism_penalty
     END IF
     IF odds! < .5 THEN
-        score = score - ai_poor_odds_penalty
+        score -= ai_poor_odds_penalty
     END IF
     ' Leader against leader and experience against experience. The original subtracted the
     ' army's own leader in place of the occupant's experience (docs/rule-changes.md, G28).
     IF opt_ai_aggression = AGGRESSION_LOWEST AND RND > .9 THEN
-        score = score + 10 * (army_leader_rating(army) - army_leader_rating(occupant) + army_experience(army) - army_experience(occupant))
+        score += 10 * (army_leader_rating(army) - army_leader_rating(occupant) + army_experience(army) - army_experience(occupant))
     END IF
     IF army_supply(army) < 1 THEN
-        score = score - ai_no_supply_penalty
+        score -= ai_no_supply_penalty
     END IF
     SELECT CASE odds! + .5 * opt_ai_aggression
         CASE IS < .3
             score = -9999
         CASE IS < .5
-            score = score - ai_odds_bad_penalty
+            score -= ai_odds_bad_penalty
         CASE IS <= .8
-            score = score - ai_odds_low_penalty
+            score -= ai_odds_low_penalty
         CASE .8 TO 1.2
-            score = score - ai_odds_even_penalty
+            score -= ai_odds_even_penalty
         CASE 1.2 TO 1.5
-            score = score + ai_odds_good_bonus
+            score += ai_odds_good_bonus
         CASE ELSE
             score = score + .5 * (army_size(army) - army_size(occupant)) + ai_attack_spread * RND
     END SELECT
@@ -288,7 +288,7 @@ FUNCTION ai_beyond_score (army, occupant, to_city, enemy_side)
     FOR road = 1 TO city_road_count(to_city)
         far_city = city_road(to_city, road)
         IF city_owner(far_city) = SIDE_NONE OR city_owner(far_city) = enemy_side THEN
-            bonus = bonus + ai_beyond_value * city_value(far_city) + ai_beyond_fort * city_fort(far_city)
+            bonus += ai_beyond_value * city_value(far_city) + ai_beyond_fort * city_fort(far_city)
         END IF
         IF city_owner(far_city) = enemy_side AND occupant > 0 THEN
             ' The next line sets odds! again at once, but its RND keeps the random numbers in
@@ -296,11 +296,11 @@ FUNCTION ai_beyond_score (army, occupant, to_city, enemy_side)
             odds! = 5 - 4 * RND
             odds! = ai_odds!(army, occupant, 1)
             IF odds! < 1 THEN
-                bonus = bonus - 2
+                bonus -= 2
             END IF
         END IF
         IF far_city = side_capital(enemy_side) THEN
-            bonus = bonus + ai_capital_road_bonus
+            bonus += ai_capital_road_bonus
         END IF
     NEXT road
     ai_beyond_score = bonus
@@ -326,7 +326,7 @@ FUNCTION city_nearby_enemy_strength (city)
     FOR road = 1 TO city_road_count(city)
         neighbor = city_road(city, road)
         IF city_owner(neighbor) = enemy_side AND city_army(neighbor) > 0 THEN
-            strength = strength + army_size(city_army(neighbor))
+            strength += army_size(city_army(neighbor))
         END IF
         FOR far_road = 1 TO city_road_count(neighbor)
             far_city = city_road(neighbor, far_road)
@@ -334,7 +334,7 @@ FUNCTION city_nearby_enemy_strength (city)
                 _CONTINUE
             END IF
             IF city_owner(far_city) = enemy_side AND city_army(far_city) > 0 THEN
-                strength = strength + .1 * army_size(city_army(far_city))
+                strength += .1 * army_size(city_army(far_city))
             END IF
         NEXT far_road
     NEXT road

@@ -22,7 +22,7 @@ SUB load_theme_list
     DO WHILE NOT EOF(file_num) AND theme_count < MAX_THEMES
         text$ = text_read_line$(file_num, line_num)
         IF text$ <> "" THEN
-            theme_count = theme_count + 1
+            theme_count += 1
             theme_folder$(theme_count) = text_unquote$(text_take_item$(text$, ","))
             theme_title$(theme_count) = text_unquote$(text$)
         END IF
@@ -239,7 +239,7 @@ FUNCTION theme_word (key$, value$, words$, why$)
     theme_word = 0
     rest$ = words$
     DO WHILE rest$ <> ""
-        number = number + 1
+        number += 1
         IF LCASE$(value$) = text_take_item$(rest$, " ") THEN
             theme_word = number
             EXIT FUNCTION

@@ -57,7 +57,7 @@ SUB navy_list_shipyards (side, cities(), count)
     count = 0
     FOR city = 1 TO MAX_CITIES
         IF navy_is_shipyard(side, city) THEN
-            count = count + 1
+            count += 1
             cities(count) = city
         END IF
     NEXT city
@@ -69,7 +69,7 @@ SUB navy_list_ports (side, cities(), count)
     count = 0
     FOR city = 1 TO MAX_CITIES
         IF city_port_type(city) > PORT_RIVER AND fleet_city(side) <> city THEN
-            count = count + 1
+            count += 1
             cities(count) = city
         END IF
     NEXT city
@@ -133,7 +133,7 @@ END SUB
 
 ' Removes the last ship in the fleet's list and clears the fleet when no ships remain.
 SUB navy_remove_ship (side)
-    fleet_size(side) = fleet_size(side) - 1
+    fleet_size(side) -= 1
     IF fleet_size(side) > 0 THEN
         fleet_ships$(side) = LEFT$(fleet_ships$(side), fleet_size(side))
     ELSE
@@ -153,21 +153,21 @@ END FUNCTION
 ' first in fleet_ships$. A fleet that had ships pays cost now; a new one pays in
 ' navy_found_fleet, when its port is known.
 SUB navy_add_ship (side, ship$, cost)
-    fleet_size(side) = fleet_size(side) + 1
+    fleet_size(side) += 1
     IF ship$ = SHIP_WOODEN$ THEN
-        fleet_ships$(side) = fleet_ships$(side) + ship$
+        fleet_ships$(side) += ship$
     ELSE
         fleet_ships$(side) = ship$ + fleet_ships$(side)
     END IF
     IF fleet_size(side) > 1 THEN
-        side_cash(side) = side_cash(side) - cost
+        side_cash(side) -= cost
     END IF
 END SUB
 
 ' A new fleet of one ship in port city, for cost.
 SUB navy_found_fleet (side, city, cost)
     fleet_city(side) = city
-    side_cash(side) = side_cash(side) - cost
+    side_cash(side) -= cost
     fleet_size(side) = 1
 END SUB
 
@@ -188,8 +188,8 @@ SUB navy_bombard_army (side, army, losses)
     losses = at_least(losses, 1)
     supply_loss = .5 * fleet_size(side) + 1
     supply_loss = at_most(supply_loss, army_supply(army))
-    army_supply(army) = army_supply(army) - supply_loss
-    army_size(army) = army_size(army) - losses
+    army_supply(army) -= supply_loss
+    army_size(army) -= losses
     army_size(army) = at_least(army_size(army), 1)
 END SUB
 
@@ -199,7 +199,7 @@ SUB navy_shore_battery (side, city, damaged)
     damaged = FALSE
     IF RND < fort_damage_chance# + fort_damage_per_ship# * (fleet_size(side) - city_fort(city)) THEN
         damaged = TRUE
-        city_fort(city) = city_fort(city) - 1
+        city_fort(city) -= 1
         EXIT SUB
     END IF
     CALL navy_remove_ship(side)
@@ -208,7 +208,7 @@ END SUB
 ' The shore battery sank the fleet's last ship. The other side gets fleet_lost_points victory points.
 SUB navy_fleet_lost (side)
     CALL navy_clear_fleet(side)
-    side_victory_points(other_side(side)) = side_victory_points(other_side(side)) + fleet_lost_points
+    side_victory_points(other_side(side)) += fleet_lost_points
     IF side = current_side THEN
         fleet_pursuit = FALSE
     END IF
@@ -229,7 +229,7 @@ SUB navy_blast (side, result AS BombardResult)
     END IF
     result = BombardResult.TurnsNeutral
     city_owner(fleet_city(side)) = SIDE_NONE
-    side_victory_points(side) = side_victory_points(side) + city_value(fleet_city(side))
+    side_victory_points(side) += city_value(fleet_city(side))
 END SUB
 
 ' Sail: the fleet is now off city.
@@ -246,7 +246,7 @@ END SUB
 ' Invasion: the new army that the ship landed is invasion_army_size, and its side gets back the
 ' cost_recruit that army_new took for it.
 SUB navy_landed (side, army)
-    side_cash(side) = side_cash(side) + cost_recruit 'compensate for cost of recruiting new army
+    side_cash(side) += cost_recruit 'compensate for cost of recruiting new army
     army_size(army) = invasion_army_size
 END SUB
 
@@ -328,7 +328,7 @@ END FUNCTION
 ' turn it is.
 SUB navy_fleet_defeated (loser)
     CALL navy_clear_fleet(loser)
-    side_victory_points(other_side(loser)) = side_victory_points(other_side(loser)) + fleet_sunk_points
+    side_victory_points(other_side(loser)) += fleet_sunk_points
     fleet_pursuit = (other_side(loser) = current_side)
 END SUB
 

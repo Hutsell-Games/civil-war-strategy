@@ -64,7 +64,7 @@ FUNCTION ai_railroad_army (side)
         FOR road = 1 TO city_road_count(army_city(army))
             neighbor = city_road(army_city(army), road)
             IF city_owner(neighbor) <> side THEN
-                enemy_neighbors = enemy_neighbors + 1
+                enemy_neighbors += 1
             END IF
         NEXT road
         IF city_army(side_capital(side)) > 0 AND enemy_neighbors > 1 THEN

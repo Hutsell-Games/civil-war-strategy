@@ -18,7 +18,9 @@ copy = ["CWS.CFG", "HISCORE.CWS", "graphics", "scenarios", "themes", "docs/CWSDO
 # (QB64Rust's docs\MANUAL.md, "The settings file"). ENUM is a checked type: cws.bi declares the
 # enums. QB64pe cannot build a program that uses them. MODULES: rules/numbers.bm and io/text.bm are modules.
 # CALLPARENS: a SUB call has its parentheses, and `Show 3, 4` is an error. The game writes CALL too.
+# OPASSIGN: `n += 1` for `n = n + 1`, and `-=` and `*=`.
 [extensions]
 enum = true
 modules = true
 callparens = true
+opassign = true

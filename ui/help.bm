@@ -43,13 +43,13 @@ SUB help_show
                     CALL help_topic_lines(lines$(), line_count, topic, first, last)
                     top = first
                 CASE KEY_DOWN$
-                    top = top + 1
+                    top += 1
                 CASE KEY_UP$
-                    top = top - 1
+                    top -= 1
                 CASE KEY_PAGE_DOWN$
-                    top = top + HELP_PAGE_ROWS
+                    top += HELP_PAGE_ROWS
                 CASE KEY_PAGE_UP$
-                    top = top - HELP_PAGE_ROWS
+                    top -= HELP_PAGE_ROWS
             END SELECT
             top = help_page_top(top, first, last)
         END IF
@@ -115,7 +115,7 @@ SUB help_topic_lines (lines$(), line_count, topic, first, last)
         IF RTRIM$(lines$(last)) <> "" THEN
             EXIT DO
         END IF
-        last = last - 1
+        last -= 1
     LOOP
 END SUB
 

@@ -28,11 +28,11 @@ SUB army_list_combine_cities (side, cities(), count)
             free_armies = 0
             FOR army = first_army TO last_army
                 IF army_may_join(army, city) THEN
-                    free_armies = free_armies + 1
+                    free_armies += 1
                 END IF
             NEXT army
             IF free_armies >= 2 THEN
-                count = count + 1
+                count += 1
                 cities(count) = city
             END IF
         END IF
@@ -82,7 +82,7 @@ SUB army_combine_add (army, city, best_leaders_army, status AS CombineStatus)
         best_leaders_army = army
     END IF
 
-    army_size(0) = army_size(0) + army_size(army)
+    army_size(0) += army_size(army)
     share! = (army_size(army) / army_size(0))
     army_experience(0) = (1 - share!) * army_experience(0) + share! * army_experience(army)
     status = CombineStatus.Joined

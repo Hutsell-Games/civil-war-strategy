@@ -9,7 +9,7 @@ SUB set_union_advantage
         union_income_bonus = union_bonus_two_players * opt_difficulty
     END IF
     IF opt_realism = REALISM_ON THEN
-        union_income_bonus = union_income_bonus * union_bonus_realism_share#
+        union_income_bonus *= union_bonus_realism_share#
     END IF
 END SUB
 
@@ -89,7 +89,7 @@ SUB vary_start_conditions
             IF RND > wooden_chance! THEN
                 ship$ = SHIP_IRONCLAD$
             END IF
-            fleet_ships$(side) = fleet_ships$(side) + ship$
+            fleet_ships$(side) += ship$
         NEXT ship_no
     NEXT side
     IF RND > .7 THEN
@@ -358,11 +358,11 @@ SUB game_apply_settings
     CALL option_events_favor_computer()
     FOR side = SIDE_UNION TO SIDE_REBEL
         IF balance_help(side) > 0 THEN
-            side_cash(side) = side_cash(side) + start_cash_per_balance * (DIFFICULTY_EVEN + balance_help(side))
+            side_cash(side) += start_cash_per_balance * (DIFFICULTY_EVEN + balance_help(side))
         END IF
     NEXT side
     FOR side = SIDE_UNION TO SIDE_REBEL
         side_income(side) = side_cash(side)
-        side_cash(side) = side_cash(side) + start_cash_spread * RND
+        side_cash(side) += start_cash_spread * RND
     NEXT side
 END SUB

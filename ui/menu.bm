@@ -34,7 +34,7 @@ SUB menu_add_row (text$, value)
     IF menu_item_count >= MENU_MAX_ROWS THEN
         EXIT SUB
     END IF
-    menu_item_count = menu_item_count + 1
+    menu_item_count += 1
     menu_text$(menu_item_count) = text$
     menu_value(menu_item_count) = value
 END SUB
@@ -269,11 +269,11 @@ SUB menu_arrow_key (kind, pressed$, row, title_col, menu_width, done)
     takes_keys = (kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS)
     SELECT CASE pressed$
         CASE KEY_UP$
-            row = row - 1
+            row -= 1
         CASE KEY_PAGE_UP$
             row = 1
         CASE KEY_DOWN$
-            row = row + 1
+            row += 1
         CASE KEY_PAGE_DOWN$
             row = menu_item_count
         CASE KEY_F1$

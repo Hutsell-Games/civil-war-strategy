@@ -57,7 +57,7 @@ SUB load_events (file$)
             ELSEIF event_count = MAX_EVENTS THEN
                 why$ = "too many events"
             ELSE
-                event_count = event_count + 1
+                event_count += 1
                 row = event_count
                 CALL event_clear_row(row)
                 event_name$(row) = key$
@@ -73,7 +73,7 @@ SUB load_events (file$)
             IF key$ <> "text" AND INSTR(seen$, "|" + key$ + "|") > 0 THEN
                 why$ = "a second " + key$ + " line"
             ELSEIF in_general THEN
-                seen$ = seen$ + "|" + key$ + "|"
+                seen$ += "|" + key$ + "|"
                 SELECT CASE key$
                     CASE "banner"
                         event_banner$ = value$
@@ -87,7 +87,7 @@ SUB load_events (file$)
             ELSEIF row = 0 THEN
                 why$ = "the line belongs to no event: " + key$
             ELSE
-                seen$ = seen$ + "|" + key$ + "|"
+                seen$ += "|" + key$ + "|"
                 CALL event_read_line(row, key$, value$, instead_name$(row), then_name$(row), why$)
             END IF
         END IF
@@ -262,7 +262,7 @@ SUB event_read_line (row, key$, value$, instead_name$, then_name$, why$)
                 why$ = "too many texts"
             ELSE
                 event_text$(row, event_text_count(row)) = value$
-                event_text_count(row) = event_text_count(row) + 1
+                event_text_count(row) += 1
             END IF
         CASE "outcome"
             event_outcome$(row) = value$
@@ -319,7 +319,7 @@ SUB event_read_conditions (list$, why$)
         IF condition_count = MAX_EVENT_CONDITIONS THEN
             why$ = "too many conditions"
         ELSEIF item$ = "once" THEN
-            condition_count = condition_count + 1
+            condition_count += 1
             condition_subject(condition_count) = ConditionSubject.Once
             condition_relation(condition_count) = ConditionRelation.None
             condition_value!(condition_count) = 0
@@ -328,7 +328,7 @@ SUB event_read_conditions (list$, why$)
         ELSEIF NOT text_is_number(MID$(item$, last_space + 1)) THEN
             why$ = "cannot read the condition: " + item$
         ELSE
-            condition_count = condition_count + 1
+            condition_count += 1
             condition_value!(condition_count) = VAL(MID$(item$, last_space + 1))
             SELECT CASE LEFT$(item$, first_space - 1)
                 CASE "roll"
@@ -384,7 +384,7 @@ SUB event_read_effect (row, value$, why$)
         END IF
         event_amount!(row, 1) = event_amount!(row, 0)
         event_amount!(row, 0) = VAL(word$)
-        numbers = numbers + 1
+        numbers += 1
         rest$ = RTRIM$(LEFT$(rest$, last_space))
     LOOP
     least = 1
@@ -422,11 +422,11 @@ SUB event_read_effect (row, value$, why$)
     IF numbers < least OR numbers > most THEN
         need$ = LTRIM$(STR$(least))
         IF most > least THEN
-            need$ = need$ + " or " + LTRIM$(STR$(most))
+            need$ += " or " + LTRIM$(STR$(most))
         END IF
-        need$ = need$ + " number"
+        need$ += " number"
         IF most > 1 THEN
-            need$ = need$ + "s"
+            need$ += "s"
         END IF
         IF most = 0 THEN
             need$ = "no number"
@@ -452,7 +452,7 @@ SUB event_read_chance (value$, why$)
             why$ = "too many factors in the chance"
             EXIT SUB
         END IF
-        chance_count = chance_count + 1
+        chance_count += 1
         chance_value#(chance_count) = 0
         name$ = item$
         number$ = "0"

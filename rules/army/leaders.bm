@@ -50,10 +50,10 @@ SUB army_take_leader (army, leader)
     army_order(army) = ORDER_BUSY
     CALL army_appoint(army, leader)
     IF army_leader_rating(army) > 0 THEN
-        army_leader_rating(army) = army_leader_rating(army) - 1
+        army_leader_rating(army) -= 1
     END IF
     IF army_experience(army) > 0 THEN
-        army_experience(army) = army_experience(army) - 1
+        army_experience(army) -= 1
     END IF
 END SUB
 
@@ -98,26 +98,26 @@ SUB army_generate_name (army, name$)
     name$ = "Union "
     IF army_side(army) = SIDE_REBEL THEN
         name$ = "Rebel "
-        number = number - ARMIES_PER_SIDE
+        number -= ARMIES_PER_SIDE
     END IF
     IF number > 10 THEN
-        name$ = name$ + "X"
-        number = number - 10
+        name$ += "X"
+        number -= 10
     END IF
     SELECT CASE number
         CASE IS < 4
             ones = number
         CASE 4
-            name$ = name$ + "IV"
+            name$ += "IV"
         CASE 5 TO 8
-            name$ = name$ + "V"
+            name$ += "V"
             ones = number - 5
         CASE 9
-            name$ = name$ + "IX"
+            name$ += "IX"
         CASE 10
-            name$ = name$ + "X"
+            name$ += "X"
     END SELECT
     IF ones > 0 THEN
-        name$ = name$ + STRING$(ones, "I")
+        name$ += STRING$(ones, "I")
     END IF
 END SUB

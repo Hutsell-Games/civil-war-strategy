@@ -102,7 +102,7 @@ def bare_comparison(line):
                 break
         rest = rest[i + 1:]
     head = len(code) - len(rest)
-    found = re.match(r"\s*=\s*", rest)
+    found = re.match(r"\s*[-+*]?=\s*", rest)
     if not found:
         return None
     value = rest[found.end():].rstrip()
@@ -120,12 +120,14 @@ class FlagStyle(unittest.TestCase):
         self.assertIsNotNone(bare_comparison("    raze = menu_choice = 2"))
         self.assertIsNotNone(bare_comparison('    autoplay = ENVIRON$("CWS_AUTOPLAY") = "1"'))
         self.assertIsNotNone(bare_comparison("        met(i) = amount! <= limit! ' note"))
+        self.assertIsNotNone(bare_comparison("    matches(i) += side = current_side"))
 
     def test_passes_the_other_forms(self):
         for line in [
             "    raze = (menu_choice = 2)",
             "    shown = (side = current_side) OR (players <> 2)",
             "    total = total + 1",
+            "    total += 1",
             "    IF a = b THEN c = 1",
             "    CONST A = 1",
             '    message$ = "a = b"',
