@@ -1096,8 +1096,8 @@ def rel(path: Path) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--qb64rust-repo", help="QB64Rust's repo (default: ../QB64Rust beside this repo)")
-    parser.add_argument("--jobs", type=int, default=2 if os.name == "nt" else 1,
-                        help="runs at a time (default 2 on Windows, 1 on Linux)")
+    parser.add_argument("--jobs", type=int, default=4 if os.name == "nt" else 1,
+                        help="runs at a time (default 4 on Windows, 1 on Linux)")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("check", help="the QB64Rust build against the recorded screens")
     p.add_argument("--compiler", choices=BUILDS, default="rust")

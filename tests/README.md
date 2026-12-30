@@ -30,7 +30,7 @@ python tests\make_save.py <description> <out>    # writes a saved game from a de
 python -m unittest discover -s tests -p "test_*.py"   # the tests of play.py and make_scripts.py, the folder rules (test_layers.py), ASCII-only source (test_ascii.py), comparisons in parentheses (test_style.py), `n += 1` for `n = n + 1` (test_compound_assignment.py), loop counters declared in their FOR lines (test_loop_counters.py), and variables declared with their first value (test_declare_with_value.py)
 ```
 
-`--jobs N` (before the command) sets how many runs go at once (default 2 on Windows, 1 on Linux).
+`--jobs N` (before the command) sets how many runs go at once (default 4 on Windows, 1 on Linux).
 On Windows the games run at below-normal priority, so that they slow other programs less.
 On Windows, `CWS_SHOW_WINDOWS=1` shows the program's window. Otherwise it runs on a desktop of its own
 that is never shown, and your keys and mouse cannot reach it. Everything a run makes goes into
