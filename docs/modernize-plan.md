@@ -44,8 +44,8 @@ Questions 2 and 3 below remain open before steps 1 and 3. The structure reviews 
   first (`army_size`, `city_owner`). Constants use uppercase group prefixes (`SIDE_UNION`).
   An enum and its members are written in PascalCase, and the enum is named for the array or
   variable that holds it: `event_effect()` holds an `EventEffect`, as `EventEffect.Cash`. The
-  member with the value 0 is `None` when an entry can be empty. A result that a SUB gives back
-  is named for its subject and the parameter: `army_buy_supply`'s `result` is a `SupplyResult`.
+  member with the value 0 is `None` when an entry can be empty. A result that a procedure
+  gives back is named for its subject: `army_buy_supply` gives a `SupplyResult`.
   So is a mode that a SUB takes: `draw_map_marker`'s `mark` is a `MapMark`.
   `OPTION _EXPLICIT` stays on. Rename locals when their procedure is reworked. A one-letter
   local that is only a count, a pixel offset or a radius may stay. One that holds an army, a
@@ -68,7 +68,8 @@ starting it. The table for every phase is in `archived\devnotes-completed.md`, "
 ## How a SUB is split
 
 - Put pure rule work in `rules\` and pure computer decisions in `ai\`. Return what the caller
-  needs through parameters or a FUNCTION; do not use the menu's globals as a return channel.
+  needs as a FUNCTION's results, or through a parameter when it is an array or is read too; do not
+  use the menu's globals as a return channel.
 - Keep screen work in `ui\` and drawing helpers in `draw\`; put commands shared by the player
   and computer in `commands\`. Screen code delegates game-state changes to rules or commands.
 - Preserve statement order, random draws, cursor position and color across the split. Return
@@ -144,7 +145,7 @@ rules are inventoried below; deciding whether to move them belongs to the engine
    rule constants left in `cws.bi` (`FIRST_YEAR`, `IRONCLAD_YEAR`, `IRONCLAD_MONTH`,
    `MONTHS_PER_TURN`, `MONTHS_PER_YEAR`) go to a `game\rules.bi`, with the four city constants
    beside them (`VARY_REBEL_FLEET_CITY`, `VARY_REBEL_CAPITAL`, `AI_UNION_FLEET_CITY`,
-   `AI_REBEL_HOLD_CITY`, in `cws.bi` since 2026-11-14). The other five of the original ten, the
+   `AI_REBEL_HOLD_CITY`, now in `cws.bi`). The other five of the original ten, the
    costs and the capital's income, are among the 158 tuning knobs in `scenarios\TUNING.DAT`
    (`tools\tuning\knobs.txt`); they are data already, and a scenario's folder may hold its own. The map's four city numbers in `draw\map.bm` go with the
    map's line work, so question 2 decides where they live:

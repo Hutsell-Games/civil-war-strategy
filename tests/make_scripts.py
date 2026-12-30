@@ -135,12 +135,14 @@ def months(count: int) -> list[str]:
 
 
 def ending(name_asked: bool) -> list[str]:
-    lines = [""]
+    """The lines from the game's end to the program's: the victory picture, the Hall of Fame and Quit."""
+    lines = ["", "# The game ends: the winner's picture, and \"press a key\" before the Hall of Fame.",
+             "play until 1:H", "digest", "key space", ""]
     if name_asked:
-        lines += ["# The game ends. The Hall of Fame asks for the commander's name.",
+        lines += ["# The Hall of Fame asks for the commander's name.",
                   "play until 4", "text Tester", "key enter"]
     else:
-        lines += ["# The game ends. The Hall of Fame asks for no name."]
+        lines += ["# The Hall of Fame asks for no name."]
     return lines + [
         "play until 1:G",
         "digest",
@@ -183,7 +185,7 @@ def probe(tools: play.Tools, exe: Path, game: Game) -> list[str] | str:
     else:
         return f"the game did not end: {last}"
     count = len(digests) - sum(1 for x in head if x == "digest")
-    about = f"A digest at each of the {count} main menus, at Game Over and at the title menus."
+    about = f"A digest at each of the {count} main menus, at the victory picture, at Game Over and at the title menus."
     lines = header(game, about) + months(count) + ending(name_asked)
     _, last, rc = probe_run(tools, exe, name, lines)
     if rc != 0:

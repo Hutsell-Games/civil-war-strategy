@@ -5,15 +5,11 @@
 ' menu's rows and place alone. Before 2026-11-26 it set menu_text$(1), menu_col, menu_row and
 ' menu_item_count to measure the text, and its width counted the heading left in menu_text$(0).
 SUB show_message_box (text$, box_color)
-    DIM box_col AS INTEGER
-    DIM box_row AS INTEGER
-    DIM box_width AS INTEGER
-    DIM shown$
     DIM saved_screen(1 TO MESSAGE_BOX_BUFFER_SIZE)
-    shown$ = LEFT$(text$, 59)
-    box_col = 32 - LEN(shown$) \ 2
-    box_row = 10
-    box_width = LEN(shown$)
+    DIM shown$ = LEFT$(text$, 59)
+    DIM box_col AS INTEGER = 32 - LEN(shown$) \ 2
+    DIM box_row AS INTEGER = 10
+    DIM box_width AS INTEGER = LEN(shown$)
     GET (8 * box_col - 4, 16 * box_row - 3)-(8 * (box_col + box_width + 1) + 15, 16 * (box_row + 3) + 7), saved_screen()
     CALL clear_area(8 * box_col - 4, 16 * box_row - 3, 8 * (box_col + box_width + 1) + 7, 16 * (box_row + 3) + 4)
     LINE (8 * box_col, 16 * box_row - 1)-(8 * (box_col + box_width + 1) + 15, 16 * (box_row + 3) + 7), 0, BF
@@ -33,7 +29,7 @@ SUB scribe_message (text$, display AS MessageDisplay)
         CASE MessageDisplay.HistoryOnly
             ' Nothing is shown.
         CASE MessageDisplay.Line
-            CALL clear_bottom_line
+            CALL clear_bottom_line()
             PRINT text$;
         CASE MessageDisplay.Box
             CALL show_message_box(text$, theme_alert_box)

@@ -4,7 +4,7 @@
 SUB draw_ai_plan (army, text_color)
     IF opt_pause! > SPEED_FAST THEN
         COLOR text_color
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         PRINT army_name$(army); " plans to move from "; city_name$(army_city(army)); " to "; city_name$(army_order(army));
     END IF
     CALL draw_map_marker(army_city(army), army_order(army), MapMark.MoveLine)

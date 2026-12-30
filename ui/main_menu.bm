@@ -7,8 +7,8 @@
 ' "-" entry from Troops to Railroad moves a row down; a start on any other row stays. The move
 ' changes start for the caller too, so main_menu_start (cws.bas) remembers the row it moved to.
 SUB menu_main (start)
-    CALL draw_top_bar
-    CALL turn_check_commands
+    CALL draw_top_bar()
+    CALL turn_check_commands()
     menu_highlight = theme_menu_highlight
     menu_color = theme_menu
     menu_col = PANEL_COL
@@ -37,7 +37,7 @@ SUB menu_main (start)
     menu_text$(MAIN_FILES) = "Files"
     menu_item_count = MAIN_FILES
     CALL menu_select(MENU_MAIN_KEYS, start)
-    CALL clear_right_panel
+    CALL clear_right_panel()
 END SUB
 
 ' Railroad: the train's picture and its capacity. Then the player picks an army and where its
@@ -53,7 +53,8 @@ SUB menu_main_railroad
         LOCATE 4, PANEL_TEXT_COL
         PRINT "RAILROAD MOVE"
         PSET (550, 20), 0
-        DRAW "C15S12" + TRAIN_OUTLINE$ + "U9L2U5R1BF4"
+        ' The train is drawn at S12 and the game's own scale, S8, is set back, as draw_train does.
+        DRAW "C15S12" + TRAIN_OUTLINE$ + "U9L2U5R1BF4S8"
         side_color = side_color_of(current_side)
         CALL paint_at_pen(side_color, 15)
         COLOR COLOR_WHITE
@@ -61,16 +62,16 @@ SUB menu_main_railroad
             COLOR COLOR_LIGHT_CYAN
         END IF
         capacity = railroad_capacity(current_side)
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         PRINT "Railroad capacity = "; troops_text$(capacity);
         CALL menu_railroad(current_side, army, city)
         IF army > 0 THEN
             CALL railroad_start(current_side, army, city)
         END IF
         CALL wait_seconds(PAUSE_LONG)
-        CALL railroad_finish
+        CALL railroad_finish()
     ELSE
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "Railroad is already carrying "; army_name$(train_army(current_side)); " to "; city_name$(army_order(train_army(current_side)));
     END IF
 END SUB
@@ -83,7 +84,7 @@ SUB menu_main_end_turn (ended)
     menu_color = theme_menu_pick
     CALL menu_set_two("End Turn", "Yes", "NOT YET")
     CALL menu_select(MENU_PLAIN, 2)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     ended = (menu_choice = 1)
 END SUB
 
@@ -96,23 +97,21 @@ END SUB
 ' The title screen. First it loads the mountain picture and the map's letters, which are DATA
 ' in the main module. The title tune plays before the first game only (replay is FALSE).
 SUB show_title (replay)
-    DIM letter AS INTEGER
-    CALL load_mountain_picture
+    CALL load_mountain_picture()
     RESTORE
-    FOR letter = 1 TO 26
+    FOR letter AS INTEGER = 1 TO 26
         READ map_font$(letter)
     NEXT letter
-    CALL draw_title
+    CALL draw_title()
     IF NOT replay AND opt_sound = SOUND_MUSIC THEN
-        CALL play_title_music
+        CALL play_title_music()
     END IF
 END SUB
 
 ' Loads the mountains' picture for the map (pic_mountain), the theme's own when it has one
 ' (graphic_file$). Without the file the game goes on with a message, and no mountains.
 SUB load_mountain_picture
-    DIM file$
-    file$ = graphic_file$("MTN.PNG")
+    DIM file$ = graphic_file$("MTN.PNG")
     IF _FILEEXISTS(file$) THEN
         IF pic_mountain < -1 THEN
             _FREEIMAGE pic_mountain
@@ -129,7 +128,7 @@ END SUB
 ' The title menu: Resume Saved Game, Start NEW Game or Quit. The choice is left in
 ' menu_choice as a TITLE_* action. Resume is omitted when no save slot exists. Esc does nothing.
 SUB menu_title
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     CALL wait_seconds(.3)
     menu_text$(0) = "Civil War Strategy"
     menu_item_count = 0
@@ -156,13 +155,12 @@ END SUB
 ' left by Esc or by a key that names no row. With one scenario there is no menu, and picked is
 ' that scenario.
 SUB menu_scenario (picked)
-    DIM scenario AS INTEGER
     picked = scenario_now
     IF scenario_count < 2 THEN
         EXIT SUB
     END IF
     menu_text$(0) = "Scenario"
-    FOR scenario = 1 TO scenario_count
+    FOR scenario AS INTEGER = 1 TO scenario_count
         menu_text$(scenario) = scenario_title$(scenario)
     NEXT scenario
     menu_col = 58
@@ -183,12 +181,12 @@ END SUB
 SUB show_new_game
     IF opt_history = HISTORY_ON THEN
         CLS
-        CALL history_start
+        CALL history_start()
     ELSE
-        CALL screen_show
+        CALL screen_show()
         CLS
     END IF
     IF opt_players <> PLAYERS_TWO THEN
-        CALL draw_map
+        CALL draw_map()
     END IF
 END SUB

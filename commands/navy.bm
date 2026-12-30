@@ -4,17 +4,17 @@
 
 ' Build: a ship has joined a fleet that had ships.
 SUB navy_ship_joins (side, ship$)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT side_name$(side); " navy increased to "; fleet_size(side);
-    CALL draw_fleets
+    CALL draw_fleets()
     CALL navy_show_new_ship(side, ship$)
 END SUB
 
 ' Build: the side's first ship starts a new fleet in a port, for cost.
 SUB navy_fleet_founded (side, city, ship$, cost)
     CALL navy_found_fleet(side, city, cost)
-    CALL draw_fleets
-    CALL start_bottom_message
+    CALL draw_fleets()
+    CALL start_bottom_message()
     PRINT side_name$(side); " is building NEW fleet in "; city_name$(city);
     CALL navy_show_new_ship(side, ship$)
 END SUB
@@ -30,49 +30,46 @@ END SUB
 ' Attack: the fleet bombards the enemy city it lies off. It hurts the army there, or a fort
 ' fires back, or the city without either may turn neutral.
 SUB navy_bombard (side)
-    DIM city AS INTEGER
-    DIM army AS INTEGER
     DIM casualties AS INTEGER
     DIM damaged AS INTEGER
-    DIM result AS BombardResult
-    city = fleet_city(side)
-    CALL clear_bottom_line
+    DIM city AS INTEGER = fleet_city(side)
+    CALL clear_bottom_line()
     COLOR COLOR_LIGHT_RED
     PRINT side_name$(side); " fleet bombards "; city_name$(city);
     CALL draw_map_marker(city, 0, MapMark.Explosion)
 
-    army = city_army(city)
+    DIM army AS INTEGER = city_army(city)
     IF army <> 0 THEN
-        CALL navy_bombard_army(side, army, casualties)
-        CALL clear_bottom_line
+        casualties = navy_bombard_army(side, army)
+        CALL clear_bottom_line()
         PRINT army_name$(army); " suffered "; 100 * casualties; " casualties";
         CALL wait_seconds(opt_pause!)
         EXIT SUB
     END IF
     DO UNTIL city_fort(city) = 0
-        CALL navy_shore_battery(side, city, damaged)
+        damaged = navy_shore_battery(side, city)
         IF damaged THEN
-            CALL clear_bottom_line
+            CALL clear_bottom_line()
             PRINT city_name$(city); " fortifications damaged";
             CALL city_redraw_fort(city)
             CALL wait_seconds(opt_pause!)
             EXIT SUB
         END IF
-        CALL clear_bottom_line
+        CALL clear_bottom_line()
         PRINT side_name$(city_owner(city)); " shore battery sunk an attacking ship!"; fleet_size(side); "ship(s) left! ";
         CALL cannon_shot(0)
         CALL wait_seconds(opt_pause!)
         IF fleet_size(side) < 1 THEN
             CALL navy_fleet_lost(side)
-            CALL draw_navy_box
+            CALL draw_navy_box()
             LOCATE 12, 27
             PRINT side_name$(side); " fleet eliminated"
             CALL wait_seconds(PAUSE_LONG)
-            CALL navy_finish_move
+            CALL navy_finish_move()
             EXIT SUB
         END IF
     LOOP
-    CALL navy_blast(side, result)
+    DIM result AS BombardResult = navy_blast(side)
     SELECT CASE result
         CASE BombardResult.Holds
             CALL say_in_current_color("Citizens of " + city_name$(city) + " stand firm against the attack", opt_pause!)
@@ -83,9 +80,9 @@ SUB navy_bombard (side)
         CASE BombardResult.TurnsNeutral
             ' Shown below.
     END SELECT
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT city_name$(city); " is now  NEUTRAL";
-    CALL draw_cities
+    CALL draw_cities()
 END SUB
 
 ' Sail and Raid: the fleet has no ship, or no port to sail from.
@@ -126,7 +123,7 @@ END SUB
 
 ' Sail and Raid: the navy box, and its first line, the fleet that sails.
 SUB navy_sailing_header (side)
-    CALL draw_navy_box
+    CALL draw_navy_box()
     LOCATE 10, 25
     PRINT side_name$(side); " fleet of"; fleet_size(side); "ship(s) is sailing"
 END SUB
@@ -145,9 +142,8 @@ END SUB
 ' Invasion: a ship lands a new army of invasion_army_size in the neutral city the fleet lies
 ' off, and the ship is lost. army_slot is the new army's, from army_get_commander.
 SUB navy_land_army (side, army_slot)
-    DIM city AS INTEGER
     CALL navy_remove_ship(side)
-    city = fleet_city(side)
+    DIM city AS INTEGER = fleet_city(side)
     CALL army_new(side, army_slot, city)
     CALL city_capture(army_slot, city, side, FALSE)
     CALL navy_landed(side, army_slot)
@@ -155,36 +151,35 @@ END SUB
 
 ' After a fleet has moved or fought: notes which side raids commerce, and draws the map again.
 SUB navy_finish_move
-    CALL navy_note_raiding_side
+    CALL navy_note_raiding_side()
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB
 
 ' After a fleet went raiding and met no enemy: draws the map again.
 SUB navy_redraw_map
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB
 
 ' The fleet that raids commerce: it sinks part of the other side's income, or loses a ship
 ' and tries again while it has one.
 SUB navy_commerce_raid
-    DIM k AS INTEGER
     DIM raider AS INTEGER
     DIM sank AS INTEGER
     DIM again AS INTEGER
     DO
         again = FALSE
-        CALL navy_raid_round(raider, sank)
+        raider, sank = navy_raid_round()
         IF raider > 0 THEN
-            CALL clear_bottom_line
+            CALL clear_bottom_line()
             IF sank THEN
                 COLOR theme_emphasis
                 PRINT side_name$(raider); " raiders have sunk $"; raid_loss; " of "; side_name$(other_side(raider)); " commerce";
                 PSET (500, 465), 0
                 CALL draw_ship_icon(raider, LEFT$(fleet_ships$(raider), 1))
                 IF opt_sound >= SOUND_EFFECTS THEN
-                    CALL play_raid_tune
+                    CALL play_raid_tune()
                 END IF
                 CALL wait_seconds(PAUSE_LONG)
             ELSE
@@ -198,7 +193,7 @@ SUB navy_commerce_raid
                     again = TRUE
                 ELSE
                     CALL draw_commerce_box(0)
-                    FOR k = 1 TO 5
+                    FOR k AS INTEGER = 1 TO 5
                         CIRCLE (480, 315), 4 * k, 11
                     NEXT k
                     CALL wait_seconds(PAUSE_LONG)
@@ -215,35 +210,31 @@ END SUB
 
 ' The fight's title, and the hits each side's last ship can take.
 SUB navy_combat_begin (hits())
-    DIM side AS INTEGER
     CLS
     LOCATE 1, 30
     COLOR COLOR_LIGHT_CYAN
     PRINT "NAVAL COMBAT"
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         hits(side) = navy_ship_hits(side)
     NEXT side
 END SUB
 
 ' Draws the two fleets, a row of ships each.
 SUB navy_combat_draw
-    DIM x AS INTEGER
-    DIM y AS INTEGER
-    DIM ship AS INTEGER
     LOCATE 9, 1
     PRINT SPACE$(79)
     LOCATE 15, 1
     PRINT SPACE$(79)
-    x = 10
-    y = 100
+    DIM x AS INTEGER = 10
+    DIM y AS INTEGER = 100
     COLOR COLOR_LIGHT_BLUE
     LOCATE 5, 25
     PRINT "UNION"; fleet_size(SIDE_UNION); "ship(s)"
     LINE (10, 80)-(530, 110), 1, BF
     LINE (10, 80)-(530, 110), 11, B
     COLOR COLOR_BLUE
-    FOR ship = 1 TO fleet_size(SIDE_UNION)
-        x = x + 50
+    FOR ship AS INTEGER = 1 TO fleet_size(SIDE_UNION)
+        x += 50
         PSET (x, y), COLOR_BLUE
         CALL draw_fleet_ship(SIDE_UNION, ship)
     NEXT ship
@@ -255,8 +246,8 @@ SUB navy_combat_draw
     x = 10
     y = 200
     COLOR COLOR_BLUE
-    FOR ship = 1 TO fleet_size(SIDE_REBEL)
-        x = x + 50
+    FOR ship AS INTEGER = 1 TO fleet_size(SIDE_REBEL)
+        x += 50
         PSET (x, y), COLOR_BLUE
         CALL draw_fleet_ship(SIDE_REBEL, ship)
     NEXT ship
@@ -274,7 +265,7 @@ SUB navy_combat_volley (side, hits(), combat_over)
         IF navy_shot_hits(side) THEN
             struck = other_side(side)
         END IF
-        hits(struck) = hits(struck) - 1
+        hits(struck) -= 1
         CALL navy_show_hits(hits())
     LOOP WHILE hits(struck) > 0
     IF struck = other_side(side) THEN
@@ -289,9 +280,8 @@ END SUB
 ' defeated$ shows, the fleet is defeated and combat_over is TRUE. Otherwise the next ship takes
 ' its hits.
 SUB navy_combat_sinks (struck, sunk$, pause!, defeated$, hits(), combat_over)
-    DIM x AS INTEGER
     DIM y AS INTEGER
-    x = 10 + 50 * fleet_size(struck)
+    DIM x AS INTEGER = 10 + 50 * fleet_size(struck)
     y = 90
     IF struck = SIDE_REBEL THEN
         y = 190
@@ -317,8 +307,7 @@ END SUB
 
 ' The side's fleet leaves the fight for one of its other sea ports.
 SUB navy_combat_retreat (side)
-    DIM port AS INTEGER
-    CALL navy_retreat(side, port)
+    DIM port AS INTEGER = navy_retreat(side)
     CALL say(side_name$(side) + " is retreating to " + city_name$(port), opt_pause!)
 END SUB
 
@@ -329,7 +318,7 @@ SUB navy_combat_auto (side)
     DIM hits(SIDE_REBEL)
     CALL navy_combat_begin(hits())
     DO
-        CALL navy_combat_draw
+        CALL navy_combat_draw()
         CALL navy_combat_volley(side, hits(), combat_over)
     LOOP UNTIL combat_over
 END SUB

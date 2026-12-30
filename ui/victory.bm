@@ -3,10 +3,7 @@
 
 ' Shows both sides' high scores, asks for qualifying commanders' names and saves the updated Hall of Fame.
 SUB hall_of_fame
-    DIM i AS INTEGER
     DIM place AS INTEGER
-    DIM side AS INTEGER
-    DIM k AS INTEGER
     DIM commander$
     DIM hall_name$(2, HALL_OF_FAME_PLACES)
     DIM hall_score(2, HALL_OF_FAME_PLACES)
@@ -26,13 +23,13 @@ SUB hall_of_fame
     PRINT STRING$(57, 178)
     LOCATE 9, 7
     PRINT STRING$(57, 178)
-    FOR i = 1 TO 6
+    FOR i AS INTEGER = 1 TO 6
         LOCATE 2 + i, 7
         PRINT CHR$(178); SPACE$(55); CHR$(178)
     NEXT i
 
     CALL hall_of_fame_load(hall_name$(), hall_score())
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         COLOR COLOR_YELLOW, COLOR_RED
         LOCATE 3, 30 * (side - 1) + 10
         PRINT side_name$(side); " HALL of FAME"
@@ -43,7 +40,7 @@ SUB hall_of_fame
         NEXT place
     NEXT side
 
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         place = hall_of_fame_place(side, hall_score())
         IF place = 0 THEN
             _CONTINUE
@@ -52,7 +49,7 @@ SUB hall_of_fame
         IF side = SIDE_REBEL THEN
             COLOR COLOR_RED, COLOR_GRAY
         END IF
-        FOR k = 12 TO 14
+        FOR k AS INTEGER = 12 TO 14
             LOCATE k, 1
             PRINT SPACE$(80);
         NEXT k
@@ -84,18 +81,17 @@ SUB check_victory_conditions
     DIM rule AS INTEGER
     DIM enemy_troops AS INTEGER
     DIM message$
-    DIM side AS INTEGER
 
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     COLOR COLOR_YELLOW
     IF victory_time_near THEN
         message$ = "Time almost expired (" + month_name$(victory_rule(VICTORY_MONTH)) + "," + STR$(victory_rule(VICTORY_YEAR)) + ")"
         CALL show_message_box(message$, theme_alert_box)
     END IF
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         own_troops = side_field_troops(side)
         enemy_troops = side_field_troops(other_side(side))
-        CALL victory_rule_met(side, own_troops, enemy_troops, rule)
+        rule = victory_rule_met(side, own_troops, enemy_troops)
         IF rule > 0 THEN
             CALL end_game(victory_winner(side, rule), rule)
             EXIT SUB
@@ -108,7 +104,7 @@ END SUB
 ' enemy_troops are the troops in the field of the side and of the enemy.
 SUB victory_warnings (side, own_troops, enemy_troops)
     DIM message$
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     COLOR COLOR_YELLOW
     IF victory_near_cities(side) THEN
         message$ = side_name$(side) + " side almost controls" + STR$(victory_rule(VICTORY_CITIES)) + " cities"
@@ -131,14 +127,12 @@ END SUB
 ' the battle summary, the victory screen and the Hall of Fame.
 SUB end_game (side, rule)
     DIM reason$
-    DIM message$
-    DIM side_color AS INTEGER
     IF autoplay THEN
         ' The final score, as the victory screen below shows it, before autoplay.txt is written
         ' and the program ends. Autoplay skips the menus, so the game cannot be played on.
         CALL victory_won(side, rule)
         IF rule = VICTORY_YEAR THEN
-            CALL victory_technical_points
+            CALL victory_technical_points()
         END IF
         CALL script_autoplay_end(side, rule)
     END IF
@@ -157,15 +151,15 @@ SUB end_game (side, rule)
             reason$ = "ENEMY ANNIHILATED"
     END SELECT
     CLS
-    side_color = side_panel_color(side)
+    DIM side_color AS INTEGER = side_panel_color(side)
     LINE (0, 0)-(DRAW_RIGHT, DRAW_BOTTOM), 4, BF
     LINE (0, 40)-(550, 460), 0, BF
-    CALL draw_map
+    CALL draw_map()
     LINE (70, 140)-(485, 265), 0, BF
     LINE (50, 120)-(465, 250), side_color, BF
     LINE (50, 120)-(465, 250), 4, B
     COLOR COLOR_YELLOW
-    message$ = side_name$(side) + " SIDE IS WINNING"
+    DIM message$ = side_name$(side) + " SIDE IS WINNING"
     IF rule = VICTORY_YEAR THEN
         CALL print_centered(10, "Confederates will win a technical victory")
     ELSE
@@ -198,7 +192,7 @@ SUB end_game (side, rule)
             ' The enemy's capital, unless it was taken: city 0 would read "NONE".
             menu_text$(2) = "No - Press Onward"
             IF side_capital(other_side(current_side)) > 0 THEN
-                menu_text$(2) = menu_text$(2) + " to " + city_name$(side_capital(other_side(current_side)))
+                menu_text$(2) += " to " + city_name$(side_capital(other_side(current_side)))
             END IF
         END IF
         menu_color = COLOR_DARK_GRAY
@@ -213,20 +207,20 @@ SUB end_game (side, rule)
     END IF
 
     CALL victory_won(side, rule)
-    CALL draw_map
-    CALL save_battle_summary
+    CALL draw_map()
+    CALL save_battle_summary()
     ' The battle totals of all games, with this game's battles, before the next game reads them.
-    CALL config_write_totals
-    CALL report_battle_summary
+    CALL config_write_totals()
+    CALL report_battle_summary()
     IF rule = VICTORY_YEAR THEN
-        CALL victory_technical_points
-        CALL draw_rebel_victory
+        CALL victory_technical_points()
+        CALL draw_rebel_victory()
         message$ = "REBEL TECHNICAL VICTORY  VP's=" + STR$(side_victory_points(SIDE_REBEL))
     ELSEIF side = SIDE_UNION THEN
-        CALL draw_union_victory
+        CALL draw_union_victory()
         message$ = "UNION VICTORY  VP's=" + STR$(side_victory_points(SIDE_UNION))
     ELSE
-        CALL draw_rebel_victory
+        CALL draw_rebel_victory()
         message$ = "REBEL VICTORY  VP's=" + STR$(side_victory_points(SIDE_REBEL))
     END IF
     COLOR COLOR_WHITE
@@ -237,7 +231,7 @@ SUB end_game (side, rule)
     COLOR COLOR_YELLOW
     LOCATE 4, 40 - .5 * LEN(reason$)
     PRINT reason$
-    CALL hall_of_fame
+    CALL hall_of_fame()
 END SUB
 
 ' The player plays on after a victory rule was met: the rule is raised or turned off, and
@@ -245,5 +239,5 @@ END SUB
 SUB end_game_play_on (rule)
     CALL victory_play_on(rule)
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB

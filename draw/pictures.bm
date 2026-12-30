@@ -5,25 +5,24 @@
 ' point is rounded to whole pixels, as the callers did. A PAINT without a border takes the
 ' fill color as its border, so those callers pass the fill twice.
 SUB paint_at_pen (fill, border)
-    DIM x AS INTEGER
-    DIM y AS INTEGER
-    x = POINT(2)
-    y = POINT(3)
+    DIM x AS INTEGER = POINT(2)
+    DIM y AS INTEGER = POINT(3)
     CALL paint_fill(x, y, fill, border)
 END SUB
 
 SUB draw_cannon
-    DIM x AS INTEGER
-    DIM y AS INTEGER
-    CALL clear_right_panel
+    CALL clear_right_panel()
     LINE (528, 80)-(DRAW_RIGHT, 310), 3, BF
     LINE (528, 310)-(DRAW_RIGHT, 435), 2, BF
     LINE (528, 405)-(DRAW_RIGHT, 420), 0, BF
+    ' DRAW's scale is the game's own: a menu's VIEW and a CLS set it back to S4, and other
+    ' pictures leave their own.
+    DRAW "S8"
     PSET (580, 380), 0
 
     DRAW "BR15"
-    x = POINT(2)
-    y = POINT(3)
+    DIM x AS INTEGER = POINT(2)
+    DIM y AS INTEGER = POINT(3)
     CIRCLE (x, y), 25, 1, , , 1.4
     CIRCLE (x + 5, y), 27, 1, 4, 1.5, 1.4
     CIRCLE (x, y), 29, 1, , , 1.4
@@ -120,15 +119,14 @@ END FUNCTION
 
 ' Draws a picture file with its top left corner at x, y, and frees it.
 SUB draw_picture (x, y, file$)
-    DIM picture AS LONG
-    picture = load_picture(file$)
+    DIM picture AS LONG = load_picture(file$)
     _PUTIMAGE (x, y), picture
     _FREEIMAGE picture
 END SUB
 
 ' The title screen. It also takes the capital's star from the icon file, for draw_cities.
 SUB draw_title
-    CALL screen_show
+    CALL screen_show()
     CALL draw_picture(100, 100, graphic_file$("CWSICON.PNG"))
     GET (101, 101)-(113, 113), pic_capital()
     CLS
@@ -139,7 +137,7 @@ SUB draw_title
     LOCATE 28, 1
     PRINT TAB(8); "(c) 1998-2026 W. R. Hutsell, David Mackey"
     LOCATE 28, 60
-    PRINT "v1.8"
+    PRINT "v1.9"
     LINE (190, 170)-(440, 260), 1, B
     LINE (180, 180)-(450, 250), 7, B
     CALL draw_large_flag(SIDE_UNION, -440, 0)

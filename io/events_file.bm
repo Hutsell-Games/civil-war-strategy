@@ -7,7 +7,6 @@
 ' file and the line and says why. It is "" when the whole file was read. A file that is not
 ' there is an error too.
 SUB load_events (file$)
-    DIM file_num AS INTEGER
     DIM line_num AS INTEGER
     DIM row AS INTEGER
     DIM other AS INTEGER
@@ -33,7 +32,7 @@ SUB load_events (file$)
         event_file_error$ = file$ + ": the file is not there"
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN file$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND why$ = ""
         text$ = text_read_line$(file_num, line_num)
@@ -57,7 +56,7 @@ SUB load_events (file$)
             ELSEIF event_count = MAX_EVENTS THEN
                 why$ = "too many events"
             ELSE
-                event_count = event_count + 1
+                event_count += 1
                 row = event_count
                 CALL event_clear_row(row)
                 event_name$(row) = key$
@@ -73,7 +72,7 @@ SUB load_events (file$)
             IF key$ <> "text" AND INSTR(seen$, "|" + key$ + "|") > 0 THEN
                 why$ = "a second " + key$ + " line"
             ELSEIF in_general THEN
-                seen$ = seen$ + "|" + key$ + "|"
+                seen$ += "|" + key$ + "|"
                 SELECT CASE key$
                     CASE "banner"
                         event_banner$ = value$
@@ -87,7 +86,7 @@ SUB load_events (file$)
             ELSEIF row = 0 THEN
                 why$ = "the line belongs to no event: " + key$
             ELSE
-                seen$ = seen$ + "|" + key$ + "|"
+                seen$ += "|" + key$ + "|"
                 CALL event_read_line(row, key$, value$, instead_name$(row), then_name$(row), why$)
             END IF
         END IF
@@ -164,9 +163,8 @@ END FUNCTION
 
 ' Whether a run of conditions, count of them from first, has one on "cities".
 FUNCTION event_tests_cities (first, count)
-    DIM condition AS INTEGER
     event_tests_cities = FALSE
-    FOR condition = first TO first + count - 1
+    FOR condition AS INTEGER = first TO first + count - 1
         IF condition_subject(condition) = ConditionSubject.Cities THEN
             event_tests_cities = TRUE
         END IF
@@ -194,7 +192,6 @@ END FUNCTION
 
 ' Empties a row of the events table before its lines are read.
 SUB event_clear_row (row)
-    DIM text_no AS INTEGER
     event_favors(row) = SIDE_NONE
     event_for(row) = SIDE_NONE
     event_listed(row) = TRUE
@@ -206,7 +203,7 @@ SUB event_clear_row (row)
     event_redraw(row) = EventRedraw.None
     event_text_count(row) = 0
     event_outcome$(row) = ""
-    FOR text_no = 0 TO MAX_EVENT_TEXTS
+    FOR text_no AS INTEGER = 0 TO MAX_EVENT_TEXTS
         event_text$(row, text_no) = ""
     NEXT text_no
     event_instead(row) = 0
@@ -262,7 +259,7 @@ SUB event_read_line (row, key$, value$, instead_name$, then_name$, why$)
                 why$ = "too many texts"
             ELSE
                 event_text$(row, event_text_count(row)) = value$
-                event_text_count(row) = event_text_count(row) + 1
+                event_text_count(row) += 1
             END IF
         CASE "outcome"
             event_outcome$(row) = value$
@@ -295,9 +292,8 @@ END SUB
 ' A side from a favors or a for line: its name in CWS.INI, or 1 or 2. SIDE_NONE when it is
 ' neither.
 FUNCTION event_read_side (value$)
-    DIM side AS INTEGER
     event_read_side = SIDE_NONE
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         IF LCASE$(value$) = LCASE$(side_name$(side)) OR value$ = LTRIM$(STR$(side)) THEN
             event_read_side = side
         END IF
@@ -309,9 +305,8 @@ END FUNCTION
 SUB event_read_conditions (list$, why$)
     DIM first_space AS INTEGER
     DIM last_space AS INTEGER
-    DIM rest$
     DIM item$
-    rest$ = LCASE$(list$)
+    DIM rest$ = LCASE$(list$)
     DO WHILE rest$ <> "" AND why$ = ""
         item$ = text_trim$(text_take_item$(rest$, ","))
         first_space = INSTR(item$, " ")
@@ -319,7 +314,7 @@ SUB event_read_conditions (list$, why$)
         IF condition_count = MAX_EVENT_CONDITIONS THEN
             why$ = "too many conditions"
         ELSEIF item$ = "once" THEN
-            condition_count = condition_count + 1
+            condition_count += 1
             condition_subject(condition_count) = ConditionSubject.Once
             condition_relation(condition_count) = ConditionRelation.None
             condition_value!(condition_count) = 0
@@ -328,7 +323,7 @@ SUB event_read_conditions (list$, why$)
         ELSEIF NOT text_is_number(MID$(item$, last_space + 1)) THEN
             why$ = "cannot read the condition: " + item$
         ELSE
-            condition_count = condition_count + 1
+            condition_count += 1
             condition_value!(condition_count) = VAL(MID$(item$, last_space + 1))
             SELECT CASE LEFT$(item$, first_space - 1)
                 CASE "roll"
@@ -368,10 +363,9 @@ SUB event_read_effect (row, value$, why$)
     DIM numbers AS INTEGER
     DIM least AS INTEGER
     DIM most AS INTEGER
-    DIM rest$
     DIM word$
     DIM need$
-    rest$ = LCASE$(text_trim$(value$))
+    DIM rest$ = LCASE$(text_trim$(value$))
     DO
         last_space = text_last_space(rest$)
         word$ = MID$(rest$, last_space + 1)
@@ -384,7 +378,7 @@ SUB event_read_effect (row, value$, why$)
         END IF
         event_amount!(row, 1) = event_amount!(row, 0)
         event_amount!(row, 0) = VAL(word$)
-        numbers = numbers + 1
+        numbers += 1
         rest$ = RTRIM$(LEFT$(rest$, last_space))
     LOOP
     least = 1
@@ -422,11 +416,11 @@ SUB event_read_effect (row, value$, why$)
     IF numbers < least OR numbers > most THEN
         need$ = LTRIM$(STR$(least))
         IF most > least THEN
-            need$ = need$ + " or " + LTRIM$(STR$(most))
+            need$ += " or " + LTRIM$(STR$(most))
         END IF
-        need$ = need$ + " number"
+        need$ += " number"
         IF most > 1 THEN
-            need$ = need$ + "s"
+            need$ += "s"
         END IF
         IF most = 0 THEN
             need$ = "no number"
@@ -438,21 +432,19 @@ END SUB
 ' Reads the chance line, as in ".005 x (year - 1860) x weight x weight, at most .9": factors
 ' parted by " x ", then "plus" a number and "at most" a number, parted by commas.
 SUB event_read_chance (value$, why$)
-    DIM rest$
-    DIM factors$
     DIM item$
     DIM inner$
     DIM name$
     DIM number$
-    rest$ = LCASE$(value$) + ","
-    factors$ = text_take_item$(rest$, ",") + " x "
+    DIM rest$ = LCASE$(value$) + ","
+    DIM factors$ = text_take_item$(rest$, ",") + " x "
     DO WHILE factors$ <> "" AND why$ = ""
         item$ = text_trim$(text_take_item$(factors$, " x "))
         IF chance_count = MAX_CHANCE_FACTORS THEN
             why$ = "too many factors in the chance"
             EXIT SUB
         END IF
-        chance_count = chance_count + 1
+        chance_count += 1
         chance_value#(chance_count) = 0
         name$ = item$
         number$ = "0"

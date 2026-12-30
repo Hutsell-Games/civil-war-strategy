@@ -7,22 +7,20 @@
 ' is "folder", "name", as in scenarios/SCENARIOS.LST. A blank line is passed over. theme_error$
 ' says so when the file is missing or names no theme.
 SUB load_theme_list
-    DIM file_num AS INTEGER
     DIM line_num AS INTEGER
-    DIM list$
     DIM text$
     theme_count = 0
-    list$ = THEMEDIR + THEME_LIST_FILE
+    DIM list$ = THEMEDIR + THEME_LIST_FILE
     IF NOT _FILEEXISTS(list$) THEN
         theme_error$ = "The list of themes " + list$ + " is missing."
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN list$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND theme_count < MAX_THEMES
         text$ = text_read_line$(file_num, line_num)
         IF text$ <> "" THEN
-            theme_count = theme_count + 1
+            theme_count += 1
             theme_folder$(theme_count) = text_unquote$(text_take_item$(text$, ","))
             theme_title$(theme_count) = text_unquote$(text$)
         END IF
@@ -35,14 +33,12 @@ END SUB
 
 ' The row of THEMES.LST whose folder is folder$, whatever its case; 0 when none is.
 FUNCTION theme_index (folder$)
-    DIM theme AS INTEGER
-    theme_index = 0
-    FOR theme = 1 TO theme_count
+    FOR theme AS INTEGER = 1 TO theme_count
         IF LCASE$(folder$) = LCASE$(theme_folder$(theme)) THEN
-            theme_index = theme
-            EXIT FUNCTION
+            RETURN theme
         END IF
     NEXT theme
+    RETURN 0
 END FUNCTION
 
 ' The path of a file in the folder of the theme in use.
@@ -58,7 +54,7 @@ SUB load_theme
     DIM name$
     theme_error$ = ""
     IF theme_count = 0 THEN
-        CALL load_theme_list
+        CALL load_theme_list()
         IF theme_error$ <> "" THEN
             EXIT SUB
         END IF
@@ -72,14 +68,14 @@ SUB load_theme
         END IF
     END IF
     theme_now = at_least(theme_index(name$), 1)
-    CALL theme_load_values
+    CALL theme_load_values()
 END SUB
 
 ' Sets the values of the theme in use: the defaults, then its THEME.DAT on top, when it has one.
 ' A font file that is in neither the theme's folder nor GFXDIR is an error too.
 SUB theme_load_values
     theme_error$ = ""
-    CALL theme_defaults
+    CALL theme_defaults()
     CALL theme_read(theme_file$(THEME_VALUES_FILE))
     IF theme_error$ = "" AND NOT _FILEEXISTS(theme_font_file$) THEN
         theme_error$ = "The font " + theme_font$ + " of the theme " + theme_folder$(theme_now) + " is in neither " + theme_file$("") + " nor " + GFXDIR + "."
@@ -95,10 +91,8 @@ END FUNCTION
 ' when it has one, so that a theme can replace it, else the one in GFXDIR.
 FUNCTION graphic_file$ (name$)
     graphic_file$ = GFXDIR + name$
-    IF theme_now > 0 THEN
-        IF _FILEEXISTS(theme_file$(name$)) THEN
-            graphic_file$ = theme_file$(name$)
-        END IF
+    IF theme_now > 0 _ANDALSO _FILEEXISTS(theme_file$(name$)) THEN
+        graphic_file$ = theme_file$(name$)
     END IF
 END FUNCTION
 
@@ -107,13 +101,10 @@ END FUNCTION
 ' need, they take the place of the fonts in use, which are freed. Otherwise the fonts in use stay,
 ' and theme_error$ says why.
 SUB theme_load_fonts
-    DIM file$
-    DIM text_font AS LONG
-    DIM name_font AS LONG
     theme_error$ = ""
-    file$ = theme_font_file$
-    text_font = _LOADFONT(file$, 32, "MONOSPACE")
-    name_font = _LOADFONT(file$, 16, "MONOSPACE")
+    DIM file$ = theme_font_file$
+    DIM text_font AS LONG = _LOADFONT(file$, 32, "MONOSPACE")
+    DIM name_font AS LONG = _LOADFONT(file$, 16, "MONOSPACE")
     IF text_font <= 0 OR name_font <= 0 THEN
         theme_error$ = "The font " + file$ + " could not be loaded."
     ELSEIF _FONTWIDTH(text_font) <> 16 OR _FONTHEIGHT(text_font) <> 32 THEN
@@ -129,7 +120,7 @@ SUB theme_load_fonts
         EXIT SUB
     END IF
     ' The screen lets go of the old font before it is freed. No other image may hold it:
-    ' _FREEFONT fails while one does, so the Theme menu frees map_base first.
+    ' _FREEFONT fails while one does, so the Theme menu frees the copies of the map first.
     IF screen_image < -1 THEN
         _FONT text_font, screen_image
     END IF
@@ -168,19 +159,18 @@ END SUB
 ' read and, once the screen is made, its fonts loaded. Otherwise the theme in use stays, with its
 ' values and its fonts, and theme_error$ says why.
 FUNCTION theme_change (theme)
-    DIM was AS INTEGER
     DIM why$
-    was = theme_now
+    DIM was AS INTEGER = theme_now
     theme_now = theme
-    CALL theme_load_values
+    CALL theme_load_values()
     IF theme_error$ = "" AND screen_image < -1 THEN
-        CALL theme_load_fonts
+        CALL theme_load_fonts()
     END IF
     theme_change = (theme_error$ = "")
     IF theme_error$ <> "" THEN
         why$ = theme_error$
         theme_now = was
-        CALL theme_load_values
+        CALL theme_load_values()
         theme_error$ = why$
     END IF
 END FUNCTION
@@ -189,7 +179,6 @@ END FUNCTION
 ' file. A line that cannot be read ends the reading, and theme_error$ names the file and the line
 ' and says why.
 SUB theme_read (file$)
-    DIM file_num AS INTEGER
     DIM line_num AS INTEGER
     DIM cut AS INTEGER
     DIM text$
@@ -199,7 +188,7 @@ SUB theme_read (file$)
     IF NOT _FILEEXISTS(file$) THEN
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN file$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND why$ = ""
         text$ = text_read_line$(file_num, line_num)
@@ -236,39 +225,34 @@ END FUNCTION
 ' theme_set's check of a word: the number of value$ among the words of words$, parted by spaces,
 ' whatever its case. 0 when it is none of them, and why$ lists them.
 FUNCTION theme_word (key$, value$, words$, why$)
-    DIM rest$
     DIM number AS INTEGER
-    theme_word = 0
-    rest$ = words$
+    DIM rest$ = words$
     DO WHILE rest$ <> ""
-        number = number + 1
+        number += 1
         IF LCASE$(value$) = text_take_item$(rest$, " ") THEN
-            theme_word = number
-            EXIT FUNCTION
+            RETURN number
         END IF
     LOOP
     why$ = key$ + " must be one of: " + text_replace$(words$, " ", ", ")
+    RETURN 0
 END FUNCTION
 
 ' theme_set's check of a color: the number of value$, a number from 0 to 15 or a color's name
 ' (theme_color_name$), whatever its case. When it is neither, why$ says so.
 FUNCTION theme_color (key$, value$, why$)
-    DIM number AS INTEGER
-    theme_color = 0
     IF text_is_number(value$) THEN
         IF VAL(value$) = INT(VAL(value$)) AND VAL(value$) >= COLOR_BLACK AND VAL(value$) <= COLOR_WHITE THEN
-            theme_color = VAL(value$)
-            EXIT FUNCTION
+            RETURN VAL(value$)
         END IF
     ELSE
-        FOR number = COLOR_BLACK TO COLOR_WHITE
+        FOR number AS INTEGER = COLOR_BLACK TO COLOR_WHITE
             IF LCASE$(value$) = theme_color_name$(number) THEN
-                theme_color = number
-                EXIT FUNCTION
+                RETURN number
             END IF
         NEXT number
     END IF
     why$ = key$ + " must be a color: a number from 0 to 15, or a color's name"
+    RETURN 0
 END FUNCTION
 
 ' The name of one of the 16 colors in a theme's file, as themes/modern/THEME.DAT lists them.
@@ -313,7 +297,6 @@ END FUNCTION
 ' case, gives the color as _RGB32 would, without its alpha. When it is not, why$ says so.
 FUNCTION theme_rgb& (key$, value$, why$)
     DIM position AS INTEGER
-    theme_rgb& = 0
     IF LEN(value$) = 6 THEN
         FOR position = 1 TO 6
             IF INSTR("0123456789abcdef", LCASE$(MID$(value$, position, 1))) = 0 THEN
@@ -321,9 +304,9 @@ FUNCTION theme_rgb& (key$, value$, why$)
             END IF
         NEXT position
         IF position > 6 THEN
-            theme_rgb& = VAL("&H" + value$ + "&")
-            EXIT FUNCTION
+            RETURN VAL("&H" + value$ + "&")
         END IF
     END IF
     why$ = key$ + " must be six hexadecimal digits of red, green and blue, as ff8000"
+    RETURN 0
 END FUNCTION

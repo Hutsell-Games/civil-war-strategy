@@ -4,14 +4,11 @@
 ' Lets the player fortify an eligible occupied city, paying for the fort and making its army busy this turn.
 ' The caller has checked that the side can pay for a fort (menu_commands).
 SUB menu_city_fortify
-    DIM candidate AS INTEGER
-    DIM army AS INTEGER
-    DIM city AS INTEGER
     menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 2
     menu_item_count = 0
-    FOR candidate = side_first_army(current_side) TO side_last_army(current_side)
+    FOR candidate AS INTEGER = side_first_army(current_side) TO side_last_army(current_side)
         IF army_in_city(candidate) AND city_fort(army_city(candidate)) < MAX_FORT THEN
             ' A city with two armies gets one row; the original gave it a row for each (U22).
             IF NOT menu_has_value(army_city(candidate)) THEN
@@ -20,20 +17,20 @@ SUB menu_city_fortify
         END IF
     NEXT candidate
     IF menu_item_count = 0 THEN
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "No cities eligible to fortify";
         EXIT SUB
     END IF
     CALL menu_bubble_sort(menu_item_count)
     menu_text$(0) = "Fortify"
     CALL menu_select(MENU_CITY_POINTER, 10)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     IF menu_choice < 0 THEN
         EXIT SUB
     END IF
-    city = menu_value(menu_choice)
+    DIM city AS INTEGER = menu_value(menu_choice)
     CALL city_update_occupier(city)
-    army = city_army(city)
+    DIM army AS INTEGER = city_army(city)
     COLOR COLOR_CYAN
     CALL city_fortify(current_side, city)
     IF army_has_move(army) THEN
@@ -56,7 +53,7 @@ SUB menu_city_select (city)
         menu_highlight = theme_menu_pick_highlight
         menu_text$(2) = city_name$(city)
         CALL menu_select(MENU_RAW_KEYS, 2)
-        CALL clear_right_panel
+        CALL clear_right_panel()
         SELECT CASE menu_key$
             CASE CHR$(KEY_ESC)
                 city = 0
@@ -76,27 +73,26 @@ END SUB
 ' Commands, Capital: the player pays, then picks the new capital. city is the city picked,
 ' or 0 when the capital cannot move or the player gave up (the money stays paid).
 SUB menu_move_capital (city)
-    DIM old_capital$
     city = 0
     IF NOT capital_can_move(current_side) THEN
-        CALL start_bottom_message
+        CALL start_bottom_message()
         PRINT "Cannot move capital";
         EXIT SUB
     END IF
     CALL capital_move_pay(current_side)
-    CALL clear_right_panel
+    CALL clear_right_panel()
     menu_text$(0) = "Capital"
-    old_capital$ = city_name$(side_capital(current_side))
+    DIM old_capital$ = city_name$(side_capital(current_side))
     city = side_capital(current_side)
     CALL menu_city_select(city)
     IF city = 0 THEN
         EXIT SUB
     END IF
     CALL capital_move_to(current_side, city)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
     PRINT side_name$(current_side); " capital moved from "; old_capital$; " to "; city_name$(side_capital(current_side));
-    CALL clear_right_panel
-    CALL draw_cities
+    CALL clear_right_panel()
+    CALL draw_cities()
     CALL wait_seconds(PAUSE_LONG)
-    CALL clear_bottom_line
+    CALL clear_bottom_line()
 END SUB

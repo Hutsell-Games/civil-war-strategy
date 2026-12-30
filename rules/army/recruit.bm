@@ -8,7 +8,7 @@ SUB army_raise (side, army_slot, city)
     DIM troops AS INTEGER
     army_supply(army_slot) = new_army_supply + new_army_supply_spread * RND
     IF side = SIDE_UNION THEN
-        army_supply(army_slot) = army_supply(army_slot) + union_new_army_supply
+        army_supply(army_slot) += union_new_army_supply
     END IF
     army_experience(army_slot) = 1
     IF side = SIDE_REBEL THEN
@@ -25,7 +25,7 @@ SUB army_raise (side, army_slot, city)
     city_army(city) = army_slot
     army_size(army_slot) = troops
     CALL army_recruit_bonus(side, army_slot)
-    side_cash(side) = side_cash(side) - cost_recruit
+    side_cash(side) -= cost_recruit
     army_city(army_slot) = city
     army_order(army_slot) = ORDER_BUSY
 END SUB
@@ -43,28 +43,25 @@ SUB army_recruit_cities (side, cities(), count)
     CONST CHANCE_CATCH_UP = .3
     ' The chance of a city where the side has an army.
     CONST CHANCE_WITH_ARMY = .4
-    DIM entry AS INTEGER
-    DIM city AS INTEGER
-    DIM offer_count AS INTEGER
     DIM chance!
     count = 0
     IF side = current_side AND turn_recruit_count > 0 THEN
-        FOR entry = 1 TO turn_recruit_count
+        FOR entry AS INTEGER = 1 TO turn_recruit_count
             cities(entry) = turn_recruit_city(entry)
         NEXT entry
         count = turn_recruit_count
         CALL city_list_sort(cities(), count)
         EXIT SUB
     END IF
-    offer_count = recruit_cities_offered
+    DIM offer_count AS INTEGER = recruit_cities_offered
     IF RND > FEWER_CITIES_ROLL THEN
-        offer_count = offer_count - 1
+        offer_count -= 1
     END IF
     IF opt_difficulty < DIFFICULTY_EVEN THEN
-        offer_count = offer_count + 1
+        offer_count += 1
     END IF
 
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF side_city_count(side) > 0 THEN
             chance! = CHANCE_SPREAD * offer_count / side_city_count(side)
         ELSE
@@ -83,7 +80,7 @@ SUB army_recruit_cities (side, cities(), count)
             IF opt_realism = REALISM_ON AND city_first_owner(city) = other_side(side) THEN
                 _CONTINUE
             END IF
-            count = count + 1
+            count += 1
             cities(count) = city
             IF count > offer_count - 1 THEN
                 EXIT FOR
@@ -92,12 +89,12 @@ SUB army_recruit_cities (side, cities(), count)
     NEXT city
     IF count = 0 THEN
         IF side = current_side AND turn_recruit_count = 0 THEN
-            CALL turn_close_recruiting
+            CALL turn_close_recruiting()
         END IF
         EXIT SUB
     END IF
     IF side = current_side AND turn_recruit_count = 0 THEN
-        FOR entry = 1 TO count
+        FOR entry AS INTEGER = 1 TO count
             turn_recruit_city(entry) = cities(entry)
         NEXT entry
         turn_recruit_count = count
@@ -106,23 +103,25 @@ SUB army_recruit_cities (side, cities(), count)
 END SUB
 
 ' More troops for the army in a city: reinforce_size, or under the Realism setting a number from the
-' city's value, less when the city is cut off (recruits_cut_off; isolated is then TRUE), and the Balance
+' city's value, less when the city is cut off (recruits_cut_off), and the Balance
 ' setting's extra troops. The side pays cost_recruit. The army has at most max_army_size, the
 ' limit of a Join; the original had none, and an army past 32,767 wrapped to a negative size
 ' (G46). army_recruit (commands/army.bm) recruits nothing for an army that is full.
-SUB army_add_recruits (side, army, isolated)
+' Gives TRUE when the city is cut off under the Realism setting.
+FUNCTION army_add_recruits (side, army)
     DIM troops AS INTEGER
+    DIM isolated AS INTEGER
     troops = reinforce_size
-    isolated = FALSE
     IF opt_realism = REALISM_ON THEN
         troops = recruit_troops(side, army_city(army), TRUE)
         isolated = city_is_cut_off(side, army_city(army))
     END IF
-    army_size(army) = army_size(army) + troops
+    army_size(army) += troops
     CALL army_recruit_bonus(side, army)
     army_size(army) = at_most(army_size(army), max_army_size)
-    side_cash(side) = side_cash(side) - cost_recruit
-END SUB
+    side_cash(side) -= cost_recruit
+    RETURN isolated
+END FUNCTION
 
 ' Whether the army has as many troops as an army may have (army_add_recruits).
 FUNCTION army_is_full (army)
@@ -154,5 +153,5 @@ END FUNCTION
 ' they go to the computer's side when the setting favors it. The original added them to army 0,
 ' or to a new army just before its size was set, so they were never seen.
 SUB army_recruit_bonus (side, army_slot)
-    army_size(army_slot) = army_size(army_slot) + balance_recruits * balance_help(side)
+    army_size(army_slot) += balance_recruits * balance_help(side)
 END SUB

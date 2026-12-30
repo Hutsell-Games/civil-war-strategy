@@ -9,46 +9,45 @@
 ' none of its events can happen, it is that side, and event is EVENT_NONE.
 ' First the announcements are tried, every month, even with random events off. Then, when
 ' the month's chance passes, a side is drawn and the events good for it are tried.
-SUB event_roll (event, variant, favored_side)
-    DIM event_weight AS INTEGER
+FUNCTION event_roll RETURNS (event AS INTEGER, variant AS INTEGER, favored_side AS INTEGER)
     event = EVENT_NONE
     variant = 0
     favored_side = 0
     event_city = 0
     event_army = 0
-    CALL script_dice_next
-    event_weight = balance_seen_by_player
-    CALL event_pick(TRUE, SIDE_NONE, event_weight, event, variant)
+    CALL script_dice_next()
+    DIM event_weight AS INTEGER = balance_seen_by_player
+    event, variant = event_pick(TRUE, SIDE_NONE, event_weight)
     IF event <> EVENT_NONE THEN
-        EXIT SUB
+        EXIT FUNCTION
     END IF
     IF opt_event_balance = EVENTS_OFF THEN
-        EXIT SUB
+        EXIT FUNCTION
     END IF
     IF script_rnd! > event_chance!(event_weight) THEN
-        EXIT SUB
+        EXIT FUNCTION
     END IF
 
     favored_side = SIDE_REBEL
     IF script_rnd! > .1 * opt_event_balance THEN
         favored_side = SIDE_UNION
     END IF
-    CALL event_pick(FALSE, favored_side, event_weight, event, variant)
-END SUB
+    event, variant = event_pick(FALSE, favored_side, event_weight)
+END FUNCTION
 
 ' Tries events in the table's order: the announcements when before is TRUE, else the events
 ' of favored_side. Takes the first whose conditions hold and whose effect can be carried
-' out, and carries it out. An event without a text is silent: the list goes on after it.
+' out, and carries it out. event is EVENT_NONE when there is none. An event without a text is
+' silent: the list goes on after it.
 ' The numbers are drawn in a fixed order: those of the "if" line, then one to pick a text
 ' when the event has several, then those of the "instead" line, then those of the effect.
-SUB event_pick (before, favored_side, weight, event, variant)
-    DIM row AS INTEGER
+FUNCTION event_pick (before, favored_side, weight) RETURNS (event AS INTEGER, variant AS INTEGER)
     DIM chosen AS INTEGER
     DIM side AS INTEGER
     DIM holds AS INTEGER
-    DIM text_no AS INTEGER
     DIM rolled!
-    FOR row = 1 TO event_count
+    event = EVENT_NONE
+    FOR row AS INTEGER = 1 TO event_count
         side = favored_side
         IF before THEN
             side = event_favors(row)
@@ -63,7 +62,7 @@ SUB event_pick (before, favored_side, weight, event, variant)
                 variant = 0
                 IF event_text_count(row) > 1 THEN
                     rolled! = script_rnd!
-                    FOR text_no = 1 TO event_text_count(row) - 1
+                    FOR text_no AS INTEGER = 1 TO event_text_count(row) - 1
                         IF rolled! > text_no / event_text_count(row) THEN
                             variant = text_no
                         END IF
@@ -85,12 +84,12 @@ SUB event_pick (before, favored_side, weight, event, variant)
                         CALL event_apply(event_then(chosen), event_target(event_then(chosen), side), weight)
                         event_done(event_then(chosen)) = TRUE
                     END IF
-                    EXIT SUB
+                    EXIT FUNCTION
                 END IF
             END IF
         END IF
     NEXT row
-END SUB
+END FUNCTION
 
 ' The side an event's effect is for: its "for" line, else the side it favors.
 FUNCTION event_target (row, side)
@@ -105,20 +104,18 @@ END FUNCTION
 ' and the sum is rounded to single precision once, as the line it replaced was:
 ' .005 * (turn_year - 1860) * weight * weight (TestEventChanceAsBefore).
 FUNCTION event_chance! (weight)
-    DIM factor AS INTEGER
-    DIM product#
     DIM chance!
-    product# = 1
-    FOR factor = 1 TO chance_count
+    DIM product# = 1
+    FOR factor AS INTEGER = 1 TO chance_count
         SELECT CASE chance_kind(factor)
             CASE ChanceKind.Number
-                product# = product# * chance_value#(factor)
+                product# *= chance_value#(factor)
             CASE ChanceKind.Weight
-                product# = product# * weight
+                product# *= weight
             CASE ChanceKind.Year
-                product# = product# * (turn_year - chance_value#(factor))
+                product# *= turn_year - chance_value#(factor)
             CASE ChanceKind.Difficulty
-                product# = product# * (opt_difficulty - chance_value#(factor))
+                product# *= opt_difficulty - chance_value#(factor)
             CASE ChanceKind.None
                 ' A factor that could not be read: load_events reported it.
         END SELECT
@@ -134,11 +131,10 @@ END FUNCTION
 ' condition is looked at, also after one has failed, so a "roll" always draws its number.
 ' favored_side is the side the event favors; "cities" counts its cities.
 FUNCTION event_conditions_hold (first, count, row, favored_side)
-    DIM condition AS INTEGER
     DIM amount!
     DIM met AS INTEGER
     event_conditions_hold = TRUE
-    FOR condition = first TO first + count - 1
+    FOR condition AS INTEGER = first TO first + count - 1
         SELECT CASE condition_subject(condition)
             CASE ConditionSubject.Roll
                 amount! = script_rnd!
@@ -183,7 +179,6 @@ END FUNCTION
 FUNCTION event_possible (row, favored_side)
     DIM port AS INTEGER
     DIM found AS INTEGER
-    DIM army AS INTEGER
     event_possible = TRUE
     SELECT CASE event_effect(row)
         CASE EventEffect.Reinforce
@@ -192,7 +187,7 @@ FUNCTION event_possible (row, favored_side)
                 IF city_army(side_capital(favored_side)) > 0 THEN
                     event_possible = TRUE
                 END IF
-                FOR army = side_first_army(favored_side) TO side_last_army(favored_side)
+                FOR army AS INTEGER = side_first_army(favored_side) TO side_last_army(favored_side)
                     IF NOT army_in_field(army) THEN
                         event_possible = TRUE
                     END IF
@@ -203,7 +198,7 @@ FUNCTION event_possible (row, favored_side)
                 event_possible = FALSE
             END IF
         CASE EventEffect.ShipsToPort
-            CALL event_delivery_port(favored_side, port, found)
+            port, found = event_delivery_port(favored_side)
             IF NOT found OR fleet_size(favored_side) >= MAX_FLEET_SHIPS THEN
                 event_possible = FALSE
             END IF
@@ -215,63 +210,53 @@ END FUNCTION
 ' The port where new ships are delivered to a side: the port of its fleet, or without a
 ' fleet in port the side's first sea port that the enemy's fleet is not in. found is FALSE when
 ' there is none.
-SUB event_delivery_port (side, port, found)
-    DIM city AS INTEGER
-    port = 0
-    found = FALSE
+FUNCTION event_delivery_port (side) RETURNS (port AS INTEGER, found AS INTEGER)
     IF fleet_size(side) > 0 AND NOT fleet_is_at_sea(side) THEN
-        port = fleet_city(side)
-        found = TRUE
-        EXIT SUB
+        RETURN fleet_city(side), TRUE
     END IF
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF navy_is_shipyard(side, city) THEN
-            port = city
-            found = TRUE
-            EXIT FOR
+            RETURN city, TRUE
         END IF
     NEXT city
-END SUB
+    RETURN 0, FALSE
+END FUNCTION
 
 ' Carries out an event's effect for the side it is good for. weight is 1 to 5, from the
 ' Balance setting. It sets event_city for a riot and event_army for a reinforcement.
 SUB event_apply (row, favored_side, weight)
-    DIM hurt_side AS INTEGER
-    DIM army AS INTEGER
     DIM first AS INTEGER
     DIM new_ships AS INTEGER
     DIM port AS INTEGER
     DIM found AS INTEGER
-    DIM amount!
-    DIM second!
     DIM capital AS INTEGER
-    hurt_side = other_side(favored_side)
-    amount! = event_amount!(row, 0)
-    second! = event_amount!(row, 1)
+    DIM hurt_side AS INTEGER = other_side(favored_side)
+    DIM amount! = event_amount!(row, 0)
+    DIM second! = event_amount!(row, 1)
     SELECT CASE event_effect(row)
         CASE EventEffect.Points
-            side_victory_points(favored_side) = side_victory_points(favored_side) + amount!
-            side_victory_points(hurt_side) = side_victory_points(hurt_side) + second!
+            side_victory_points(favored_side) += amount!
+            side_victory_points(hurt_side) += second!
             CALL side_points_not_below_zero(favored_side)
             CALL side_points_not_below_zero(hurt_side)
         CASE EventEffect.EnemyPointsTimes
-            side_victory_points(hurt_side) = amount! * side_victory_points(hurt_side)
+            side_victory_points(hurt_side) *= amount!
             CALL side_points_not_below_zero(hurt_side)
         CASE EventEffect.Cash
-            side_cash(favored_side) = side_cash(favored_side) + amount! * weight
+            side_cash(favored_side) += amount! * weight
         CASE EventEffect.Ships, EventEffect.ShipsToPort
             IF event_effect(row) = EventEffect.ShipsToPort THEN
-                CALL event_delivery_port(favored_side, port, found)
+                port, found = event_delivery_port(favored_side)
             END IF
-            fleet_size(favored_side) = fleet_size(favored_side) + amount! * weight
+            fleet_size(favored_side) += amount! * weight
             fleet_size(favored_side) = at_most(fleet_size(favored_side), MAX_FLEET_SHIPS)
             new_ships = fleet_size(favored_side) - LEN(fleet_ships$(favored_side))
-            fleet_ships$(favored_side) = fleet_ships$(favored_side) + STRING$(new_ships, SHIP_WOODEN$)
+            fleet_ships$(favored_side) += STRING$(new_ships, SHIP_WOODEN$)
             ' A fleet that was raiding is in port now, and raids no more. The original left
             ' raiding_side set, so the raid went on from port until a fleet moved (G52).
             IF event_effect(row) = EventEffect.ShipsToPort THEN
                 fleet_city(favored_side) = port
-                CALL navy_note_raiding_side
+                CALL navy_note_raiding_side()
             END IF
         CASE EventEffect.Reinforce
             ' The troops join the army in the side's capital, or else form a new army there under
@@ -281,81 +266,78 @@ SUB event_apply (row, favored_side, weight)
             capital = side_capital(favored_side)
             event_army = city_army(capital)
             IF event_army = 0 AND capital > 0 THEN
-                CALL event_new_army(favored_side, capital, event_army)
+                event_army = event_new_army(favored_side, capital)
             END IF
             IF event_army > 0 THEN
-                army_size(event_army) = army_size(event_army) + amount! * weight
+                army_size(event_army) += amount! * weight
                 army_experience(event_army) = MAX_EXPERIENCE
                 army_supply(event_army) = MAX_SUPPLY
             END IF
         CASE EventEffect.ArmiesGrow
             first = side_first_army(favored_side)
-            FOR army = first TO first + 4
+            FOR army AS INTEGER = first TO first + 4
                 IF army_size(army) > 0 AND script_rnd! > .5 THEN
                     army_size(army) = army_size(army) * amount! + second! * weight
                 END IF
             NEXT army
         CASE EventEffect.EnemyArmiesTimes
-            FOR army = side_first_army(hurt_side) TO side_last_army(hurt_side)
-                army_size(army) = amount! * army_size(army)
+            FOR army AS INTEGER = side_first_army(hurt_side) TO side_last_army(hurt_side)
+                army_size(army) *= amount!
             NEXT army
         CASE EventEffect.Experience
-            FOR army = side_first_army(favored_side) TO side_last_army(favored_side)
+            FOR army AS INTEGER = side_first_army(favored_side) TO side_last_army(favored_side)
                 IF army_experience(army) + amount! <= MAX_EXPERIENCE THEN
-                    army_experience(army) = army_experience(army) + amount!
+                    army_experience(army) += amount!
                 END IF
             NEXT army
         CASE EventEffect.CityNeutral
-            CALL event_riot_city(hurt_side, event_city)
+            event_city = event_riot_city(hurt_side)
         CASE EventEffect.None
             ' An event without an effect line only shows its texts.
     END SELECT
 END SUB
 
-' A new army of no troops in city, under the side's next commander, for a reinforcement. army is
-' 0 when no commander is left. It has acted this month, as an army raised has.
-SUB event_new_army (side, city, army)
-    CALL army_pick_commander(side, army)
+' A new army of no troops in city, under the side's next commander, for a reinforcement. Gives
+' the army, or 0 when no commander is left. It has acted this month, as an army raised has.
+FUNCTION event_new_army (side, city)
+    DIM army AS INTEGER = army_pick_commander(side)
     IF army = 0 THEN
-        EXIT SUB
+        RETURN 0
     END IF
     CALL army_appoint(army, army)
     army_size(army) = 0
     army_city(army) = city
     city_army(city) = army
     army_order(army) = ORDER_BUSY
-END SUB
+    RETURN army
+END FUNCTION
 
 ' A riot: a city that the side took from the other side, with no army in it, turns neutral.
-' city is 0 when no such city is found.
-SUB event_riot_city (side, city)
-    DIM k AS INTEGER
+' Gives the city, or 0 when no such city is found.
+FUNCTION event_riot_city (side)
     DIM candidate_city AS INTEGER
-    city = 0
     IF opt_realism = REALISM_OFF THEN
-        EXIT SUB
+        RETURN 0
     END IF
     IF side_city_count(side) = 1 THEN
-        EXIT SUB
+        RETURN 0
     END IF
-    FOR k = 1 TO 99
+    FOR k AS INTEGER = 1 TO 99
         candidate_city = 1 + INT(MAX_CITIES * script_rnd!)
         IF city_first_owner(candidate_city) <> side AND city_owner(candidate_city) = side AND city_army(candidate_city) = 0 THEN
-            city = candidate_city
             city_owner(candidate_city) = SIDE_NONE
-            EXIT SUB
+            RETURN candidate_city
         END IF
     NEXT k
-END SUB
+    RETURN 0
+END FUNCTION
 
 ' The row of the event with a name of EVENTS.DAT, in lower case. 0 when there is none.
 FUNCTION event_find (name$)
-    DIM row AS INTEGER
-    event_find = 0
-    FOR row = 1 TO event_count
+    FOR row AS INTEGER = 1 TO event_count
         IF event_name$(row) = name$ THEN
-            event_find = row
-            EXIT FUNCTION
+            RETURN row
         END IF
     NEXT row
+    RETURN 0
 END FUNCTION

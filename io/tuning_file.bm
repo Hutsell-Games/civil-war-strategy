@@ -10,7 +10,7 @@
 ' Last, the rules between knobs are checked (tuning_relations$, io/tuning_knobs.bm).
 SUB load_tuning
     tuning_error$ = ""
-    CALL tuning_defaults
+    CALL tuning_defaults()
     CALL tuning_read(SCNDIR + "TUNING.DAT")
     IF tuning_error$ = "" THEN
         CALL tuning_read(scenario_file$("TUNING.DAT"))
@@ -30,7 +30,6 @@ END SUB
 
 ' Reads one tuning file on top of the knobs as they are. Does nothing when there is no such file.
 SUB tuning_read (file$)
-    DIM file_num AS INTEGER
     DIM line_num AS INTEGER
     DIM cut AS INTEGER
     DIM text$
@@ -40,7 +39,7 @@ SUB tuning_read (file$)
     IF NOT _FILEEXISTS(file$) THEN
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN file$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND why$ = ""
         text$ = text_read_line$(file_num, line_num)
@@ -89,12 +88,11 @@ END FUNCTION
 ' game holds: the game goes on with the knobs it was saved with. An entry that cannot be set is
 ' passed over, as a knob may be gone since the game was saved.
 SUB tuning_apply_list (list$)
-    DIM rest$
     DIM item$
     DIM why$
     DIM cut AS INTEGER
-    CALL tuning_defaults
-    rest$ = list$
+    CALL tuning_defaults()
+    DIM rest$ = list$
     DO WHILE rest$ <> ""
         item$ = text_take_item$(rest$, ";")
         cut = INSTR(item$, "=")

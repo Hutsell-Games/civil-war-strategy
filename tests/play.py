@@ -104,6 +104,8 @@ CFG_FIELDS = {
     "casualty2": "0",
     "history": "0",     # 1: the game writes its events to cws.his
     "bold": "3",        # the computer's aggression, 0 to 5
+    "theme": '""',      # the theme's folder; "" names none, and #! theme picks one
+    "autosave": "0",    # 0: off, so that a run writes no autosave.sav; the game's own default is on
 }
 
 # QB64Rust's build for the browser (--target wasm): a page, run in headless Chrome by QB64Rust's
@@ -619,7 +621,7 @@ def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str 
             cmd += ["--env", f"{name}={env[name]}"]
         for name in (*script.files, *save):
             cmd += ["--save", name]
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0
     elif os.name == "nt":
         # END waits for a key event of the console; the helper gives it. The window goes on a
         # desktop that is never shown, unless CWS_SHOW_WINDOWS=1.
@@ -627,7 +629,8 @@ def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str 
         if os.environ.get("CWS_SHOW_WINDOWS") != "1":
             cmd.append("--hidden-desktop")
         cmd.append(str(game))
-        flags = subprocess.CREATE_NO_WINDOW
+        # Below-normal priority, which the game inherits from the helper, keeps the desktop responsive.
+        flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS
     else:
         # WSLg's audio relay can stop draining queued samples even with PLAY V0.
         # Use the same silent ALSA device and private runtime directory as QB64Rust's

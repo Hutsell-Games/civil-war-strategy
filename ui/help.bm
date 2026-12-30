@@ -12,7 +12,6 @@ SUB help_show
     DIM topic AS INTEGER
     DIM first AS INTEGER
     DIM last AS INTEGER
-    DIM top AS INTEGER
     DIM pressed$
     CALL help_load(lines$(), line_count)
     IF line_count = 0 THEN
@@ -20,12 +19,12 @@ SUB help_show
         COLOR COLOR_YELLOW
         LOCATE 14, 10
         PRINT "The help is the file "; HELP_FILE; ", and it is missing."
-        CALL report_wait_key
+        CALL report_wait_key()
         EXIT SUB
     END IF
     topic = 0
     CALL help_topic_lines(lines$(), line_count, topic, first, last)
-    top = first
+    DIM top AS INTEGER = first
     DO
         CALL help_draw_page(lines$(), first, last, top)
         pressed$ = key_wait$(3, LTRIM$(STR$(topic)))
@@ -43,13 +42,13 @@ SUB help_show
                     CALL help_topic_lines(lines$(), line_count, topic, first, last)
                     top = first
                 CASE KEY_DOWN$
-                    top = top + 1
+                    top += 1
                 CASE KEY_UP$
-                    top = top - 1
+                    top -= 1
                 CASE KEY_PAGE_DOWN$
-                    top = top + HELP_PAGE_ROWS
+                    top += HELP_PAGE_ROWS
                 CASE KEY_PAGE_UP$
-                    top = top - HELP_PAGE_ROWS
+                    top -= HELP_PAGE_ROWS
             END SELECT
             top = help_page_top(top, first, last)
         END IF
@@ -74,26 +73,23 @@ END FUNCTION
 
 ' The topic whose heading a line is, or 0 when it is no heading.
 FUNCTION help_topic_of (text$)
-    DIM topic AS INTEGER
-    help_topic_of = 0
-    FOR topic = 1 TO HELP_TOPICS
+    FOR topic AS INTEGER = 1 TO HELP_TOPICS
         IF RTRIM$(text$) = help_heading$(topic) THEN
-            help_topic_of = topic
-            EXIT FUNCTION
+            RETURN topic
         END IF
     NEXT topic
+    RETURN 0
 END FUNCTION
 
 ' The lines of a topic, first to last: from its heading to the line before the next heading,
 ' less the blank lines at its end. Topic 0 is the list of topics, the lines before the first
 ' heading. A topic whose heading the file does not have gives no lines: last is below first.
 SUB help_topic_lines (lines$(), line_count, topic, first, last)
-    DIM line_no AS INTEGER
     first = 1
     last = 0
     IF topic > 0 THEN
         first = 0
-        FOR line_no = 1 TO line_count
+        FOR line_no AS INTEGER = 1 TO line_count
             IF help_topic_of(lines$(line_no)) = topic THEN
                 first = line_no
                 EXIT FOR
@@ -105,7 +101,7 @@ SUB help_topic_lines (lines$(), line_count, topic, first, last)
         END IF
     END IF
     last = line_count
-    FOR line_no = first + 1 TO line_count
+    FOR line_no AS INTEGER = first + 1 TO line_count
         IF help_topic_of(lines$(line_no)) > 0 THEN
             last = line_no - 1
             EXIT FOR
@@ -115,7 +111,7 @@ SUB help_topic_lines (lines$(), line_count, topic, first, last)
         IF RTRIM$(lines$(last)) <> "" THEN
             EXIT DO
         END IF
-        last = last - 1
+        last -= 1
     LOOP
 END SUB
 
@@ -128,7 +124,6 @@ END FUNCTION
 ' Draws a page of the help: the topic's lines from top, its headings in yellow, and the keys
 ' at the bottom. A topic longer than a page says which of its lines the page starts on.
 SUB help_draw_page (lines$(), first, last, top)
-    DIM line_no AS INTEGER
     DIM bottom AS INTEGER
     CLS
     IF last < first THEN
@@ -138,7 +133,7 @@ SUB help_draw_page (lines$(), first, last, top)
     END IF
     bottom = top + HELP_PAGE_ROWS - 1
     bottom = at_most(bottom, last)
-    FOR line_no = top TO bottom
+    FOR line_no AS INTEGER = top TO bottom
         COLOR COLOR_GRAY
         IF help_topic_of(lines$(line_no)) > 0 THEN
             COLOR COLOR_YELLOW

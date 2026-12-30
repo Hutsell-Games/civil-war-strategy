@@ -1,5 +1,5 @@
 # A whole game as the Union side, which only ends each turn; the computer plays the Rebel side.
-# A digest at each of the 14 main menus, at Game Over and at the title menus.
+# A digest at each of the 14 main menus, at the victory picture, at Game Over and at the title menus.
 # Written by tests/make_scripts.py.
 #! seed 1863
 #! cfg side=1 history=1 bold=0 difficult=5 graf=1 realism=0 randbal=3
@@ -29,7 +29,12 @@ digest
 text e
 end
 
-# The game ends. The Hall of Fame asks for the commander's name.
+# The game ends: the winner's picture, and "press a key" before the Hall of Fame.
+play until 1:H
+digest
+key space
+
+# The Hall of Fame asks for the commander's name.
 play until 4
 text Tester
 key enter

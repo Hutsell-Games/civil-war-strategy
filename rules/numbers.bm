@@ -1,5 +1,10 @@
 ' Small helpers for INTEGER values: holding one within limits, and stepping through a range.
 ' A SINGLE passed to them is rounded, so a SINGLE value keeps its own comparison.
+' A module (QB64Rust's MODULES extension): cws.bas and tests/rules_test.bas import it.
+MODULE Numbers
+EXPORT at_least, at_most, kept_between, cycle_next
+
+DEFINT A-Z
 
 ' value, or lowest when value is below it.
 FUNCTION at_least (value, lowest)

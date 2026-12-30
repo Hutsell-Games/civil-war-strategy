@@ -84,3 +84,16 @@ Built and reverted (user, 2026-11-14). `docs\archived\devnotes-completed.md`, "D
 - **Why not.** The computer's side is always `other_side(current_side)`, so nothing in play
   changes. It added a parameter to all 10 calls of `city_nearby_enemy_strength` for no need the
   game has.
+
+## Deleting a game's autosave when the game ends
+
+Proposed in the code review of 2026-12-11 (finding 1); not done (user, 2026-12-11: "put into
+not doing").
+
+- **The change.** When a game ends, delete `autosave.sav` (in `victory_won` or `end_game`), so
+  that the title's Resume Saved Game, which comes right after the Hall of Fame, no longer offers
+  the game's last turn.
+- **Why not.** Keeping it is the design of autosave (user, 2026-12-10; `docs\devnotes.md`, U44):
+  a game that has ended keeps its autosave until the next game begins. Loading it and ending
+  the game again counts its battles twice and may enter the Hall of Fame again, as a manual
+  save always could.

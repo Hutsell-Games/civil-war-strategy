@@ -2,13 +2,21 @@
 ' io/tuning_file.bm), by the script hooks (io/script.bm), and by the events' messages
 ' (ui/events.bm, text_replace$). The two readers read their lines,
 ' split them at = and word their errors with the same helpers, so the files behave alike.
+' A module (QB64Rust's MODULES extension): cws.bas and tests/rules_test.bas import it.
+' text_without_bom$ is its own helper, not exported.
+MODULE Text
+EXPORT text_take_item, text_read_line, text_key_value, text_line_error, text_trim
+EXPORT text_unquote, text_is_number, text_last_space, text_replace
+
+DEFINT A-Z
+CONST FALSE = 0
+CONST TRUE = -1
 
 ' The first item of the list rest$: the text before the first sep$, which may be longer than one
 ' character. rest$ loses the item and its sep$. Without a sep$ the item is all of rest$, and rest$
 ' is left empty.
 FUNCTION text_take_item$ (rest$, sep$)
-    DIM cut AS INTEGER
-    cut = INSTR(rest$, sep$)
+    DIM cut AS INTEGER = INSTR(rest$, sep$)
     IF cut = 0 THEN
         text_take_item$ = rest$
         rest$ = ""
@@ -31,7 +39,7 @@ END FUNCTION
 FUNCTION text_read_line$ (file_num, line_num)
     DIM text$
     LINE INPUT #file_num, text$
-    line_num = line_num + 1
+    line_num += 1
     IF line_num = 1 THEN
         text$ = text_without_bom$(text$)
     END IF
@@ -41,8 +49,7 @@ END FUNCTION
 ' Splits a line "key = value" at its first =. key$ is in lower case, and both are without the
 ' spaces and tabs around them. FALSE, and key$ and value$ left alone, when the line has no =.
 FUNCTION text_key_value (text$, key$, value$)
-    DIM cut AS INTEGER
-    cut = INSTR(text$, "=")
+    DIM cut AS INTEGER = INSTR(text$, "=")
     text_key_value = (cut > 0)
     IF cut > 0 THEN
         key$ = LCASE$(text_trim$(LEFT$(text$, cut - 1)))
@@ -57,21 +64,19 @@ END FUNCTION
 
 ' A text without the spaces and tabs at its start and end. _TRIM$ takes off spaces only.
 FUNCTION text_trim$ (text$)
-    DIM first AS INTEGER
-    DIM last AS INTEGER
-    first = 1
-    last = LEN(text$)
+    DIM first AS INTEGER = 1
+    DIM last AS INTEGER = LEN(text$)
     DO WHILE first <= last
         IF MID$(text$, first, 1) <> " " AND MID$(text$, first, 1) <> CHR$(9) THEN
             EXIT DO
         END IF
-        first = first + 1
+        first += 1
     LOOP
     DO WHILE last >= first
         IF MID$(text$, last, 1) <> " " AND MID$(text$, last, 1) <> CHR$(9) THEN
             EXIT DO
         END IF
-        last = last - 1
+        last -= 1
     LOOP
     text_trim$ = MID$(text$, first, last - first + 1)
 END FUNCTION
@@ -90,17 +95,16 @@ END FUNCTION
 ' Whether a text is a number as the file writes one: digits, at most one point, and a minus
 ' sign only at the start.
 FUNCTION text_is_number (text$)
-    DIM position AS INTEGER
     DIM digits AS INTEGER
     DIM points AS INTEGER
     DIM c$
     text_is_number = FALSE
-    FOR position = 1 TO LEN(text$)
+    FOR position AS INTEGER = 1 TO LEN(text$)
         c$ = MID$(text$, position, 1)
         IF c$ >= "0" AND c$ <= "9" THEN
-            digits = digits + 1
+            digits += 1
         ELSEIF c$ = "." THEN
-            points = points + 1
+            points += 1
         ELSEIF c$ <> "-" OR position > 1 THEN
             EXIT FUNCTION
         END IF
@@ -112,22 +116,18 @@ END FUNCTION
 
 ' The place of the last space in a text. 0 when it has none.
 FUNCTION text_last_space (text$)
-    DIM position AS INTEGER
-    text_last_space = 0
-    FOR position = LEN(text$) TO 1 STEP -1
+    FOR position AS INTEGER = LEN(text$) TO 1 STEP -1
         IF MID$(text$, position, 1) = " " THEN
-            text_last_space = position
-            EXIT FUNCTION
+            RETURN position
         END IF
     NEXT position
+    RETURN 0
 END FUNCTION
 
 ' text$ with with$ in place of every find$.
 FUNCTION text_replace$ (text$, find$, with$)
-    DIM at AS INTEGER
-    DIM result$
-    result$ = text$
-    at = INSTR(result$, find$)
+    DIM result$ = text$
+    DIM at AS INTEGER = INSTR(result$, find$)
     DO WHILE at > 0
         result$ = LEFT$(result$, at - 1) + with$ + MID$(result$, at + LEN(find$))
         at = INSTR(at + LEN(with$), result$, find$)

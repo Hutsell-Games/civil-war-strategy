@@ -1,4 +1,4 @@
-digest 17BDB0E2646C36E6
+digest FBA65A19FFA1D174
 digest 56159313ACE26D14
 screen-state 1
 pages 1 display 0 write 0 read 0
@@ -5314,4 +5314,4 @@ p 00*2 0A*1053 00*225
 p 00*1280
 = 78
 end
-file CWS.CFG F3C77DBA5A69C61E
+file CWS.CFG A7696585567D777A

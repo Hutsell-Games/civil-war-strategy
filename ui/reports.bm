@@ -5,23 +5,18 @@
 ' are the rules VICTORY_YEAR to VICTORY_FORCE_RATIO, whose numbers are 2 to 6: a row is its rule
 ' less 1.
 SUB menu_victory_conditions
-    DIM time_text$
-    DIM cities_text$
-    DIM income_text$
-    DIM ratio_text$
-    DIM rule AS INTEGER
     DIM start_option AS INTEGER
-    cities_text$ = STR$(victory_percent_of_cities#(ABS(victory_rule(VICTORY_CITIES)))) + "% Cities"
-    income_text$ = STR$(ABS(victory_rule(VICTORY_INCOME))) + "% Total Income"
-    time_text$ = "Time: " + month_name$(victory_rule(VICTORY_MONTH)) + STR$(ABS(victory_rule(VICTORY_YEAR)))
-    ratio_text$ = RTRIM$(STR$(ABS(victory_rule(VICTORY_FORCE_RATIO)))) + ":1 Force Ratio"
+    DIM cities_text$ = STR$(victory_percent_of_cities#(ABS(victory_rule(VICTORY_CITIES)))) + "% Cities"
+    DIM income_text$ = STR$(ABS(victory_rule(VICTORY_INCOME))) + "% Total Income"
+    DIM time_text$ = "Time: " + month_name$(victory_rule(VICTORY_MONTH)) + STR$(ABS(victory_rule(VICTORY_YEAR)))
+    DIM ratio_text$ = RTRIM$(STR$(ABS(victory_rule(VICTORY_FORCE_RATIO)))) + ":1 Force Ratio"
     COLOR COLOR_WHITE
     LOCATE 1, 1
     PRINT "Press ENTER to toggle ending conditions";
     COLOR theme_prompt
     PRINT TAB(65); "ESC when done"
     DO
-        FOR rule = 2 TO 6
+        FOR rule AS INTEGER = 2 TO 6
             IF victory_rule(rule) > 0 THEN
                 menu_text$(rule - 1) = CHR$(251) + " " ' Checkmark
             ELSE
@@ -29,11 +24,11 @@ SUB menu_victory_conditions
             END IF
         NEXT rule
         menu_text$(0) = "Victory Conditions"
-        menu_text$(1) = menu_text$(1) + time_text$
-        menu_text$(2) = menu_text$(2) + cities_text$
-        menu_text$(3) = menu_text$(3) + income_text$
-        menu_text$(4) = menu_text$(4) + "Capital Captured"
-        menu_text$(5) = menu_text$(5) + ratio_text$
+        menu_text$(1) += time_text$
+        menu_text$(2) += cities_text$
+        menu_text$(3) += income_text$
+        menu_text$(4) += "Capital Captured"
+        menu_text$(5) += ratio_text$
         menu_text$(6) = "DONE"
         menu_color = theme_menu_pick
         menu_item_count = 6
@@ -50,7 +45,7 @@ SUB menu_victory_conditions
         END SELECT
     LOOP
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB
 
 ' Opens the Information menu, shows the chosen report and redraws the map afterward.
@@ -74,39 +69,35 @@ SUB menu_report (side)
         CASE 2
             CALL report_armies(other_side(side))
         CASE 3
-            CALL report_cities
+            CALL report_cities()
         CASE 4
-            CALL report_force_summary
+            CALL report_force_summary()
         CASE 5
-            CALL report_intelligence
+            CALL report_intelligence()
         CASE 6
-            CALL report_battle_summary
+            CALL report_battle_summary()
         CASE 7
-            CALL report_recap
+            CALL report_recap()
     END SELECT
     CLS
-    CALL draw_map
+    CALL draw_map()
 END SUB
 
 '                               Army Report
 SUB report_armies (side)
-    DIM army AS INTEGER
-    DIM ship AS INTEGER
-    DIM side_color AS INTEGER
-    DIM total_points AS INTEGER
     DIM percent AS INTEGER
     DIM total_troops AS INTEGER
     DIM ironclads AS INTEGER
     DIM row AS INTEGER
     CLS
     LOCATE 1, 1
-    side_color = side_bright_color(side)
+    DIM side_color AS INTEGER = side_bright_color(side)
     COLOR side_color
     PRINT " Report for "; side_name$(side); " Forces"; TAB(30); month_name$(turn_month); ","; turn_year; TAB(49);
     COLOR COLOR_YELLOW
     PRINT " Victory Points "; side_victory_points(side);
     side_color = side_color_of(side)
-    total_points = side_victory_points(side) + side_victory_points(other_side(side))
+    DIM total_points AS INTEGER = side_victory_points(side) + side_victory_points(other_side(side))
     IF total_points > 0 THEN
         percent = (side_victory_points(side) / total_points) * 100
         PRINT "("; percent; " %)";
@@ -129,12 +120,12 @@ SUB report_armies (side)
     COLOR COLOR_LIGHT_CYAN
     PRINT " #      Name             Size  Location   Ldr Exp Suply Move To"
     total_troops = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         COLOR side_color
         IF NOT army_in_city(army) THEN
             _CONTINUE
         END IF
-        total_troops = total_troops + army_size(army)
+        total_troops += army_size(army)
         PRINT army; TAB(5); army_name$(army); TAB(25);
         row = CSRLIN
         CALL print_army_size(army)
@@ -160,9 +151,9 @@ SUB report_armies (side)
     PRINT " "; STRING$(70, 196) ' Horizontal line
     PRINT " "; side_name$(side); " NAVY has "; fleet_size(side); " ship(s) ";
     ironclads = 0
-    FOR ship = 1 TO fleet_size(side)
+    FOR ship AS INTEGER = 1 TO fleet_size(side)
         IF MID$(fleet_ships$(side), ship, 1) = SHIP_IRONCLAD$ THEN
-            ironclads = ironclads + 1
+            ironclads += 1
         END IF
     NEXT ship
     IF ironclads > 0 THEN
@@ -182,7 +173,7 @@ SUB report_armies (side)
     END IF
     LINE (0, 0)-(DRAW_RIGHT, 449), 15, B
     LINE (0, 62)-(DRAW_RIGHT, 62), 15
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 ' One city's line of the city report, at the row and in the column given (1 or 41): its
@@ -205,7 +196,6 @@ END SUB
 
 '                               City Report
 SUB report_cities
-    DIM city AS INTEGER
     CLS
     LOCATE 1, 1
     COLOR COLOR_YELLOW
@@ -214,11 +204,11 @@ SUB report_cities
     PRINT " #    City       Control   Value"; TAB(41); " #    City       Control   Value"
     LINE (1, 30)-(630, 30), 15
     ' Two columns, each with half the cities.
-    FOR city = 1 TO MAX_CITIES \ 2
+    FOR city AS INTEGER = 1 TO MAX_CITIES \ 2
         CALL report_city_line(city, 2 + city, 1)
     NEXT city
 
-    FOR city = MAX_CITIES \ 2 + 1 TO MAX_CITIES
+    FOR city AS INTEGER = MAX_CITIES \ 2 + 1 TO MAX_CITIES
         CALL report_city_line(city, 2 + city - MAX_CITIES \ 2, 41)
     NEXT city
     LINE (1, 360)-(630, 360), 15
@@ -232,72 +222,66 @@ SUB report_cities
     COLOR COLOR_RED
     PRINT side_name$(SIDE_NONE); TAB(12); MAX_CITIES - side_city_count(SIDE_UNION) - side_city_count(SIDE_REBEL)
     LINE (1, 382)-(630, 382), 15
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 '                               Intelligence
 SUB report_intelligence
-    DIM army AS INTEGER
     DIM box_width AS INTEGER
-    DIM j AS INTEGER
-    DIM side_color AS INTEGER
-    DIM x AS INTEGER
-    DIM y AS INTEGER
-    side_color = side_color_of(current_side)
-    CALL draw_map
-    FOR army = side_first_army(current_side) TO side_last_army(current_side)
+    DIM column AS INTEGER
+    DIM row AS INTEGER
+    DIM side_color AS INTEGER = side_color_of(current_side)
+    CALL draw_map()
+    FOR army AS INTEGER = side_first_army(current_side) TO side_last_army(current_side)
         ' An army on the train has no city to show. The original placed it by city 0, off
         ' the screen, which stopped the game (U17).
         IF army_in_city(army) THEN
             COLOR side_color
-            x = city_x(army_city(army))
-            y = city_y(army_city(army))
             box_width = 10
             IF army_size(army) < 1000 THEN
                 box_width = 9
             END IF
-            x = x / 8 - 2
-            y = y / 16
-            y = at_most(y, 26)
-            FOR j = 0 TO 3
-                LOCATE y + j, x
+            ' The box's text cell, from the city's pixels.
+            column = city_x(army_city(army)) / 8 - 2
+            row = city_y(army_city(army)) / 16
+            row = at_most(row, 26)
+            FOR box_line AS INTEGER = 0 TO 3
+                LOCATE row + box_line, column
                 PRINT SPACE$(box_width);
-            NEXT j
-            LOCATE y, x
+            NEXT box_line
+            LOCATE row, column
             PRINT "Siz:";
             CALL print_army_size(army)
-            LOCATE y + 1, x
+            LOCATE row + 1, column
             PRINT "Ldr:"; army_leader_rating(army)
-            LOCATE y + 2, x
+            LOCATE row + 2, column
             PRINT "Xpr:"; army_experience(army)
-            LOCATE y + 3, x
+            LOCATE row + 3, column
             PRINT "Sup:"; army_supply(army);
-            LINE (8 * (x - 1) - 1, 16 * (y - 1) - 1)-(8 * (x + box_width - 1) + 1, 16 * (y + 3) + 1), 15, B
+            LINE (8 * (column - 1) - 1, 16 * (row - 1) - 1)-(8 * (column + box_width - 1) + 1, 16 * (row + 3) + 1), 15, B
             CALL wait_seconds(1)
         END IF
     NEXT army
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 '                               Force Summary
 SUB report_force_summary
-    DIM city AS INTEGER
-    DIM army AS INTEGER
     DIM side_color AS INTEGER
     DIM city_troops(MAX_CITIES)
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_army(city) > 0 THEN
-            FOR army = 1 TO MAX_ARMIES
+            FOR army AS INTEGER = 1 TO MAX_ARMIES
                 IF army_city(army) = city THEN
-                    city_troops(city) = city_troops(city) + army_size(army)
+                    city_troops(city) += army_size(army)
                 END IF
             NEXT army
         END IF
     NEXT city
 
     CLS
-    CALL draw_map
-    FOR city = 1 TO MAX_CITIES
+    CALL draw_map()
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_troops(city) > 0 THEN
             side_color = side_color_of(city_owner(city))
             COLOR side_color
@@ -308,7 +292,7 @@ SUB report_force_summary
     COLOR COLOR_YELLOW
     LOCATE 1, 20
     PRINT "Total Forces in Cities (100's)"
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 '                               Battle Report
@@ -323,14 +307,13 @@ SUB report_battle_summary
     CALL report_battle_totals(11, "THIS WAR", side_battles_won(SIDE_UNION), side_battles_won(SIDE_REBEL), side_casualties&(SIDE_UNION), side_casualties&(SIDE_REBEL))
     ' Below, the same for every game played on this machine.
     CALL report_battle_totals(19, "ALL GAMES", all_battles_won&(SIDE_UNION), all_battles_won&(SIDE_REBEL), all_casualties&(SIDE_UNION), all_casualties&(SIDE_REBEL))
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 ' One box of the battle summary, its title at text row title_row: the battles each side won,
 ' and the men it lost. The losses are in hundreds, and the box shows thousands.
 SUB report_battle_totals (title_row, title$, union_won&, rebel_won&, union_lost&, rebel_lost&)
-    DIM y AS INTEGER
-    y = 16 * title_row
+    DIM y AS INTEGER = 16 * title_row
     LOCATE title_row, 27
     PRINT title$
     LINE (200, y)-(400, y + 54), 15, B
@@ -358,10 +341,9 @@ END SUB
 SUB report_recap
     DIM line_count AS INTEGER
     DIM history_line$
-    DIM file_num AS INTEGER
     CLS
     line_count = 0
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, HISTORY_FILE
     DO WHILE NOT EOF(file_num)
         LINE INPUT #file_num, history_line$
@@ -380,13 +362,13 @@ SUB report_recap
         END IF
         LOCATE BOTTOM_ROW, 1
         PRINT history_line$
-        line_count = line_count + 1
+        line_count += 1
         IF line_count > 27 THEN
             CALL wait_seconds(.4)
         END IF
     LOOP
     CLOSE #file_num
-    CALL report_wait_key
+    CALL report_wait_key()
 END SUB
 
 ' Prints the report's key prompt and waits at the script hook shared by report screens.
@@ -401,7 +383,6 @@ END SUB
 SUB check_map_links
     DIM unresolved AS INTEGER
     DIM fixed AS INTEGER
-    DIM route AS INTEGER
     DIM count AS INTEGER
     DIM added(MAX_CITIES * MAX_ROADS) AS INTEGER
     DIM from_city(MAX_CITIES * MAX_ROADS) AS INTEGER
@@ -411,12 +392,12 @@ SUB check_map_links
     CALL city_fix_return_routes(count, added(), from_city(), to_city())
     unresolved = 0
     fixed = 0
-    FOR route = 1 TO count
+    FOR route AS INTEGER = 1 TO count
         IF added(route) THEN
             PRINT "+ Adding return route from "; city_name$(from_city(route)); " to "; city_name$(to_city(route))
-            fixed = fixed + 1
+            fixed += 1
         ELSE
-            unresolved = unresolved + 1
+            unresolved += 1
             PRINT "Error in CITIES.GRD entry for city #"; from_city(route); city_name$(from_city(route)); ": no return route to "; city_name$(to_city(route))
             CALL wait_seconds(1)
         END IF

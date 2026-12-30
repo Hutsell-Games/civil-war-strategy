@@ -1,4 +1,4 @@
-' The rules of the armies. They draw nothing. The screens of drill and detach are in ui/army.bm
+' The rules of the armies. The screens of drill and detach are in ui/army.bm
 ' and commands/army.bm, and call these. In order: the slots and sides, the sides'
 ' strength, drill and detach. Combining is in rules/army/combine.bm, the leaders in
 ' rules/army/leaders.bm, raising and recruiting in rules/army/recruit.bm, and supply in
@@ -36,7 +36,7 @@ FUNCTION other_side (side)
     END IF
 END FUNCTION
 
-' The computer plays the side: a one-player game, and not the side whose turn it is. Gives -1
+' The side the computer plays: a one-player game, and not the side whose turn it is. Gives -1
 ' or 0, as a comparison does.
 FUNCTION side_is_computers (side)
     side_is_computers = (opt_players = PLAYERS_ONE AND side <> current_side)
@@ -47,15 +47,14 @@ FUNCTION army_is_computers (army)
     army_is_computers = side_is_computers(army_side(army))
 END FUNCTION
 
-' The state that army_city() and army_order() hold, by name. Each gives -1 or 0, as a comparison
-' does. An army is in a city, on its side's train, or gone. army_city() is 0 for an empty slot
-' and for the army on the train, so army_in_city is FALSE for both; army_in_field tells them
-' apart.
+' The state that army_city() and army_order() hold, by name. Each gives -1 or 0. An army is
+' in a city, on its side's train, or gone. army_city() is 0 for an empty slot and for the
+' army on the train, so army_in_city is FALSE for both; army_in_field tells them apart.
 FUNCTION army_in_city (army)
     army_in_city = (army_city(army) > 0)
 END FUNCTION
 
-' The army's order is a city to move to, not ORDER_NONE, ORDER_BUSY or ORDER_DONE.
+' The army's order is a city to move to.
 FUNCTION army_has_move (army)
     army_has_move = (army_order(army) > 0)
 END FUNCTION
@@ -89,7 +88,7 @@ END SUB
 
 ' The army takes the supplies of army from, up to MAX_SUPPLY. from keeps its own.
 SUB army_take_supplies (army, from)
-    army_supply(army) = army_supply(army) + army_supply(from)
+    army_supply(army) += army_supply(from)
     army_supply(army) = at_most(army_supply(army), MAX_SUPPLY)
 END SUB
 
@@ -109,12 +108,11 @@ END FUNCTION
 ' strength ratio times the side's troops, which turn_boost_computer_short_of_cities raises by .7
 ' when the computer holds few cities.
 FUNCTION side_troops (side)
-    DIM army AS INTEGER
     DIM troops AS INTEGER
     troops = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_city(army) THEN
-            troops = troops + army_size(army)
+            troops += army_size(army)
         END IF
     NEXT army
     side_troops = troops
@@ -123,12 +121,11 @@ END FUNCTION
 ' A side's troops in hundreds in the field: the armies that hold a city or ride the side's train
 ' (army_in_field). The victory rules count these.
 FUNCTION side_field_troops (side)
-    DIM army AS INTEGER
     DIM troops AS INTEGER
     troops = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_field(army) THEN
-            troops = troops + army_size(army)
+            troops += army_size(army)
         END IF
     NEXT army
     side_field_troops = troops
@@ -137,12 +134,11 @@ END FUNCTION
 ' A side's strength in thousands of troops: a tenth of each army's size in hundreds, rounded at
 ' each step as the sum is an INTEGER. The computer plays by it.
 FUNCTION side_strength (side)
-    DIM army AS INTEGER
     DIM strength AS INTEGER
     strength = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_field(army) THEN
-            strength = strength + .1 * army_size(army)
+            strength += .1 * army_size(army)
         END IF
     NEXT army
     side_strength = strength
@@ -150,12 +146,11 @@ END FUNCTION
 
 ' How many of a side's armies are in a city. The army on its train is not counted.
 FUNCTION side_armies_in_cities (side)
-    DIM army AS INTEGER
     DIM army_count AS INTEGER
     army_count = 0
-    FOR army = side_first_army(side) TO side_last_army(side)
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
         IF army_in_city(army) THEN
-            army_count = army_count + 1
+            army_count += 1
         END IF
     NEXT army
     side_armies_in_cities = army_count
@@ -170,21 +165,17 @@ END FUNCTION
 ' Whether Army Drill would drill an army: the side has an army with no order that drill can still
 ' improve. The Commands menu shows Army Drill as "-" otherwise.
 FUNCTION side_can_drill (side)
-    DIM army AS INTEGER
-    side_can_drill = FALSE
-    FOR army = side_first_army(side) TO side_last_army(side)
-        IF army_is_idle(army) THEN
-            IF army_can_drill(army) THEN
-                side_can_drill = TRUE
-                EXIT FUNCTION
-            END IF
+    FOR army AS INTEGER = side_first_army(side) TO side_last_army(side)
+        IF army_is_idle(army) _ANDALSO army_can_drill(army) THEN
+            RETURN TRUE
         END IF
     NEXT army
+    RETURN FALSE
 END FUNCTION
 
 ' A month of drill: one more level of experience, and the army is busy for the month.
 SUB army_drill (army)
-    army_experience(army) = army_experience(army) + 1
+    army_experience(army) += 1
     army_order(army) = ORDER_BUSY
 END SUB
 
@@ -202,10 +193,10 @@ END FUNCTION
 ' The new army takes the slot's leader and the old army's experience.
 SUB army_detach (army, city, army_slot)
     army_supply(army_slot) = detach_share# * army_supply(army)
-    army_supply(army) = army_supply(army) - army_supply(army_slot)
+    army_supply(army) -= army_supply(army_slot)
     army_supply(army) = at_least(army_supply(army), 0)
     army_size(army_slot) = detach_share# * army_size(army)
-    army_size(army) = army_size(army) - army_size(army_slot)
+    army_size(army) -= army_size(army_slot)
     army_city(army_slot) = city
     army_experience(army_slot) = army_experience(army)
     army_order(army_slot) = ORDER_NONE

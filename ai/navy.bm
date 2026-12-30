@@ -51,22 +51,18 @@ END SUB
 ' The computer's choice of a port to sail to, from its list of count ports.
 FUNCTION ai_pick_port (side, ports(), count)
     DIM best AS INTEGER
-    DIM entry AS INTEGER
     DIM port AS INTEGER
-    DIM enemy_side AS INTEGER
-    enemy_side = other_side(side)
+    DIM enemy_side AS INTEGER = other_side(side)
     best = 0
-    FOR entry = 1 TO count
+    FOR entry AS INTEGER = 1 TO count
         port = ports(entry)
         IF city_owner(port) = SIDE_NONE THEN
             _CONTINUE
         END IF
 
-        IF port = fleet_city(enemy_side) THEN
-            IF fleet_size(side) >= fleet_size(enemy_side) AND RND > .1 THEN
-                ai_pick_port = port
-                EXIT FUNCTION
-            END IF
+        IF port = fleet_city(enemy_side) _ANDALSO (fleet_size(side) >= fleet_size(enemy_side) AND RND > .1) THEN
+            ai_pick_port = port
+            EXIT FUNCTION
         END IF
         IF city_owner(port) <> side THEN
             best = entry
@@ -85,10 +81,8 @@ FUNCTION ai_pick_port (side, ports(), count)
     ' A Rebel fleet off Philadelphia holds its place half the time: its own port, so it does not
     ' sail (navy_sail_to). The original set the menu's row to 30, which read a 0, and city 0
     ' does not sail either.
-    IF side = SIDE_REBEL AND fleet_city(SIDE_REBEL) = AI_REBEL_HOLD_CITY THEN
-        IF RND > .5 THEN
-            ai_pick_port = AI_REBEL_HOLD_CITY
-        END IF
+    IF (side = SIDE_REBEL AND fleet_city(SIDE_REBEL) = AI_REBEL_HOLD_CITY) _ANDALSO RND > .5 THEN
+        ai_pick_port = AI_REBEL_HOLD_CITY
     END IF
 END FUNCTION
 
@@ -97,12 +91,11 @@ END FUNCTION
 ' again before each action (ai_navy_adjust). An action may ask for another, for example after
 ' a ship is built.
 SUB ai_navy_carry_out (side, order AS NavyOrder)
-    DIM action AS NavyOrder
     DIM quit AS INTEGER
     DIM again AS INTEGER
-    action = order
+    DIM action AS NavyOrder = order
     CALL ai_navy_first_action(side, action)
-    CALL draw_ai_navy_color
+    CALL draw_ai_navy_color()
     DO
         CALL navy_mark_side(side)
         quit = FALSE
@@ -132,10 +125,8 @@ END SUB
 ' again is TRUE when a ship was built, or when the cash or a fleet at sea prevented it.
 SUB ai_navy_build (side, again)
     DIM ship$
-    DIM cost AS INTEGER
     DIM cities(MAX_CITIES) AS INTEGER
     DIM count AS INTEGER
-    DIM choice AS INTEGER
     again = FALSE
     IF NOT navy_can_build(side) THEN
         EXIT SUB
@@ -147,7 +138,7 @@ SUB ai_navy_build (side, again)
     IF navy_has_ironclads AND side_cash(side) >= ship_cost(SHIP_IRONCLAD$) THEN
         ship$ = SHIP_IRONCLAD$
     END IF
-    cost = ship_cost(ship$)
+    DIM cost AS INTEGER = ship_cost(ship$)
 
     CALL navy_add_ship(side, ship$, cost)
     IF fleet_size(side) > 1 THEN
@@ -156,7 +147,7 @@ SUB ai_navy_build (side, again)
         EXIT SUB
     END IF
     CALL navy_list_shipyards(side, cities(), count)
-    choice = 1 + INT(count * RND)
+    DIM choice AS INTEGER = 1 + INT(count * RND)
     IF count < 1 THEN
         CALL navy_cancel_new_fleet(side)
         EXIT SUB
@@ -207,7 +198,7 @@ SUB ai_navy_sail (side, again)
         EXIT SUB
     END IF
     IF NOT fleet_exists(side) THEN
-        CALL navy_say_no_ships
+        CALL navy_say_no_ships()
         again = TRUE
         EXIT SUB
     END IF
@@ -228,7 +219,7 @@ SUB ai_navy_sail (side, again)
     IF fleets_meet THEN
         CALL navy_combat_auto(side)
     END IF
-    CALL navy_finish_move
+    CALL navy_finish_move()
 END SUB
 
 ' Raid, for the computer: the fleet goes to sea to raid commerce. The fleets fight if the
@@ -246,10 +237,10 @@ SUB ai_navy_raid (side, again)
     CALL navy_start_raid(side)
     IF fleets_meet THEN
         CALL navy_combat_auto(side)
-        CALL navy_finish_move
+        CALL navy_finish_move()
         EXIT SUB
     END IF
-    CALL navy_redraw_map
+    CALL navy_redraw_map()
 END SUB
 
 ' Invasion, for the computer: a ship lands a new army. With no commander left it lands
@@ -291,9 +282,7 @@ SUB ai_navy_adjust (side, action AS NavyOrder, quit)
     IF NOT fleet_exists(side) AND action = NavyOrder.Sail THEN
         action = NavyOrder.Build
     END IF
-    IF navy_can_invade(side) THEN
-        IF city_nearby_enemy_strength(fleet_city(side)) < 100 THEN
-            action = NavyOrder.Invade
-        END IF
+    IF navy_can_invade(side) _ANDALSO city_nearby_enemy_strength(fleet_city(side)) < 100 THEN
+        action = NavyOrder.Invade
     END IF
 END SUB

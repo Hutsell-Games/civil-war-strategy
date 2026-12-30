@@ -53,11 +53,10 @@ END FUNCTION
 ' The sea ports where the side can start a fleet, in the map's order: its own, without the
 ' port the other side's fleet lies off.
 SUB navy_list_shipyards (side, cities(), count)
-    DIM city AS INTEGER
     count = 0
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF navy_is_shipyard(side, city) THEN
-            count = count + 1
+            count += 1
             cities(count) = city
         END IF
     NEXT city
@@ -65,11 +64,10 @@ END SUB
 
 ' The sea ports the side's fleet can sail to, in the map's order: all but the one it lies off.
 SUB navy_list_ports (side, cities(), count)
-    DIM city AS INTEGER
     count = 0
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_port_type(city) > PORT_RIVER AND fleet_city(side) <> city THEN
-            count = count + 1
+            count += 1
             cities(count) = city
         END IF
     NEXT city
@@ -133,7 +131,7 @@ END SUB
 
 ' Removes the last ship in the fleet's list and clears the fleet when no ships remain.
 SUB navy_remove_ship (side)
-    fleet_size(side) = fleet_size(side) - 1
+    fleet_size(side) -= 1
     IF fleet_size(side) > 0 THEN
         fleet_ships$(side) = LEFT$(fleet_ships$(side), fleet_size(side))
     ELSE
@@ -153,21 +151,21 @@ END FUNCTION
 ' first in fleet_ships$. A fleet that had ships pays cost now; a new one pays in
 ' navy_found_fleet, when its port is known.
 SUB navy_add_ship (side, ship$, cost)
-    fleet_size(side) = fleet_size(side) + 1
+    fleet_size(side) += 1
     IF ship$ = SHIP_WOODEN$ THEN
-        fleet_ships$(side) = fleet_ships$(side) + ship$
+        fleet_ships$(side) += ship$
     ELSE
         fleet_ships$(side) = ship$ + fleet_ships$(side)
     END IF
     IF fleet_size(side) > 1 THEN
-        side_cash(side) = side_cash(side) - cost
+        side_cash(side) -= cost
     END IF
 END SUB
 
 ' A new fleet of one ship in port city, for cost.
 SUB navy_found_fleet (side, city, cost)
     fleet_city(side) = city
-    side_cash(side) = side_cash(side) - cost
+    side_cash(side) -= cost
     fleet_size(side) = 1
 END SUB
 
@@ -178,59 +176,57 @@ SUB navy_cancel_new_fleet (side)
     fleet_ships$(side) = ""
 END SUB
 
-' Attack on the army in the city the fleet lies off: losses of its troops, in hundreds, and some
-' of its supplies. The army keeps at least 100 troops.
-SUB navy_bombard_army (side, army, losses)
-    DIM loss_rate!
+' Attack on the army in the city the fleet lies off: it loses troops and some of its supplies.
+' Gives the troops lost, in hundreds. The army keeps at least 100 troops.
+FUNCTION navy_bombard_army (side, army)
+    DIM losses AS INTEGER
     DIM supply_loss AS INTEGER
-    loss_rate! = bombard_loss_per_ship# * fleet_size(side) + bombard_loss_spread# * RND
+    DIM loss_rate! = bombard_loss_per_ship# * fleet_size(side) + bombard_loss_spread# * RND
     losses = army_size(army) * loss_rate!
     losses = at_least(losses, 1)
     supply_loss = .5 * fleet_size(side) + 1
     supply_loss = at_most(supply_loss, army_supply(army))
-    army_supply(army) = army_supply(army) - supply_loss
-    army_size(army) = army_size(army) - losses
+    army_supply(army) -= supply_loss
+    army_size(army) -= losses
     army_size(army) = at_least(army_size(army), 1)
-END SUB
+    RETURN losses
+END FUNCTION
 
-' Attack on a city with a fort and no army: the fleet damages the fort (damaged is TRUE), or the
-' shore battery sinks one of its ships.
-SUB navy_shore_battery (side, city, damaged)
-    damaged = FALSE
+' Attack on a city with a fort and no army: the fleet damages the fort (TRUE), or the
+' shore battery sinks one of its ships (FALSE).
+FUNCTION navy_shore_battery (side, city)
     IF RND < fort_damage_chance# + fort_damage_per_ship# * (fleet_size(side) - city_fort(city)) THEN
-        damaged = TRUE
-        city_fort(city) = city_fort(city) - 1
-        EXIT SUB
+        city_fort(city) -= 1
+        RETURN TRUE
     END IF
     CALL navy_remove_ship(side)
-END SUB
+    RETURN FALSE
+END FUNCTION
 
 ' The shore battery sank the fleet's last ship. The other side gets fleet_lost_points victory points.
 SUB navy_fleet_lost (side)
     CALL navy_clear_fleet(side)
-    side_victory_points(other_side(side)) = side_victory_points(other_side(side)) + fleet_lost_points
+    side_victory_points(other_side(side)) += fleet_lost_points
     IF side = current_side THEN
         fleet_pursuit = FALSE
     END IF
 END SUB
 
-' Attack on a city with neither army nor fort. result is BombardResult.Holds when the citizens
+' Attack on a city with neither army nor fort. Gives BombardResult.Holds when the citizens
 ' stand firm, BombardResult.CapitalHolds when the city is the other side's capital, which stays
 ' loyal, and BombardResult.TurnsNeutral when the city turns neutral; the side then gets the
 ' city's value in victory points.
-SUB navy_blast (side, result AS BombardResult)
-    result = BombardResult.Holds
+FUNCTION navy_blast (side) RETURNS BombardResult
     IF RND > blast_base# + blast_per_ship# * fleet_size(side) THEN
-        EXIT SUB
+        RETURN BombardResult.Holds
     END IF
-    result = BombardResult.CapitalHolds
     IF fleet_city(side) = side_capital(other_side(side)) THEN
-        EXIT SUB
+        RETURN BombardResult.CapitalHolds
     END IF
-    result = BombardResult.TurnsNeutral
     city_owner(fleet_city(side)) = SIDE_NONE
-    side_victory_points(side) = side_victory_points(side) + city_value(fleet_city(side))
-END SUB
+    side_victory_points(side) += city_value(fleet_city(side))
+    RETURN BombardResult.TurnsNeutral
+END FUNCTION
 
 ' Sail: the fleet is now off city.
 SUB navy_move_fleet (side, city)
@@ -246,15 +242,14 @@ END SUB
 ' Invasion: the new army that the ship landed is invasion_army_size, and its side gets back the
 ' cost_recruit that army_new took for it.
 SUB navy_landed (side, army)
-    side_cash(side) = side_cash(side) + cost_recruit 'compensate for cost of recruiting new army
+    side_cash(side) += cost_recruit 'compensate for cost of recruiting new army
     army_size(army) = invasion_army_size
 END SUB
 
 ' After a fleet has moved or fought: which side's fleet is at sea, raiding commerce.
 SUB navy_note_raiding_side
-    DIM side AS INTEGER
     raiding_side = SIDE_NONE
-    FOR side = SIDE_UNION TO SIDE_REBEL
+    FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         IF fleet_is_at_sea(side) THEN
             raiding_side = side
         END IF
@@ -266,14 +261,14 @@ END SUB
 ' raiding_side becomes 0 when that was its last. The computer then no longer pursues the
 ' player's raiders, who are gone. The original kept the pursuit, and the computer's fleet only
 ' tried to sail to the lost fleet's city 0 until the player had a fleet again (G51).
-SUB navy_raid_round (raider, sank)
+FUNCTION navy_raid_round RETURNS (raider AS INTEGER, sank AS INTEGER)
     IF fleet_size(raiding_side) < 1 THEN
         raiding_side = SIDE_NONE
     END IF
     raider = raiding_side
     sank = FALSE
     IF raider <= 0 THEN
-        EXIT SUB
+        EXIT FUNCTION
     END IF
     IF RND < raid_chance# + raid_chance_per_ship# * fleet_size(raider) THEN
         sank = TRUE
@@ -295,7 +290,7 @@ SUB navy_raid_round (raider, sank)
             END IF
         END IF
     END IF
-END SUB
+END FUNCTION
 
 ' Naval combat: the hits the side's last ship can take, ironclad_hits for an ironclad and
 ' wooden_ship_hits for a wooden ship.
@@ -310,9 +305,8 @@ END FUNCTION
 ' chance, and a wooden ship against an ironclad a worse one.
 FUNCTION navy_shot_hits (side)
     DIM ironclad_bonus!
-    DIM ship$
     ironclad_bonus! = 0
-    ship$ = RIGHT$(fleet_ships$(side), 1)
+    DIM ship$ = RIGHT$(fleet_ships$(side), 1)
     IF ship$ <> RIGHT$(fleet_ships$(other_side(side)), 1) THEN
         IF ship$ = SHIP_IRONCLAD$ THEN
             ironclad_bonus! = ironclad_aim_bonus#
@@ -328,7 +322,7 @@ END FUNCTION
 ' turn it is.
 SUB navy_fleet_defeated (loser)
     CALL navy_clear_fleet(loser)
-    side_victory_points(other_side(loser)) = side_victory_points(other_side(loser)) + fleet_sunk_points
+    side_victory_points(other_side(loser)) += fleet_sunk_points
     fleet_pursuit = (other_side(loser) = current_side)
 END SUB
 
@@ -336,23 +330,20 @@ END SUB
 ' Without one the fleet cannot retreat (menu_navy_combat). The original retreated it to no
 ' port: the fleet kept its ships, was never drawn and counted as no fleet (G44).
 FUNCTION navy_has_retreat_port (side)
-    DIM city AS INTEGER
-    navy_has_retreat_port = FALSE
-    FOR city = 1 TO MAX_CITIES
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF navy_is_retreat_port(side, city) THEN
-            navy_has_retreat_port = TRUE
-            EXIT FUNCTION
+            RETURN TRUE
         END IF
     NEXT city
+    RETURN FALSE
 END FUNCTION
 
 ' Naval combat: the side's fleet retreats to one of its other sea ports. Each in turn becomes
-' the target, and the search stops there with a chance of 7 in 10. port is 0 when there is none,
-' and the fleet then stays where it is; navy_has_retreat_port is asked first.
-SUB navy_retreat (side, port)
-    DIM city AS INTEGER
-    port = 0
-    FOR city = 1 TO MAX_CITIES
+' the target, and the search stops there with a chance of 7 in 10. Gives the port,
+' or 0 when there is none, and the fleet then stays where it is; navy_has_retreat_port is asked first.
+FUNCTION navy_retreat (side)
+    DIM port AS INTEGER
+    FOR city AS INTEGER = 1 TO MAX_CITIES
         IF navy_is_retreat_port(side, city) THEN
             port = city
             IF RND > .3 THEN
@@ -363,4 +354,5 @@ SUB navy_retreat (side, port)
     IF port > 0 THEN
         fleet_city(side) = port
     END IF
-END SUB
+    RETURN port
+END FUNCTION
