@@ -621,7 +621,7 @@ def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str 
             cmd += ["--env", f"{name}={env[name]}"]
         for name in (*script.files, *save):
             cmd += ["--save", name]
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0
     elif os.name == "nt":
         # END waits for a key event of the console; the helper gives it. The window goes on a
         # desktop that is never shown, unless CWS_SHOW_WINDOWS=1.
@@ -629,7 +629,8 @@ def run_script(tools: Tools, exe: Path, script: Script, compiler: str, tag: str 
         if os.environ.get("CWS_SHOW_WINDOWS") != "1":
             cmd.append("--hidden-desktop")
         cmd.append(str(game))
-        flags = subprocess.CREATE_NO_WINDOW
+        # Below-normal priority, which the game inherits from the helper, keeps the desktop responsive.
+        flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS
     else:
         # WSLg's audio relay can stop draining queued samples even with PLAY V0.
         # Use the same silent ALSA device and private runtime directory as QB64Rust's
@@ -1095,8 +1096,8 @@ def rel(path: Path) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--qb64rust-repo", help="QB64Rust's repo (default: ../QB64Rust beside this repo)")
-    parser.add_argument("--jobs", type=int, default=4 if os.name == "nt" else 1,
-                        help="runs at a time (default 4 on Windows, 1 on Linux)")
+    parser.add_argument("--jobs", type=int, default=2 if os.name == "nt" else 1,
+                        help="runs at a time (default 2 on Windows, 1 on Linux)")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("check", help="the QB64Rust build against the recorded screens")
     p.add_argument("--compiler", choices=BUILDS, default="rust")

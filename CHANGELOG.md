@@ -6,6 +6,10 @@ source rather than extending version 1.61.
 
 ## Unreleased
 
+## Version 1.9
+
+Released December 30, 2026. The title screen, manual and quick reference show version 1.9.
+
 ### Saved games
 
 - The game saves itself to `autosave.sav` when it begins, at each turn's
@@ -40,6 +44,10 @@ source rather than extending version 1.61.
   has always done: the first side to reach an end of game condition wins, the
   Confederates win when time runs out, and the points are the Hall of Fame
   score.
+
+### Building
+
+- Version 1.9 is built with QB64Rust 0.11.0.
 
 ## Version 1.8
 
