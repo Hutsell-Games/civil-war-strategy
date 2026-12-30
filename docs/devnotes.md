@@ -74,9 +74,20 @@ Another variable is declared where it gets its first value, with the same extens
 
 - the first value is a blank start (0, `FALSE` or `""`), or it is replaced right after, as in the `IF` below it;
 - the first value is given inside a loop, an `IF`, a `$IF` or a `SELECT CASE`;
-- the first use is no assignment, as when a SUB fills the variable.
+- the first use is no assignment to it alone, as when a SUB fills the variable or a FUNCTION gives several results.
 
 `tests\test_declare_with_value.py` keeps the rule.
+
+In `rules\`, a procedure that works out values gives them as a FUNCTION's results, not through its parameters
+(QB64Rust's `RETURNVALUE` extension): `winner, loser, rounds = battle_fight(3, 6, 1, 21)`.
+
+- A FUNCTION gives its results by `RETURN` or by assigning to their names, never both.
+- One without parameters that changes the game is called with `()`, so that it does not look like a variable:
+  `month_over = turn_next_player()`.
+- A SUB keeps a parameter that it both reads and changes, as `best_leaders_army` of `army_combine_add`, and an
+  array that it fills, with its count.
+
+The other folders still have SUBs that give results through parameters.
 
 ## What was changed from `canonical-source`, and why
 

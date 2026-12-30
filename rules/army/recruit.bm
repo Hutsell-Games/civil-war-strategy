@@ -103,14 +103,15 @@ SUB army_recruit_cities (side, cities(), count)
 END SUB
 
 ' More troops for the army in a city: reinforce_size, or under the Realism setting a number from the
-' city's value, less when the city is cut off (recruits_cut_off; isolated is then TRUE), and the Balance
+' city's value, less when the city is cut off (recruits_cut_off), and the Balance
 ' setting's extra troops. The side pays cost_recruit. The army has at most max_army_size, the
 ' limit of a Join; the original had none, and an army past 32,767 wrapped to a negative size
 ' (G46). army_recruit (commands/army.bm) recruits nothing for an army that is full.
-SUB army_add_recruits (side, army, isolated)
+' Gives TRUE when the city is cut off under the Realism setting.
+FUNCTION army_add_recruits (side, army)
     DIM troops AS INTEGER
+    DIM isolated AS INTEGER
     troops = reinforce_size
-    isolated = FALSE
     IF opt_realism = REALISM_ON THEN
         troops = recruit_troops(side, army_city(army), TRUE)
         isolated = city_is_cut_off(side, army_city(army))
@@ -119,7 +120,8 @@ SUB army_add_recruits (side, army, isolated)
     CALL army_recruit_bonus(side, army)
     army_size(army) = at_most(army_size(army), max_army_size)
     side_cash(side) -= cost_recruit
-END SUB
+    RETURN isolated
+END FUNCTION
 
 ' Whether the army has as many troops as an army may have (army_add_recruits).
 FUNCTION army_is_full (army)

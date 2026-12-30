@@ -55,40 +55,35 @@ FUNCTION victory_percent_of_cities# (cities)
     victory_percent_of_cities# = cities * 100 / MAX_CITIES
 END FUNCTION
 
-' The victory rule that the side has met, in rule: 2 time, 3 cities, 4 income, 5 the capital,
-' 6 the strength ratio, 7 the enemy wiped out. rule is 0 when it has met none. own_troops and
+' The victory rule that the side has met: 2 time, 3 cities, 4 income, 5 the capital,
+' 6 the strength ratio, 7 the enemy wiped out. 0 when it has met none. own_troops and
 ' enemy_troops are the troops in the field of the side and of the enemy (side_field_troops).
-SUB victory_rule_met (side, own_troops, enemy_troops, rule)
-    rule = 0
+FUNCTION victory_rule_met (side, own_troops, enemy_troops)
     IF enemy_troops = 0 THEN
-        rule = VICTORY_WIPED_OUT
-        EXIT SUB
+        RETURN VICTORY_WIPED_OUT
     END IF
 
     IF victory_rule(VICTORY_YEAR) > 0 AND victory_time_up THEN
-        rule = VICTORY_YEAR
-        EXIT SUB
+        RETURN VICTORY_YEAR
     END IF
     IF side_city_count(side) >= victory_rule(VICTORY_CITIES) AND victory_rule(VICTORY_CITIES) > 0 THEN
-        rule = VICTORY_CITIES
-        EXIT SUB
+        RETURN VICTORY_CITIES
     END IF
     IF victory_income_share#(side) >= .01 * victory_rule(VICTORY_INCOME) AND victory_rule(VICTORY_INCOME) > 0 THEN
-        rule = VICTORY_INCOME
-        EXIT SUB
+        RETURN VICTORY_INCOME
     END IF
     IF victory_rule(VICTORY_CAPITAL) > 0 AND side_capital(other_side(side)) = 0 AND side_capital(side) > 0 THEN
-        rule = VICTORY_CAPITAL
-        EXIT SUB
+        RETURN VICTORY_CAPITAL
     END IF
 
     ' The enemy's troops are not 0 here: the wiped-out rule above took that case.
     IF victory_rule(VICTORY_FORCE_RATIO) > 0 THEN
         IF victory_troop_ratio#(own_troops, enemy_troops) > victory_rule(VICTORY_FORCE_RATIO) THEN
-            rule = VICTORY_FORCE_RATIO
+            RETURN VICTORY_FORCE_RATIO
         END IF
     END IF
-END SUB
+    RETURN 0
+END FUNCTION
 
 ' TRUE when the side holds nine tenths of the cities the cities rule asks for.
 FUNCTION victory_near_cities (side)

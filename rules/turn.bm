@@ -41,19 +41,19 @@ FUNCTION turn_troops_closed
     turn_troops_closed = (turn_recruit_count = RECRUIT_CLOSED OR side_cash(current_side) < cost_recruit)
 END FUNCTION
 
-' After a turn ends. In a two-player game the Rebels' turn follows the Union's, and
-' month_over is FALSE. Otherwise the month is played and month_over is TRUE: the Union is next in a
+' After a turn ends: whether the month is over. In a two-player game the Rebels' turn follows the
+' Union's, and it is not. Otherwise the month is played: the Union is next in a
 ' two-player game, and the player's side in a one-player game. Vary Start is no longer offered.
-SUB turn_next_player (month_over)
+FUNCTION turn_next_player
     vary_start_open = FALSE
-    month_over = TRUE
     IF opt_players = PLAYERS_TWO THEN
         current_side = other_side(current_side)
         IF current_side = SIDE_REBEL THEN
-            month_over = FALSE
+            RETURN FALSE
         END IF
     END IF
-END SUB
+    RETURN TRUE
+END FUNCTION
 
 ' Whether winter stops a move into city: in January and February, without the January
 ' Campaigns setting, an army may not move into a city that is not its side's.
@@ -76,7 +76,7 @@ END SUB
 ' port uses a day, and an army in a sea port blockaded by the other side's fleet uses one
 ' (blockaded is TRUE). An army left without supplies may lose troops, keeping starve_keep_share of
 ' them (starved is TRUE).
-SUB turn_army_supply (army, blockaded, starved)
+FUNCTION turn_army_supply (army) RETURNS (blockaded AS INTEGER, starved AS INTEGER)
     DIM side AS INTEGER = army_side(army)
     IF side_cash(side) >= upkeep_per_size# * army_size(army) _ANDALSO NOT army_supply_cut_off(army) THEN
         army_supply(army) += 1
@@ -98,7 +98,7 @@ SUB turn_army_supply (army, blockaded, starved)
             army_size(army) *= starve_keep_share#
         END IF
     END IF
-END SUB
+END FUNCTION
 
 ' The strength ratio the computer plays by: the other side's strength divided by the current
 ' side's, or 1 when the current side has none.
@@ -110,15 +110,15 @@ SUB turn_strength_ratio
     END IF
 END SUB
 
-' An army sets out: it uses a day of supply. starved is TRUE when it had none left.
-SUB turn_army_marches (army, starved)
-    starved = FALSE
+' An army sets out: it uses a day of supply. Gives TRUE when it had none left.
+FUNCTION turn_army_marches (army)
     army_supply(army) -= 1
     IF army_supply(army) < 0 THEN
         army_supply(army) = 0
-        starved = TRUE
+        RETURN TRUE
     END IF
-END SUB
+    RETURN FALSE
+END FUNCTION
 
 ' The winner of a battle gains a level of experience.
 SUB turn_battle_experience (army)
@@ -136,7 +136,7 @@ END SUB
 ' After the attacker withdrew, the defender loses its own order for the month (halted is TRUE)
 ' unless its leader's rating beats a draw from 0 to defender_halt_roll. old_order is its order
 ' before.
-SUB turn_defender_halts (army, halted, old_order)
+FUNCTION turn_defender_halts (army) RETURNS (halted AS INTEGER, old_order AS INTEGER)
     halted = FALSE
     old_order = army_order(army)
     IF defender_halt_roll * RND > army_leader_rating(army) THEN
@@ -145,7 +145,7 @@ SUB turn_defender_halts (army, halted, old_order)
             army_order(army) = ORDER_DONE
         END IF
     END IF
-END SUB
+END FUNCTION
 
 ' The city the defender of city retreats to: the richest city of its side next to city, and
 ' after the first one found only an empty one. 0 when there is none.

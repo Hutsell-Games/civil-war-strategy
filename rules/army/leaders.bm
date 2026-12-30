@@ -56,38 +56,35 @@ SUB army_take_leader (army, leader)
     END IF
 END SUB
 
-' The next commander of a side, in army_slot: the first army without a city that has a name on the
-' list, or a name made up for the first army without a city. army_slot is 0 when every army has a
+' The next commander of a side, given as the army's slot: the first army without a city that has
+' a name on the list, or a name made up for the first army without a city. 0 when every army has a
 ' city. army_get_commander (commands/army.bm) says so. The army on the side's train has no city
 ' but is not free (army_in_field). The original could give its slot to a new army; the train
 ' then unloaded it in city -1, its order ORDER_BUSY (G48).
-SUB army_pick_commander (side, army_slot)
-    DIM generated_name$
-    army_slot = 0
+FUNCTION army_pick_commander (side)
     DIM first_army AS INTEGER = side_first_army(side)
     DIM last_army AS INTEGER = side_last_army(side)
     FOR army AS INTEGER = first_army TO last_army
         IF NOT army_in_field(army) AND leader_name$(army) <> "" THEN
-            army_slot = army
-            EXIT SUB
+            RETURN army
         END IF
     NEXT army
 
     '                 generic leaders if set list is exhausted
     FOR army AS INTEGER = first_army TO last_army
         IF NOT army_in_field(army) THEN
-            CALL army_generate_name(army, generated_name$)
-            army_slot = army
-            leader_name$(army) = generated_name$
+            leader_name$(army) = army_generate_name$(army)
             leader_rating(army) = 1 + made_up_leader_spread * RND
-            EXIT SUB
+            RETURN army
         END IF
     NEXT army
-END SUB
+    RETURN 0
+END FUNCTION
 
 ' Builds a fallback name from the side and the army's number in its side as a Roman numeral.
 ' army is left as it was.
-SUB army_generate_name (army, name$)
+FUNCTION army_generate_name$ (army)
+    DIM name$
     DIM ones AS INTEGER
     DIM number AS INTEGER = army
     name$ = "Union "
@@ -115,4 +112,5 @@ SUB army_generate_name (army, name$)
     IF ones > 0 THEN
         name$ += STRING$(ones, "I")
     END IF
-END SUB
+    RETURN name$
+END FUNCTION

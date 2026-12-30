@@ -55,25 +55,25 @@ END SUB
 ' in Roman numerals. It leaves the army's number as it was.
 
 SUB TestRomanNamesUnionArmies
-    t = 1: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union I", a$, "1")
-    t = 3: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union III", a$, "3")
-    t = 4: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union IV", a$, "4")
-    t = 5: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union V", a$, "5")
-    t = 8: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union VIII", a$, "8")
-    t = 9: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union IX", a$, "9")
-    t = 10: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union X", a$, "10")
-    t = 14: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union XIV", a$, "14")
-    t = 20: CALL army_generate_name(t, a$): CALL AssertEqualStr("Union XX", a$, "20")
+    t = 1: a$ = army_generate_name$(t): CALL AssertEqualStr("Union I", a$, "1")
+    t = 3: a$ = army_generate_name$(t): CALL AssertEqualStr("Union III", a$, "3")
+    t = 4: a$ = army_generate_name$(t): CALL AssertEqualStr("Union IV", a$, "4")
+    t = 5: a$ = army_generate_name$(t): CALL AssertEqualStr("Union V", a$, "5")
+    t = 8: a$ = army_generate_name$(t): CALL AssertEqualStr("Union VIII", a$, "8")
+    t = 9: a$ = army_generate_name$(t): CALL AssertEqualStr("Union IX", a$, "9")
+    t = 10: a$ = army_generate_name$(t): CALL AssertEqualStr("Union X", a$, "10")
+    t = 14: a$ = army_generate_name$(t): CALL AssertEqualStr("Union XIV", a$, "14")
+    t = 20: a$ = army_generate_name$(t): CALL AssertEqualStr("Union XX", a$, "20")
 END SUB
 
 SUB TestRomanNamesRebelArmiesFromOne
-    t = 21: CALL army_generate_name(t, a$): CALL AssertEqualStr("Rebel I", a$, "21")
-    t = 36: CALL army_generate_name(t, a$): CALL AssertEqualStr("Rebel XVI", a$, "36")
-    t = 40: CALL army_generate_name(t, a$): CALL AssertEqualStr("Rebel XX", a$, "40")
+    t = 21: a$ = army_generate_name$(t): CALL AssertEqualStr("Rebel I", a$, "21")
+    t = 36: a$ = army_generate_name$(t): CALL AssertEqualStr("Rebel XVI", a$, "36")
+    t = 40: a$ = army_generate_name$(t): CALL AssertEqualStr("Rebel XX", a$, "40")
 END SUB
 
 SUB TestRomanLeavesItsTarget
-    t = 36: CALL army_generate_name(t, a$)
+    t = 36: a$ = army_generate_name$(t)
     CALL AssertEqualInt(36, t, "36 comes back as 36")
 END SUB
 
@@ -521,7 +521,7 @@ END SUB
 SUB TestBattleFightTakesSupplyFromTheArmies
     RANDOMIZE 1
     army_supply(1) = 2: army_supply(2) = 1: army_supply(21) = 3: army_supply(22) = 0
-    CALL battle_fight(3, 6, 21, 22, winner, loser, rounds)
+    winner, loser, rounds = battle_fight(3, 6, 21, 22)
     CALL AssertEqualInt(2, army_supply(1), "not army 1")
     CALL AssertEqualInt(1, army_supply(2), "nor army 2")
     CALL AssertEqualInt(2, army_supply(21), "the attacker loses a day")
@@ -533,7 +533,7 @@ END SUB
 
 SUB TestBattleFightWithSeedOne
     RANDOMIZE 1
-    CALL battle_fight(3, 6, 1, 21, winner, loser, rounds)
+    winner, loser, rounds = battle_fight(3, 6, 1, 21)
     CALL AssertEqualInt(21, winner, "the winner with seed 1: the defender")
     CALL AssertEqualInt(1, loser, "the attacker loses")
     CALL AssertEqualInt(1, rounds, "one round with seed 1")
@@ -564,7 +564,7 @@ SUB TestBattleLossesWithARateAboveOne
     RANDOMIZE 1
     rule_attack_loss = 11: rule_defend_loss = 9: defender_wins_loss# = 10
     army_size(1) = 120: army_size(21) = 80: army_city(21) = 5: city_fort(5) = 0
-    CALL battle_losses(1, 21, 21, killa, killd)
+    killa, killd = battle_losses(1, 21, 21)
     defender_wins_loss# = 1.5
     CALL AssertTrue(killa >= 1 AND killa <= 119, "the attacker's losses")
     CALL AssertTrue(killd >= 1 AND killd <= 79, "the defender's losses")
@@ -583,7 +583,7 @@ SUB TestBattleLossesAtTheLargestShares
     RANDOMIZE 1
     rule_attack_loss = 11: rule_defend_loss = 9: defender_wins_loss# = 10
     army_size(1) = 1600: army_size(21) = 1600: army_city(21) = 5: city_fort(5) = 0
-    CALL battle_losses(1, 21, 21, killa, killd)
+    killa, killd = battle_losses(1, 21, 21)
     CALL AssertEqualInt(1513, killa, "the attacker's losses")
     CALL AssertEqualInt(1599, killd, "the defender's losses: all but 100 troops")
 END SUB
@@ -592,7 +592,7 @@ SUB TestBattleLossesWithSeedOne
     RANDOMIZE 1
     rule_attack_loss = 11: rule_defend_loss = 9
     army_size(1) = 120: army_size(21) = 80: army_city(21) = 5: city_fort(5) = 1
-    CALL battle_losses(1, 21, 1, killa, killd)
+    killa, killd = battle_losses(1, 21, 1)
     CALL AssertEqualInt(8, killa, "the attacker's losses")
     CALL AssertEqualInt(9, killd, "the defender's losses")
     CALL AssertEqualInt(120, army_size(1), "not taken yet")
@@ -651,13 +651,13 @@ SUB TestCommanderTakesTheFirstFreeName
     leader_name$(1) = "Grant": army_city(1) = 5
     leader_name$(2) = "Pope"
     leader_name$(3) = "Meade"
-    CALL army_pick_commander(1, empty)
+    empty = army_pick_commander(1)
     CALL AssertEqualInt(2, empty, "Grant has an army; Pope is next")
 END SUB
 
 SUB TestCommanderMakesUpANameAfterTheList
     RANDOMIZE 1
-    CALL army_pick_commander(2, empty)
+    empty = army_pick_commander(2)
     CALL AssertEqualInt(21, empty, "the Rebels' first army")
     CALL AssertEqualStr("Rebel I", leader_name$(21), "its made-up name")
     CALL AssertTrue(leader_rating(21) >= 1 AND leader_rating(21) <= 9, "a rating from 1 to 9:" + STR$(leader_rating(21)))
@@ -665,7 +665,7 @@ END SUB
 
 SUB TestCommanderNoneLeft
     FOR army = 1 TO 20: army_city(army) = 5: NEXT army
-    CALL army_pick_commander(1, empty)
+    empty = army_pick_commander(1)
     CALL AssertEqualInt(0, empty, "every Union army has a city")
 END SUB
 
@@ -674,11 +674,11 @@ SUB TestCommanderSkipsTheArmyOnTheTrain
     leader_name$(1) = "Pope": army_city(1) = 5
     leader_name$(2) = "Meade": train_army(1) = 2
     leader_name$(3) = "Hooker"
-    CALL army_pick_commander(1, empty)
+    empty = army_pick_commander(1)
     CALL AssertEqualInt(3, empty, "Meade's army rides the train; Hooker is next")
     FOR army = 1 TO 20: army_city(army) = 5: NEXT army
     army_city(2) = 0
-    CALL army_pick_commander(1, empty)
+    empty = army_pick_commander(1)
     CALL AssertEqualInt(0, empty, "no slot is free when the only army without a city is on the train")
 END SUB
 
@@ -753,15 +753,15 @@ END SUB
 SUB TestArmyRecruitBonus
     current_side = SIDE_UNION: opt_difficulty = 1: opt_realism = REALISM_OFF
     army_size(21) = 100: army_city(21) = 0: army_size(1) = 100: army_city(1) = 0
-    CALL army_add_recruits(SIDE_REBEL, 21, isolated)
+    isolated = army_add_recruits(SIDE_REBEL, 21)
     CALL AssertEqualInt(155, army_size(21), "the computer's Rebels: 4,500 and 1,000 more")
-    CALL army_add_recruits(SIDE_UNION, 1, isolated)
+    isolated = army_add_recruits(SIDE_UNION, 1)
     CALL AssertEqualInt(145, army_size(1), "the player's Union: 4,500 only")
     current_side = SIDE_REBEL: opt_difficulty = 5: army_size(1) = 100
-    CALL army_add_recruits(SIDE_UNION, 1, isolated)
+    isolated = army_add_recruits(SIDE_UNION, 1)
     CALL AssertEqualInt(155, army_size(1), "the computer's Union at Balance 5: 1,000 more")
     opt_difficulty = DIFFICULTY_EVEN: army_size(21) = 100
-    CALL army_add_recruits(SIDE_REBEL, 21, isolated)
+    isolated = army_add_recruits(SIDE_REBEL, 21)
     CALL AssertEqualInt(145, army_size(21), "an even Balance: none")
 END SUB
 
@@ -792,12 +792,12 @@ END SUB
 SUB TestArmyBuySupplyUpToTheLevel
     DIM result AS SupplyResult
     army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 1000
-    CALL army_buy_supply(1, result)
+    result = army_buy_supply(1)
     CALL AssertEqualStr(ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought")
     CALL AssertEqualInt(5, army_supply(1), "up to the resupply level")
     CALL AssertEqualInt(960, side_cash(1), "4 days for 10,000 troops cost 40")
     side_cash(1) = 2: army_supply(1) = 1
-    CALL army_buy_supply(1, result)
+    result = army_buy_supply(1)
     CALL AssertEqualStr(ENUMNAME$(SupplyResult.NoCash), ENUMNAME$(result), "not enough cash")
     CALL AssertEqualInt(1, army_supply(1), "nothing bought")
 END SUB
@@ -828,7 +828,7 @@ SUB TestArmySupplyDaysDoesNotOverflow
     army_city(1) = 5: army_size(1) = 1: army_supply(1) = 0: side_cash(1) = 5000
     CALL AssertEqualInt(5, army_supply_days(1), "up to the resupply level")
     CALL AssertTrue(side_can_supply(1), "so Supply shows")
-    CALL army_buy_supply(1, result)
+    result = army_buy_supply(1)
     CALL AssertEqualStr(ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought")
     CALL AssertEqualInt(5, army_supply(1), "5 days")
     CALL AssertEqualInt(5000, side_cash(1), "they cost .5, and 4,999.5 rounds to the even 5,000")
@@ -841,12 +841,12 @@ SUB TestArmySupplyDaysRoundDown
     army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 6
     CALL AssertEqualInt(0, army_supply_days(1), "6 buys 0.6 of a day for 10,000 troops")
     CALL AssertTrue(NOT side_can_supply(1), "so Supply does not show")
-    CALL army_buy_supply(1, result)
+    result = army_buy_supply(1)
     CALL AssertEqualStr(ENUMNAME$(SupplyResult.NoCash), ENUMNAME$(result), "not enough cash")
     CALL AssertEqualInt(1, army_supply(1), "nothing bought")
     CALL AssertEqualInt(6, side_cash(1), "and nothing paid")
     side_cash(1) = 26
-    CALL army_buy_supply(1, result)
+    result = army_buy_supply(1)
     CALL AssertEqualStr(ENUMNAME$(SupplyResult.Bought), ENUMNAME$(result), "bought")
     CALL AssertEqualInt(3, army_supply(1), "2 days")
     CALL AssertEqualInt(6, side_cash(1), "for 20")
@@ -856,7 +856,7 @@ SUB TestArmyBuySupplyCutOff
     DIM result AS SupplyResult
     opt_realism = REALISM_ON
     army_city(1) = 5: army_size(1) = 100: army_supply(1) = 1: side_cash(1) = 1000
-    CALL army_buy_supply(1, result)
+    result = army_buy_supply(1)
     CALL AssertEqualStr(ENUMNAME$(SupplyResult.CutOff), ENUMNAME$(result), "city 5 has no road to a Union city")
     CALL AssertEqualInt(1000, side_cash(1), "nothing paid")
 END SUB
@@ -864,7 +864,7 @@ END SUB
 SUB TestArmyAddRecruits
     opt_difficulty = 3: current_side = 1
     army_city(4) = 7: army_size(4) = 100: side_cash(1) = 300
-    CALL army_add_recruits(1, 4, isolated)
+    isolated = army_add_recruits(1, 4)
     CALL AssertEqualInt(145, army_size(4), "4,500 more troops")
     CALL AssertEqualInt(200, side_cash(1), "for 100")
     CALL AssertEqualInt(FALSE, isolated, "not isolated without the Realism setting")
@@ -876,7 +876,7 @@ SUB TestArmyAddRecruitsStopsAtTheLimit
     opt_difficulty = 3: current_side = 1
     army_city(4) = 7: army_size(4) = 1240: side_cash(1) = 300
     CALL AssertTrue(NOT army_is_full(4), "124,000 troops: not full")
-    CALL army_add_recruits(1, 4, isolated)
+    isolated = army_add_recruits(1, 4)
     CALL AssertEqualInt(1250, army_size(4), "4,500 more would be 128,500: 125,000")
     CALL AssertTrue(army_is_full(4), "full")
 END SUB
@@ -884,7 +884,7 @@ END SUB
 SUB TestArmyAddRecruitsWithRealismCutOff
     opt_realism = REALISM_ON: opt_difficulty = 3: current_side = 1
     city_value(7) = 20: army_city(4) = 7: army_size(4) = 100: side_cash(1) = 300
-    CALL army_add_recruits(1, 4, isolated)
+    isolated = army_add_recruits(1, 4)
     CALL AssertEqualInt(120, army_size(4), "(2 * 20 + 20) \ 3 more: city 7 has no road to a Union city")
     CALL AssertEqualInt(TRUE, isolated, "isolated")
 END SUB
@@ -1298,7 +1298,7 @@ END SUB
 SUB TestNavyBombardArmy
     RANDOMIZE 1
     fleet_size(1) = 4: army_size(21) = 100: army_supply(21) = 5
-    CALL navy_bombard_army(1, 21, killd)
+    killd = navy_bombard_army(1, 21)
     CALL AssertTrue(killd >= 2 AND killd <= 4, "2% to 4% of the troops:" + STR$(killd))
     CALL AssertEqualInt(100 - killd, army_size(21), "taken from the army")
     CALL AssertEqualInt(2, army_supply(21), "3 days of supply lost")
@@ -1311,7 +1311,7 @@ SUB TestNavyShoreBatteryDamagesFort
     FOR s = 1 TO 100
         RANDOMIZE s
         fleet_ships$(1) = "W": fleet_size(1) = 1: fleet_city(1) = 5: city_fort(5) = 2
-        CALL navy_shore_battery(1, 5, damaged)
+        damaged = navy_shore_battery(1, 5)
         IF damaged THEN EXIT FOR
     NEXT s
     CALL AssertEqualInt(TRUE, damaged, "a seed where the fleet hits the fort")
@@ -1324,7 +1324,7 @@ SUB TestNavyShoreBatterySinksShip
     FOR s = 1 TO 100
         RANDOMIZE s
         fleet_ships$(1) = "WI": fleet_size(1) = 2: fleet_city(1) = 5: city_fort(5) = 2
-        CALL navy_shore_battery(1, 5, damaged)
+        damaged = navy_shore_battery(1, 5)
         IF NOT damaged THEN EXIT FOR
     NEXT s
     CALL AssertEqualInt(FALSE, damaged, "a seed where the battery hits")
@@ -1350,7 +1350,7 @@ SUB TestNavyRaidRoundLosesAShip
     FOR s = 1 TO 100
         RANDOMIZE s
         raiding_side = 1: fleet_size(1) = 1: fleet_ships$(1) = "W": fleet_city(1) = FLEET_AT_SEA: raid_loss = 7
-        CALL navy_raid_round(raider, sank)
+        raider, sank = navy_raid_round()
         IF NOT sank THEN EXIT FOR
     NEXT s
     CALL AssertEqualInt(FALSE, sank, "a seed where the raiders lose")
@@ -1367,7 +1367,7 @@ SUB TestNavyRaidRoundLastShipEndsThePursuit
         RANDOMIZE USING s
         current_side = 1: fleet_pursuit = TRUE
         raiding_side = 1: fleet_size(1) = 1: fleet_ships$(1) = "W": fleet_city(1) = FLEET_AT_SEA
-        CALL navy_raid_round(raider, sank)
+        raider, sank = navy_raid_round()
         IF NOT sank THEN EXIT FOR
     NEXT s
     CALL AssertEqualInt(FALSE, sank, "a seed where the raiders lose")
@@ -1375,7 +1375,7 @@ SUB TestNavyRaidRoundLastShipEndsThePursuit
     RANDOMIZE USING s
     current_side = 2: fleet_pursuit = TRUE
     raiding_side = 1: fleet_size(1) = 1: fleet_ships$(1) = "W": fleet_city(1) = FLEET_AT_SEA
-    CALL navy_raid_round(raider, sank)
+    raider, sank = navy_raid_round()
     CALL AssertEqualInt(FALSE, sank, "the same seed")
     CALL AssertEqualInt(TRUE, fleet_pursuit, "the computer's raiders lost: the pursuit stays")
 END SUB
@@ -1391,11 +1391,11 @@ END SUB
 SUB TestNavyBlastCapitalAndNeutral
     DIM result AS BombardResult
     fleet_size(1) = 20: side_capital(2) = 25: fleet_city(1) = 25: city_owner(25) = 2
-    CALL navy_blast(1, result)
+    result = navy_blast(1)
     CALL AssertEqualStr(ENUMNAME$(BombardResult.CapitalHolds), ENUMNAME$(result), "the capital stays loyal")
     CALL AssertEqualInt(2, city_owner(25), "still the Rebels'")
     fleet_city(1) = 7: city_owner(7) = 2: city_value(7) = 10
-    CALL navy_blast(1, result)
+    result = navy_blast(1)
     CALL AssertEqualStr(ENUMNAME$(BombardResult.TurnsNeutral), ENUMNAME$(result), "20 ships: the city always gives in")
     CALL AssertEqualInt(0, city_owner(7), "neutral")
     CALL AssertEqualInt(10, side_victory_points(1), "its value for the Union")
@@ -1419,11 +1419,11 @@ END SUB
 
 SUB TestNavyRaidRound
     raiding_side = 1: fleet_size(1) = 0
-    CALL navy_raid_round(raider, sank)
+    raider, sank = navy_raid_round()
     CALL AssertEqualInt(0, raider, "no ships: no raid")
     CALL AssertEqualInt(0, raiding_side, "nobody raids")
     raiding_side = 1: fleet_size(1) = 10: side_income(2) = 100: current_side = 1
-    CALL navy_raid_round(raider, sank)
+    raider, sank = navy_raid_round()
     CALL AssertEqualInt(TRUE, sank, "10 ships always sink commerce")
     CALL AssertEqualInt(30, raid_loss, "at most 30% of the income")
     CALL AssertEqualInt(TRUE, fleet_pursuit, "the other fleet will pursue")
@@ -1493,13 +1493,13 @@ END SUB
 SUB TestNavyRetreatPort
     city_owner(3) = 1: city_port_type(3) = PORT_SEA: fleet_city(1) = 3
     city_owner(8) = 1: city_port_type(8) = PORT_SEA
-    CALL navy_retreat(1, target)
+    target = navy_retreat(1)
     CALL AssertEqualInt(8, target, "the one other sea port")
     CALL AssertEqualInt(8, fleet_city(1), "the fleet is there")
     CALL AssertTrue(navy_has_retreat_port(1), "a port to retreat to")
     city_owner(8) = 2: fleet_city(1) = 3
     CALL AssertTrue(NOT navy_has_retreat_port(1), "no other sea port")
-    CALL navy_retreat(1, target)
+    target = navy_retreat(1)
     CALL AssertEqualInt(0, target, "none left")
     CALL AssertEqualInt(3, fleet_city(1), "the fleet stays where it is (G44)")
 END SUB
@@ -2107,15 +2107,15 @@ SUB TestEventsOfAnotherWar
     opt_event_balance = 5: opt_difficulty = 3: current_side = 2: turn_year = 1863: turn_month = 2
     side_city_count(1) = 4
     script_dice$ = "0.1,.9,.7"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("tribute"), event, "a draw of .1 passes the chance of .1, and side 1's first event holds")
     CALL AssertEqualInt(2, variant, "a draw above two thirds: the third text")
     CALL AssertEqualInt(30, side_cash(1), "its cash")
     turn_month = 3: script_dice$ = "0,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("calm"), event, "March: the next event")
     script_dice$ = ".11"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(EVENT_NONE, event, "a draw of .11 fails the chance")
 END SUB
 
@@ -2126,7 +2126,7 @@ SUB TestEventForAnotherSide
     CALL AssertEqualStr("", event_file_error$, "read")
     opt_event_balance = 5: opt_difficulty = 3: current_side = 2
     script_dice$ = "0,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("gold"), event, "the event of side 2")
     CALL AssertEqualInt(300, side_cash(1), "the cash goes to side 1")
     CALL AssertEqualInt(0, side_cash(2), "not to side 2")
@@ -2153,12 +2153,12 @@ SUB TestEventAnnouncements
     CALL AssertEqualStr("", event_file_error$, "read")
     opt_event_balance = 0: turn_year = 1805: turn_month = 11
     script_dice$ = ".5"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("trafalgar"), event, "the announcement, with random events off")
     CALL AssertEqualInt(0, who, "good for no side")
     CALL AssertEqualInt(45, side_victory_points(2), "the silent one first, then Trafalgar")
     script_dice$ = ".1"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(EVENT_NONE, event, "the roll of .1 fails, and random events are off")
     CALL AssertEqualInt(50, side_victory_points(2), "the silent one again")
 END SUB
@@ -2169,11 +2169,11 @@ SUB TestEventInsteadNeedsItsEffect
     CALL AssertEqualStr("", event_file_error$, "read")
     opt_event_balance = 5: opt_difficulty = 3: current_side = 2
     script_dice$ = "0,.9,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("calm"), event, "no fleet: no ships, so the event stays")
     fleet_city(1) = 4: fleet_size(1) = 1: fleet_ships$(1) = "W"
     script_dice$ = "0,.9,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("ships"), event, "with a fleet: the ships instead")
     CALL AssertEqualInt(7, fleet_size(1), "two for each point of plus")
 END SUB
@@ -2181,17 +2181,17 @@ END SUB
 SUB TestEventIroncladsComeFirst
     CALL events_for_test()
     opt_realism = REALISM_ON: turn_year = IRONCLAD_YEAR: turn_month = 1: opt_event_balance = 0
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("ironclads"), event, "January 1862 with the Realism setting, even with random events off")
     turn_month = IRONCLAD_MONTH
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(EVENT_NONE, event, "not from March")
 END SUB
 
 SUB TestEventNoneWithoutBalance
     CALL events_for_test()
     opt_event_balance = 0
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(EVENT_NONE, event, "the Balance setting 0: no events")
 END SUB
 
@@ -2199,7 +2199,7 @@ SUB TestEventLoanForTheSouth
     CALL events_for_test()
     side_city_count(2) = 15
     script_dice$ = "0,0,0,.5,.5,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("loan"), event, "no riot, no ships, no mercenaries: a loan")
     CALL AssertEqualInt(SIDE_REBEL, who, "the side the event is good for: the South")
     CALL AssertEqualInt(300, side_cash(2), "100 for each point of plus")
@@ -2209,7 +2209,7 @@ SUB TestEventCottonForTheSouth
     CALL events_for_test()
     side_city_count(2) = 15
     script_dice$ = "0,0,0,.5,.5,.4,.4"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("cotton"), event, "the loan's draw fails and the cotton's passes")
     CALL AssertEqualInt(300, side_cash(2), "100 for each point of plus")
 END SUB
@@ -2218,7 +2218,7 @@ SUB TestEventEnglishShipsJoinFleetInPort
     CALL events_for_test()
     fleet_size(2) = 3: fleet_ships$(2) = "WWW": fleet_city(2) = 12
     script_dice$ = "0,0,0,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("english ships"), event, "no riot, and the draw for ships passes")
     CALL AssertEqualInt(9, fleet_size(2), "two ships for each point of plus")
     CALL AssertEqualStr("WWWWWWWWW", fleet_ships$(2), "all wooden")
@@ -2231,7 +2231,7 @@ SUB TestEventEnglishShipsEndTheRaid
     city_owner(8) = 2: city_port_type(8) = PORT_SEA
     fleet_size(2) = 3: fleet_ships$(2) = "WWW": fleet_city(2) = FLEET_AT_SEA: raiding_side = 2
     script_dice$ = "0,0,0,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("english ships"), event, "no riot, and the draw for ships passes")
     CALL AssertEqualInt(8, fleet_city(2), "the fleet is in port 8")
     CALL AssertEqualInt(SIDE_NONE, raiding_side, "and no longer raids")
@@ -2244,13 +2244,13 @@ SUB TestEventEnglishShipsNeedAPort
     city_owner(8) = 2: city_port_type(8) = PORT_SEA: city_owner(9) = 2: city_port_type(9) = PORT_SEA
     fleet_city(1) = 8
     script_dice$ = "0,0,0,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("english ships"), event, "a new fleet")
     CALL AssertEqualInt(9, fleet_city(2), "in port 9: the Union's fleet is in port 8")
     CALL AssertEqualInt(6, fleet_size(2), "of six ships")
     city_owner(8) = 1: city_owner(9) = 1: fleet_size(2) = 0: fleet_ships$(2) = "": fleet_city(2) = 0
     script_dice$ = "0,0,0,0,.5,.9,.9,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("uprising"), event, "no port: no ships, and the last event of the list comes")
     CALL AssertEqualInt(0, fleet_size(2), "no ships")
 END SUB
@@ -2261,7 +2261,7 @@ SUB TestEventMercenariesFormAnArmy
     CALL mercenaries_for_test()
     side_city_count(2) = 30
     script_dice$ = "0,0,0,.5,0,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("mercenaries"), event, "30 cities: mercenaries")
     CALL AssertEqualInt(1, variant, "British")
     CALL AssertEqualInt(22, event_army, "the next commander's slot")
@@ -2283,7 +2283,7 @@ SUB TestEventMercenariesJoinTheCapitalsArmy
     army_size(23) = 100: army_city(23) = 25: city_army(25) = 23: army_name$(23) = "Hood"
     side_city_count(2) = 30
     script_dice$ = "0,0,0,.5,0,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(23, event_army, "the army in the capital")
     CALL AssertEqualInt(400, army_size(23), "gains them")
     CALL AssertEqualStr("Longstreet", leader_name$(22), "no commander is used")
@@ -2298,7 +2298,7 @@ SUB TestEventMercenariesNeedTheCapital
     side_capital(2) = 0
     side_city_count(2) = 30
     script_dice$ = "0,0,0,.5,0,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("loan"), event, "no capital: the loan comes instead")
     CALL AssertEqualInt(0, event_army, "no army reinforced")
     CALL AssertEqualStr("Longstreet", leader_name$(22), "the commander stays free")
@@ -2313,7 +2313,7 @@ SUB TestEventMercenariesNeedAnArmySlot
     FOR army = 21 TO 40: army_size(army) = 10: army_city(army) = 1: NEXT army
     side_city_count(2) = 30
     script_dice$ = "0,0,0,.5,0,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("loan"), event, "no slot: the loan comes instead")
     CALL AssertEqualInt(0, city_army(25), "no army in the capital")
 END SUB
@@ -2331,14 +2331,14 @@ SUB TestEventUprisingAndFurloughs
     CALL events_for_test()
     army_size(1) = 100: army_size(21) = 100
     script_dice$ = "0,0,0,.5,.5,.9,.9,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("uprising"), event, "every draw fails: the uprising")
     CALL AssertEqualInt(1, variant, "its second text")
     CALL AssertEqualInt(90, army_size(1), "the Union's armies lose a tenth")
     CALL AssertEqualInt(100, army_size(21), "the Rebels' none")
     turn_year = 1864: turn_month = 6: army_size(1) = 100
     script_dice$ = "0,0,0,.5,.5,.9,.9,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("furloughs"), event, "June 1864: the furloughs instead")
     CALL AssertEqualInt(0, variant, "its only text")
     CALL AssertEqualInt(80, army_size(1), "a fifth")
@@ -2349,12 +2349,12 @@ SUB TestEventBonusInJanuary
     CALL events_for_test()
     turn_year = 1864: turn_month = 1: side_city_count(2) = 15
     script_dice$ = "0,0,0,.5,.5,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(50, side_victory_points(2), "50 points in January 1864")
     CALL AssertEqualInt(event_find("loan"), event, "and an event after it")
     turn_year = 1865
     script_dice$ = "0,0,0,.5,.5,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(150, side_victory_points(2), "100 more in January 1865")
 END SUB
 
@@ -2365,7 +2365,7 @@ SUB TestEventRiotsForTheSouth
     opt_realism = REALISM_ON: turn_month = 5: side_city_count(1) = 5
     city_first_owner(7) = 2: city_owner(7) = 1: city_name$(7) = "Atlanta"
     script_dice$ = "0,0,.95,.15"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("riots"), event, "a draw above .9")
     CALL AssertEqualInt(7, event_city, "the draw .15 picks city 7")
     CALL AssertEqualInt(SIDE_NONE, city_owner(7), "it turns neutral")
@@ -2373,7 +2373,7 @@ SUB TestEventRiotsForTheSouth
     CALL AssertEqualStr("Atlanta is now NEUTRAL !", event_message$(event_outcome$(event)), "and so does the outcome")
     opt_realism = REALISM_OFF
     script_dice$ = "0,0,.95"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("riots"), event, "the riot")
     CALL AssertEqualInt(0, event_city, "in no city")
 END SUB
@@ -2382,7 +2382,7 @@ SUB TestEventShipworks
     CALL events_for_test()
     fleet_size(1) = 2: fleet_ships$(1) = "WI": fleet_city(1) = 5
     script_dice$ = "0,.9,0,.5"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("shipworks"), event, "the Union has a fleet, and the draw passes")
     CALL AssertEqualInt(SIDE_UNION, who, "the side the event is good for: the Union")
     CALL AssertEqualInt(5, fleet_size(1), "a ship for each point of plus")
@@ -2395,12 +2395,12 @@ SUB TestEventRiotsInsteadOfShipworks
     CALL events_for_test()
     fleet_size(1) = 2: fleet_ships$(1) = "WW": fleet_city(1) = 5
     script_dice$ = "0,.9,0,.99"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("riots"), event, "the riot instead")
     CALL AssertEqualInt(2, fleet_size(1), "no ships")
     fleet_city(1) = 0
     script_dice$ = "0,.9,0,.99"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("volunteers"), event, "without a fleet: no shipworks and no riot, and .99 is the volunteers' draw")
 END SUB
 
@@ -2409,7 +2409,7 @@ SUB TestEventVolunteers
     CALL events_for_test()
     army_size(1) = 100: army_size(2) = 100: army_size(6) = 100
     script_dice$ = "0,.9,.5,.7,.6,.4,.6,.6,.6"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("volunteers"), event, "a draw of .7 or more")
     CALL AssertEqualInt(113, army_size(1), "a tenth more, and one for each point of plus")
     CALL AssertEqualInt(100, army_size(2), "its draw failed")
@@ -2421,13 +2421,13 @@ SUB TestEventEmancipation
     CALL events_for_test()
     side_victory_points(1) = 200: side_victory_points(2) = 200
     script_dice$ = "0,.9,.5,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("emancipation"), event, "the Proclamation, once, after 1862")
     CALL AssertEqualInt(300, side_victory_points(1), "100 points for the Union")
     CALL AssertEqualInt(100, side_victory_points(2), "100 from the Rebels")
     CALL AssertEqualInt(TRUE, event_done(event), "not again")
     script_dice$ = "0,.9,.5,0,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("donations"), event, "the next time another event comes")
     CALL AssertEqualInt(300, side_cash(1), "100 for each point of plus")
 END SUB
@@ -2437,13 +2437,13 @@ SUB TestEventReelection
     turn_year = 1864: turn_month = 11: event_done(event_find("emancipation")) = TRUE
     side_victory_points(2) = 200
     script_dice$ = "0,.9,.5,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("reelection"), event, "November 1864")
     CALL AssertEqualInt(100, side_victory_points(2), "the Rebels lose half their points")
     ' The alternate map's months are even: its turn is December (G69).
     turn_month = 12: event_done(event_find("reelection")) = FALSE
     script_dice$ = "0,.9,.5,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("reelection"), event, "December 1864, on the alternate map")
 END SUB
 
@@ -2452,7 +2452,7 @@ SUB TestEventDeserters
     event_done(event_find("emancipation")) = TRUE
     army_size(1) = 100: army_size(21) = 100
     script_dice$ = "0,.9,.5,0,0,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("deserters"), event, "no donations, and the next draw passes")
     CALL AssertEqualInt(92, army_size(21), "the Rebels' armies lose 8 in 100")
     CALL AssertEqualInt(100, army_size(1), "the Union's none")
@@ -2464,14 +2464,14 @@ SUB TestEventRiflesThenStanton
     event_done(event_find("emancipation")) = TRUE
     army_experience(1) = 5: army_experience(2) = 9: army_experience(21) = 5
     script_dice$ = "0,.9,.5,0,0,0,.9"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("rifles"), event, "the last draw passes")
     CALL AssertEqualInt(7, army_experience(1), "two more")
     CALL AssertEqualInt(9, army_experience(2), "not past the best experience")
     CALL AssertEqualInt(5, army_experience(21), "the Rebels' stay")
     CALL AssertEqualInt(10, side_victory_points(1), "Stanton's ten points")
     script_dice$ = "0,.9,.5,0,0,0,0"
-    CALL event_roll(event, variant, who)
+    event, variant, who = event_roll()
     CALL AssertEqualInt(event_find("stanton"), event, "every draw fails: Stanton alone")
     CALL AssertEqualInt(20, side_victory_points(1), "ten more")
 END SUB
@@ -2480,7 +2480,7 @@ SUB TestEventRiotCity
     opt_realism = REALISM_ON: side_city_count(1) = 5
     city_first_owner(7) = 2: city_owner(7) = 1
     script_dice_now$ = ".15"
-    CALL event_riot_city(1, city)
+    city = event_riot_city(1)
     CALL AssertEqualInt(7, city, "the draw .15 picks city 7, which the Union took")
     CALL AssertEqualInt(SIDE_NONE, city_owner(7), "it turns neutral")
 END SUB
@@ -2496,9 +2496,9 @@ END SUB
 
 SUB TestVictoryRuleMetByCities
     victory_rule(VICTORY_CITIES) = 24: side_city_count(1) = 24
-    CALL victory_rule_met(1, 100, 60, rule)
+    rule = victory_rule_met(1, 100, 60)
     CALL AssertEqualInt(3, rule, "24 cities: the cities rule")
-    CALL victory_rule_met(2, 60, 100, rule)
+    rule = victory_rule_met(2, 60, 100)
     CALL AssertEqualInt(0, rule, "the Rebels have met none")
 END SUB
 
@@ -2517,7 +2517,7 @@ END SUB
 
 SUB TestVictoryEnemyWipedOut
     side_victory_points(1) = 50
-    CALL victory_rule_met(1, 100, 0, rule)
+    rule = victory_rule_met(1, 100, 0)
     CALL AssertEqualInt(7, rule, "the Rebels have no troops in the field")
     CALL AssertEqualInt(50, side_victory_points(1), "the check gives no points: victory_won does")
 END SUB
@@ -2535,26 +2535,26 @@ END SUB
 SUB TestVictoryTimeUpInALaterYear
     victory_rule(VICTORY_YEAR) = 1865: victory_rule(VICTORY_MONTH) = 12
     turn_year = 1865: turn_month = 11
-    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    rule = victory_rule_met(SIDE_UNION, 100, 60)
     CALL AssertEqualInt(0, rule, "November 1865, the limit December 1865: not yet")
     turn_year = 1866: turn_month = 1
-    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    rule = victory_rule_met(SIDE_UNION, 100, 60)
     CALL AssertEqualInt(VICTORY_YEAR, rule, "January 1866 is past a December limit (G70)")
     victory_rule(VICTORY_YEAR) = -1865
-    CALL victory_rule_met(SIDE_UNION, 100, 60, rule)
+    rule = victory_rule_met(SIDE_UNION, 100, 60)
     CALL AssertEqualInt(0, rule, "the time limit turned off")
 END SUB
 
 SUB TestVictoryNearRules
     victory_rule(VICTORY_CITIES) = 20: side_city_count(1) = 18
     CALL AssertEqualInt(TRUE, victory_near_cities(1), "18 of 20 cities: nine tenths")
-    CALL victory_rule_met(1, 100, 60, rule)
+    rule = victory_rule_met(1, 100, 60)
     CALL AssertEqualInt(0, rule, "18 of 20 warns but does not meet the rule")
     side_city_count(1) = 17
     CALL AssertEqualInt(FALSE, victory_near_cities(1), "17: not yet")
     victory_rule(VICTORY_CITIES) = -20: side_city_count(1) = 20
     CALL AssertEqualInt(FALSE, victory_near_cities(1), "the cities rule turned off: no warning")
-    CALL victory_rule_met(1, 100, 60, rule)
+    rule = victory_rule_met(1, 100, 60)
     CALL AssertEqualInt(0, rule, "the cities rule turned off: not met")
     victory_rule(VICTORY_FORCE_RATIO) = 3
     CALL AssertEqualInt(TRUE, victory_near_force(280, 100), "2.8 to 1 against 3")
@@ -2567,21 +2567,21 @@ END SUB
 SUB TestVictoryRatioAndShareAtTheLimit
     victory_rule(VICTORY_FORCE_RATIO) = 3
     side_income(1) = 50: side_income(2) = 50
-    CALL victory_rule_met(1, 300, 100, rule)
+    rule = victory_rule_met(1, 300, 100)
     CALL AssertEqualInt(0, rule, "3 to 1 is not more than 3")
-    CALL victory_rule_met(1, 301, 100, rule)
+    rule = victory_rule_met(1, 301, 100)
     CALL AssertEqualInt(VICTORY_FORCE_RATIO, rule, "3.01 to 1 is")
-    CALL victory_rule_met(2, 301, 100, rule)
+    rule = victory_rule_met(2, 301, 100)
     CALL AssertEqualInt(VICTORY_FORCE_RATIO, rule, "the Rebels' ratio is theirs over the Union's")
     CALL AssertEqualInt(FALSE, victory_near_force(270, 100), "2.7 to 1 is not more than .9 of 3")
     CALL AssertEqualInt(TRUE, victory_near_force(271, 100), "2.71 to 1 is")
     victory_rule(VICTORY_FORCE_RATIO) = 0
     victory_rule(VICTORY_INCOME) = 60
     side_income(1) = 60: side_income(2) = 40
-    CALL victory_rule_met(1, 100, 100, rule)
+    rule = victory_rule_met(1, 100, 100)
     CALL AssertEqualInt(VICTORY_INCOME, rule, "60 of 100 meets 60 percent")
     side_income(1) = 59: side_income(2) = 41
-    CALL victory_rule_met(1, 100, 100, rule)
+    rule = victory_rule_met(1, 100, 100)
     CALL AssertEqualInt(0, rule, "59 of 100 does not")
     side_income(1) = 54: side_income(2) = 46
     CALL AssertEqualInt(TRUE, victory_near_income(1), "54 of 100 is nine tenths of 60 percent")
@@ -2680,7 +2680,7 @@ END SUB
 
 SUB TestTurnArmySupplyInWinter
     turn_month = 1: army_city(1) = 5: army_size(1) = 100: army_supply(1) = 2: side_cash(1) = 100
-    CALL turn_army_supply(1, blockaded, starved)
+    blockaded, starved = turn_army_supply(1)
     CALL AssertEqualInt(80, side_cash(1), "a day of supply for 10,000 troops costs 20")
     CALL AssertEqualInt(2, army_supply(1), "bought one, used one away from a sea port in winter")
     CALL AssertEqualInt(FALSE, blockaded, "not blockaded")
@@ -2690,7 +2690,7 @@ END SUB
 SUB TestTurnArmySupplyBlockaded
     turn_month = 8: army_city(21) = 9: city_port_type(9) = PORT_SEA: fleet_city(1) = 9
     army_size(21) = 40: army_supply(21) = 1
-    CALL turn_army_supply(21, blockaded, starved)
+    blockaded, starved = turn_army_supply(21)
     CALL AssertEqualInt(TRUE, blockaded, "the Union's fleet is in port 9")
     CALL AssertEqualInt(TRUE, starved, "the day it had is gone")
     CALL AssertEqualInt(0, army_supply(21), "no supplies")
@@ -2724,11 +2724,11 @@ END SUB
 
 SUB TestTurnArmyMarches
     army_supply(1) = 2
-    CALL turn_army_marches(1, starved)
+    starved = turn_army_marches(1)
     CALL AssertEqualInt(1, army_supply(1), "a day used")
     CALL AssertEqualInt(FALSE, starved, "it had one")
     army_supply(1) = 0
-    CALL turn_army_marches(1, starved)
+    starved = turn_army_marches(1)
     CALL AssertEqualInt(0, army_supply(1), "not below 0")
     CALL AssertEqualInt(TRUE, starved, "it had none")
 END SUB
@@ -2748,12 +2748,12 @@ SUB TestTurnWithdrawAndHalt
     CALL AssertEqualInt(2, city_army(5), "which it holds")
     CALL AssertEqualInt(ORDER_DONE, army_order(2), "done for the month")
     army_leader_rating(21) = 11: army_order(21) = 7
-    CALL turn_defender_halts(21, halted, old_order)
+    halted, old_order = turn_defender_halts(21)
     CALL AssertEqualInt(FALSE, halted, "a leader rated 11 always keeps his order")
     CALL AssertEqualInt(7, army_order(21), "kept")
     RANDOMIZE 1
     army_leader_rating(22) = 0: army_order(22) = 8
-    CALL turn_defender_halts(22, halted, old_order)
+    halted, old_order = turn_defender_halts(22)
     CALL AssertEqualInt(TRUE, halted, "a leader rated 0 loses it")
     CALL AssertEqualInt(8, old_order, "the order it had")
     CALL AssertEqualInt(ORDER_DONE, army_order(22), "lost")
@@ -2961,7 +2961,7 @@ END SUB
 SUB TestVaryStartOpenUntilTheFirstEndTurn
     CALL game_reset()
     CALL AssertEqualInt(TRUE, vary_start_open, "a new game")
-    CALL turn_next_player(month_over)
+    month_over = turn_next_player()
     CALL AssertEqualInt(FALSE, vary_start_open, "after End Turn")
 END SUB
 
@@ -4008,11 +4008,11 @@ SUB TestBattleLossCaps
     attacker_loss_most_times = 1: defender_loss_most_times = 1
     army_size(1) = 500: army_size(21) = 500: army_city(21) = 5
     rule_attack_loss = 50: rule_defend_loss = 1
-    CALL battle_losses(1, 21, 1, killa, killd)
+    killa, killd = battle_losses(1, 21, 1)
     CALL AssertTrue(killa > 1, "the attacker loses some:" + STR$(killa))
     CALL AssertEqualInt(killd, killa, "the attacker's losses cut to the defender's")
     rule_attack_loss = 1: rule_defend_loss = 50
-    CALL battle_losses(1, 21, 1, killa, killd)
+    killa, killd = battle_losses(1, 21, 1)
     CALL AssertTrue(killd > 1, "the defender loses some:" + STR$(killd))
     CALL AssertEqualInt(killa, killd, "the defender's losses cut to the attacker's")
 END SUB
@@ -4075,14 +4075,14 @@ END SUB
 ' the Union's, and the month is played after the Rebels'.
 SUB TestTurnNextPlayer
     opt_players = PLAYERS_ONE: current_side = SIDE_REBEL
-    CALL turn_next_player(over)
+    over = turn_next_player()
     CALL AssertEqualInt(TRUE, over, "one player: the month is played")
     CALL AssertEqualInt(SIDE_REBEL, current_side, "and the player keeps the side")
     opt_players = PLAYERS_TWO: current_side = SIDE_UNION
-    CALL turn_next_player(over)
+    over = turn_next_player()
     CALL AssertEqualInt(FALSE, over, "two players, after the Union: no month yet")
     CALL AssertEqualInt(SIDE_REBEL, current_side, "the Rebels' turn")
-    CALL turn_next_player(over)
+    over = turn_next_player()
     CALL AssertEqualInt(TRUE, over, "after the Rebels: the month is played")
     CALL AssertEqualInt(SIDE_UNION, current_side, "then the Union again")
 END SUB

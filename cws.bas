@@ -148,7 +148,7 @@ DO
         END SELECT
         IF ended THEN
             CALL turn_reset_commands()
-            CALL turn_next_player(month_over)
+            month_over = turn_next_player()
             IF NOT month_over THEN
                 CALL draw_player_turn()
                 CALL draw_map()

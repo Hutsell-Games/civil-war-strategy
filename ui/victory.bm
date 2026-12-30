@@ -91,7 +91,7 @@ SUB check_victory_conditions
     FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         own_troops = side_field_troops(side)
         enemy_troops = side_field_troops(other_side(side))
-        CALL victory_rule_met(side, own_troops, enemy_troops, rule)
+        rule = victory_rule_met(side, own_troops, enemy_troops)
         IF rule > 0 THEN
             CALL end_game(victory_winner(side, rule), rule)
             EXIT SUB

@@ -32,7 +32,6 @@ END SUB
 SUB navy_bombard (side)
     DIM casualties AS INTEGER
     DIM damaged AS INTEGER
-    DIM result AS BombardResult
     DIM city AS INTEGER = fleet_city(side)
     CALL clear_bottom_line()
     COLOR COLOR_LIGHT_RED
@@ -41,14 +40,14 @@ SUB navy_bombard (side)
 
     DIM army AS INTEGER = city_army(city)
     IF army <> 0 THEN
-        CALL navy_bombard_army(side, army, casualties)
+        casualties = navy_bombard_army(side, army)
         CALL clear_bottom_line()
         PRINT army_name$(army); " suffered "; 100 * casualties; " casualties";
         CALL wait_seconds(opt_pause!)
         EXIT SUB
     END IF
     DO UNTIL city_fort(city) = 0
-        CALL navy_shore_battery(side, city, damaged)
+        damaged = navy_shore_battery(side, city)
         IF damaged THEN
             CALL clear_bottom_line()
             PRINT city_name$(city); " fortifications damaged";
@@ -70,7 +69,7 @@ SUB navy_bombard (side)
             EXIT SUB
         END IF
     LOOP
-    CALL navy_blast(side, result)
+    DIM result AS BombardResult = navy_blast(side)
     SELECT CASE result
         CASE BombardResult.Holds
             CALL say_in_current_color("Citizens of " + city_name$(city) + " stand firm against the attack", opt_pause!)
@@ -171,7 +170,7 @@ SUB navy_commerce_raid
     DIM again AS INTEGER
     DO
         again = FALSE
-        CALL navy_raid_round(raider, sank)
+        raider, sank = navy_raid_round()
         IF raider > 0 THEN
             CALL clear_bottom_line()
             IF sank THEN
@@ -308,8 +307,7 @@ END SUB
 
 ' The side's fleet leaves the fight for one of its other sea ports.
 SUB navy_combat_retreat (side)
-    DIM port AS INTEGER
-    CALL navy_retreat(side, port)
+    DIM port AS INTEGER = navy_retreat(side)
     CALL say(side_name$(side) + " is retreating to " + city_name$(port), opt_pause!)
 END SUB
 

@@ -6,7 +6,7 @@ SUB special_events
     DIM variant AS INTEGER
     DIM favored_side AS INTEGER
     DIM raid_before AS INTEGER = raiding_side
-    CALL event_roll(event, variant, favored_side)
+    event, variant, favored_side = event_roll()
     IF event = EVENT_NONE THEN
         EXIT SUB
     END IF

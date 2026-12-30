@@ -119,23 +119,24 @@ alone would not model their full range.
 
 ## 5. Call syntax does not identify inputs and outputs
 
-**Evidence.** [rules/battle.bm](../rules/battle.bm), `battle_fight`, returns
-`winner`, `loser` and `rounds` through parameters; `battle_strengths` fills two
-arrays. [rules/army/leaders.bm](../rules/army/leaders.bm), `army_generate_name`, changed both its
+**Evidence.** [ui/army.bm](../ui/army.bm), `menu_army_select`, returns
+`army` and `city` through parameters; `battle_strengths`
+([rules/battle.bm](../rules/battle.bm)) fills two arrays. [rules/army/leaders.bm](../rules/army/leaders.bm), `army_generate_name`, changed both its
 army argument and its name result. It was fixed to work on a local copy,
 and `TestRomanLeavesItsTarget` in the rule suite checks that. Calls such as
 `menu_army_recruit((current_side))` in `cws.bas` use an expression to pass a copy
 of shared state.
 
 **Cost and current answer.** A reader must consult the procedure to learn which
-arguments change. Pure single-result procedures have become FUNCTIONs; commands
-that change state and return a status remain SUBs. Multiple outputs and array
-results remain explicit parameters.
+arguments change. Pure single-result procedures have become FUNCTIONs. In
+`rules/`, so have commands that change state and return a status, and procedures
+with several results (QB64Rust's `RETURNVALUE`). Elsewhere those remain SUBs with
+explicit parameters, and array results do everywhere.
 
 **QB64Rust question.** Would parameter intent declarations or diagnostics make
-these contracts clearer? Multiple return values are another possibility, but
-these examples do not choose a syntax or justify converting state-changing
-commands into expressions. Default reference passing remains necessary for
+these contracts clearer? Multiple return values are built. A FUNCTION with
+several results is called only by a statement that takes them, never inside an
+expression, so a state-changing command may use them. Default reference passing remains necessary for
 existing programs.
 
 ## 7. Editable events require a parser and a shared table

@@ -70,7 +70,7 @@ END SUB
 
 ' Chooses a free commander slot for the side and warns the player when none remains.
 SUB army_get_commander (side, army_slot)
-    CALL army_pick_commander(side, army_slot)
+    army_slot = army_pick_commander(side)
     IF army_slot = 0 THEN
         CALL say_in_current_color("No more " + side_name$(side) + " commanders available", opt_pause!)
     END IF
@@ -78,8 +78,7 @@ END SUB
 
 ' Buys supplies for an army and reports the purchase or lack of funds on screen.
 SUB army_resupply (army)
-    DIM result AS SupplyResult
-    CALL army_buy_supply(army, result)
+    DIM result AS SupplyResult = army_buy_supply(army)
     SELECT CASE result
         CASE SupplyResult.CutOff
             EXIT SUB
@@ -106,7 +105,6 @@ END SUB
 ' the army there is full (army_is_full); nothing is then paid.
 SUB army_recruit (side, city, raised)
     DIM army_slot AS INTEGER
-    DIM isolated AS INTEGER
     raised = TRUE
     army_slot = 0
     CALL city_update_occupier(city)
@@ -128,7 +126,7 @@ SUB army_recruit (side, city, raised)
         CALL wait_seconds(opt_pause! - .5)
         EXIT SUB
     END IF
-    CALL army_add_recruits(side, army, isolated)
+    DIM isolated AS INTEGER = army_add_recruits(side, army)
     DIM from_city AS INTEGER = army_city(army)
     CALL flag_picture_save(from_city)
     CALL draw_map_marker(army_city(army), 0, MapMark.Recruit)
