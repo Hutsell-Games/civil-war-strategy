@@ -114,7 +114,6 @@ END SUB
 ' game has a mark after its name. A row has at most 11 characters, as the right panel has room
 ' for no more.
 SUB menu_save_game
-    DIM slot AS INTEGER
     menu_text$(0) = "Save Game"
     FOR row AS INTEGER = 1 TO SAVE_SLOTS
         menu_text$(row) = LTRIM$(STR$(row)) + " " + save_file_name$(row)
@@ -129,7 +128,7 @@ SUB menu_save_game
         CALL clear_right_panel()
         EXIT SUB
     END IF
-    slot = menu_choice
+    DIM slot AS INTEGER = menu_choice
     CALL start_bottom_message()
     PRINT "Saving";
     CALL save_game(slot)

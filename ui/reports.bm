@@ -5,15 +5,11 @@
 ' are the rules VICTORY_YEAR to VICTORY_FORCE_RATIO, whose numbers are 2 to 6: a row is its rule
 ' less 1.
 SUB menu_victory_conditions
-    DIM time_text$
-    DIM cities_text$
-    DIM income_text$
-    DIM ratio_text$
     DIM start_option AS INTEGER
-    cities_text$ = STR$(victory_percent_of_cities#(ABS(victory_rule(VICTORY_CITIES)))) + "% Cities"
-    income_text$ = STR$(ABS(victory_rule(VICTORY_INCOME))) + "% Total Income"
-    time_text$ = "Time: " + month_name$(victory_rule(VICTORY_MONTH)) + STR$(ABS(victory_rule(VICTORY_YEAR)))
-    ratio_text$ = RTRIM$(STR$(ABS(victory_rule(VICTORY_FORCE_RATIO)))) + ":1 Force Ratio"
+    DIM cities_text$ = STR$(victory_percent_of_cities#(ABS(victory_rule(VICTORY_CITIES)))) + "% Cities"
+    DIM income_text$ = STR$(ABS(victory_rule(VICTORY_INCOME))) + "% Total Income"
+    DIM time_text$ = "Time: " + month_name$(victory_rule(VICTORY_MONTH)) + STR$(ABS(victory_rule(VICTORY_YEAR)))
+    DIM ratio_text$ = RTRIM$(STR$(ABS(victory_rule(VICTORY_FORCE_RATIO)))) + ":1 Force Ratio"
     COLOR COLOR_WHITE
     LOCATE 1, 1
     PRINT "Press ENTER to toggle ending conditions";
@@ -89,21 +85,19 @@ END SUB
 
 '                               Army Report
 SUB report_armies (side)
-    DIM side_color AS INTEGER
-    DIM total_points AS INTEGER
     DIM percent AS INTEGER
     DIM total_troops AS INTEGER
     DIM ironclads AS INTEGER
     DIM row AS INTEGER
     CLS
     LOCATE 1, 1
-    side_color = side_bright_color(side)
+    DIM side_color AS INTEGER = side_bright_color(side)
     COLOR side_color
     PRINT " Report for "; side_name$(side); " Forces"; TAB(30); month_name$(turn_month); ","; turn_year; TAB(49);
     COLOR COLOR_YELLOW
     PRINT " Victory Points "; side_victory_points(side);
     side_color = side_color_of(side)
-    total_points = side_victory_points(side) + side_victory_points(other_side(side))
+    DIM total_points AS INTEGER = side_victory_points(side) + side_victory_points(other_side(side))
     IF total_points > 0 THEN
         percent = (side_victory_points(side) / total_points) * 100
         PRINT "("; percent; " %)";
@@ -234,10 +228,9 @@ END SUB
 '                               Intelligence
 SUB report_intelligence
     DIM box_width AS INTEGER
-    DIM side_color AS INTEGER
     DIM column AS INTEGER
     DIM row AS INTEGER
-    side_color = side_color_of(current_side)
+    DIM side_color AS INTEGER = side_color_of(current_side)
     CALL draw_map()
     FOR army AS INTEGER = side_first_army(current_side) TO side_last_army(current_side)
         ' An army on the train has no city to show. The original placed it by city 0, off
@@ -320,8 +313,7 @@ END SUB
 ' One box of the battle summary, its title at text row title_row: the battles each side won,
 ' and the men it lost. The losses are in hundreds, and the box shows thousands.
 SUB report_battle_totals (title_row, title$, union_won&, rebel_won&, union_lost&, rebel_lost&)
-    DIM y AS INTEGER
-    y = 16 * title_row
+    DIM y AS INTEGER = 16 * title_row
     LOCATE title_row, 27
     PRINT title$
     LINE (200, y)-(400, y + 54), 15, B
@@ -349,10 +341,9 @@ END SUB
 SUB report_recap
     DIM line_count AS INTEGER
     DIM history_line$
-    DIM file_num AS INTEGER
     CLS
     line_count = 0
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, HISTORY_FILE
     DO WHILE NOT EOF(file_num)
         LINE INPUT #file_num, history_line$

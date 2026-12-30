@@ -90,9 +90,8 @@ END SUB
 ' end: the first city the side holds within max_steps steps, or 0 when there is none. With
 ' max_steps MAX_CITIES a city the side holds is always found, if only city itself.
 FUNCTION side_city_step (city, side, direction, max_steps)
-    DIM next_city AS INTEGER
     side_city_step = 0
-    next_city = city
+    DIM next_city AS INTEGER = city
     FOR steps AS INTEGER = 1 TO max_steps
         next_city += direction
         IF next_city > MAX_CITIES THEN

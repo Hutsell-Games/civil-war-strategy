@@ -5,8 +5,6 @@
 SUB draw_map_marker (from_city, to_city, mark AS MapMark)
     DIM x AS INTEGER
     DIM y AS INTEGER
-    DIM to_x AS INTEGER
-    DIM to_y AS INTEGER
     IF from_city < 1 OR from_city > MAX_CITIES THEN
         EXIT SUB
     END IF
@@ -15,8 +13,8 @@ SUB draw_map_marker (from_city, to_city, mark AS MapMark)
     END IF
     x = flag_x(from_city)
     y = flag_y(from_city)
-    to_x = city_x(to_city)
-    to_y = city_y(to_city)
+    DIM to_x AS INTEGER = city_x(to_city)
+    DIM to_y AS INTEGER = city_y(to_city)
     SELECT CASE mark
         CASE MapMark.MoveLine
             CALL line_styled(x, y, to_x, to_y, 15, &HF0F0&)
@@ -111,10 +109,8 @@ END SUB
 
 ' A city's mark: its dot and its fort, or the capital's star.
 SUB draw_city (city)
-    DIM x AS INTEGER
-    DIM y AS INTEGER
-    x = city_x(city)
-    y = city_y(city)
+    DIM x AS INTEGER = city_x(city)
+    DIM y AS INTEGER = city_y(city)
     IF city = side_capital(SIDE_UNION) OR city = side_capital(SIDE_REBEL) THEN
         PUT (x - 6, y - 6), pic_capital(), PSET
         LINE (x + 9, y - 4)-(x + 15, y + 4), 0, BF
@@ -148,10 +144,8 @@ END SUB
 
 ' Erases a city's fort mark and draws the cities again, after its fort level changed.
 SUB city_redraw_fort (city)
-    DIM x AS INTEGER
-    DIM y AS INTEGER
-    x = city_x(city)
-    y = city_y(city)
+    DIM x AS INTEGER = city_x(city)
+    DIM y AS INTEGER = city_y(city)
     LINE (x - 5, y - 5)-(x + 5, y + 5), 2, BF
     CALL draw_cities()
 END SUB
@@ -169,7 +163,6 @@ END SUB
 SUB draw_city_names
     DIM letter_color AS INTEGER
     DIM outline_color AS INTEGER
-    DIM old_color AS LONG
     DIM name_left(MAX_CITIES) AS INTEGER
     DIM name_top(MAX_CITIES) AS INTEGER
     IF theme_city_names = THEME_CITY_NAMES_STROKES THEN
@@ -179,7 +172,7 @@ SUB draw_city_names
     FOR city AS INTEGER = 1 TO MAX_CITIES
         CALL city_name_place(city, name_left(), name_top())
     NEXT city
-    old_color = _DEFAULTCOLOR
+    DIM old_color AS LONG = _DEFAULTCOLOR
     _FONT map_name_font
     _PRINTMODE _KEEPBACKGROUND
     FOR pass AS INTEGER = 1 TO 2
@@ -258,14 +251,12 @@ END SUB
 ' the name moves the least that frees it: sideways 2 pixels at a time, or down, where a pixel down
 ' counts as two sideways and 10 down is the most. A name that is free nowhere near stays at home.
 SUB city_name_place (city, name_left() AS INTEGER, name_top() AS INTEGER)
-    DIM name_width AS INTEGER
     DIM home_x AS INTEGER
-    DIM home_y AS INTEGER
     DIM dx AS INTEGER
-    name_width = 8 * LEN(city_name$(city))
+    DIM name_width AS INTEGER = 8 * LEN(city_name$(city))
     home_x = 2 * city_x(city) - name_width \ 2
     home_x = _MAX(4, _MIN(home_x, 2 * MAP_RIGHT - 3 - name_width))
-    home_y = 2 * city_y(city) + 12
+    DIM home_y AS INTEGER = 2 * city_y(city) + 12
     name_left(city) = home_x
     name_top(city) = home_y
     FOR cost AS INTEGER = 0 TO 60 STEP 2
@@ -286,11 +277,10 @@ END SUB
 ' city's mark, of the place of every city's flag, and of the names of the cities before it.
 ' The letters of a name fill rows 2 to 13 of their cells; with the outline, a pixel more each way.
 FUNCTION city_name_is_free (city, left, top, name_left() AS INTEGER, name_top() AS INTEGER)
-    DIM right AS INTEGER
     DIM x AS INTEGER
     DIM y AS INTEGER
     DIM mark_right AS INTEGER
-    right = left + 8 * LEN(city_name$(city))
+    DIM right AS INTEGER = left + 8 * LEN(city_name$(city))
     city_name_is_free = FALSE
     IF left < 4 OR right > 2 * MAP_RIGHT - 3 OR top + 14 > 2 * 440 - 3 THEN
         EXIT FUNCTION
@@ -330,7 +320,6 @@ END FUNCTION
 ' name's halo. It reads map_base, the map before its cities (draw_map_area). The land's when there
 ' is no map_base.
 FUNCTION map_color_under (x1, y1, x2, y2)
-    DIM image AS _MEM
     DIM land AS LONG
     DIM sea AS LONG
     DIM pixel AS INTEGER
@@ -338,7 +327,7 @@ FUNCTION map_color_under (x1, y1, x2, y2)
     IF map_base >= -1 THEN
         EXIT FUNCTION
     END IF
-    image = _MEMIMAGE(map_base)
+    DIM image AS _MEM = _MEMIMAGE(map_base)
     FOR y AS INTEGER = _MAX(y1, 0) TO _MIN(y2, DRAW_BOTTOM)
         FOR x AS INTEGER = _MAX(x1, 0) TO _MIN(x2, DRAW_RIGHT)
             pixel = _MEMGET(image, image.OFFSET + (2 * y) * SCREEN_PIXEL_WIDTH + 2 * x, _UNSIGNED _BYTE)
@@ -362,12 +351,9 @@ END FUNCTION
 ' down, and both. The pen's pixel, which the caller set, takes its whole block; PSET also sets
 ' DRAW's color, so each copy names letter_color. The pen ends after the last.
 SUB draw_map_letter (strokes$, letter_color)
-    DIM x!
-    DIM y!
-    DIM pen_color AS INTEGER
-    x! = POINT(2)
-    y! = POINT(3)
-    pen_color = POINT(x!, y!)
+    DIM x! = POINT(2)
+    DIM y! = POINT(3)
+    DIM pen_color AS INTEGER = POINT(x!, y!)
     FOR corner AS INTEGER = 0 TO 3
         PSET (x! + (corner AND 1) * .5, y! + (corner \ 2) * .5), pen_color
         DRAW "C" + LTRIM$(STR$(letter_color)) + strokes$
@@ -522,11 +508,9 @@ END SUB
 ' screen's pixels that the bare map covers: x from 2 * 1 to 2 * MAP_RIGHT and y from 2 * 16 to
 ' 2 * 440, as its box's lines are one pixel thin on the screen of twice the size.
 SUB draw_map_put_bare
-    DIM source AS _MEM
-    DIM target AS _MEM
     DIM offset AS _OFFSET
-    source = _MEMIMAGE(map_base)
-    target = _MEMIMAGE(0)
+    DIM source AS _MEM = _MEMIMAGE(map_base)
+    DIM target AS _MEM = _MEMIMAGE(0)
     FOR y AS INTEGER = 2 * 16 TO 2 * 440
         offset = y * SCREEN_PIXEL_WIDTH + 2
         _MEMCOPY source, source.OFFSET + offset, 2 * MAP_RIGHT - 1 TO target, target.OFFSET + offset

@@ -11,9 +11,8 @@ END FUNCTION
 ' The Utility menu. It shows again after a setting is changed. Side, Chk Links, Esc, and an
 ' Esc in the SOUNDS or the Balance menu go back to the main menu.
 SUB menu_utility
-    DIM row AS INTEGER
     DIM picked AS INTEGER
-    row = UTILITY_SIDE
+    DIM row AS INTEGER = UTILITY_SIDE
     DO
         menu_text$(0) = "Utility"
         menu_text$(UTILITY_SIDE) = "Side"

@@ -48,11 +48,10 @@ SUB vary_start_conditions
     DIM ship$
     DIM wooden_chance!
     DIM rules(6) AS INTEGER
-    DIM event_balance AS INTEGER
     FOR rule AS INTEGER = 1 TO 6
         rules(rule) = victory_rule(rule)
     NEXT rule
-    event_balance = opt_event_balance
+    DIM event_balance AS INTEGER = opt_event_balance
     CALL game_reset()
     CALL load_scenario()
     side_cash(SIDE_UNION) = side_cash(SIDE_UNION) - vary_cash_shift + vary_cash_spread * RND

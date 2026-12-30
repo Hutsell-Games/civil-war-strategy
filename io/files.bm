@@ -4,9 +4,8 @@
 
 ' Reads scenarios/SCENARIOS.LST: each scenario's folder and title, up to MAX_SCENARIOS.
 SUB load_scenario_list
-    DIM file_num AS INTEGER
     scenario_count = 0
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, SCNDIR + "SCENARIOS.LST"
     DO WHILE NOT EOF(file_num) AND scenario_count < MAX_SCENARIOS
         scenario_count += 1
@@ -40,9 +39,8 @@ END FUNCTION
 ' Loads the selected scenario's leaders, starting forces, rules and flag details. The saved
 ' settings are read by the caller (game_new, load_game), so that Vary Start keeps the player's.
 SUB load_scenario
-    DIM file_num AS INTEGER
     CALL load_scenario_leaders()
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, scenario_file$("CWS.INI")
     FOR side AS INTEGER = 0 TO 2
         INPUT #file_num, side_name$(side)
@@ -77,8 +75,7 @@ END SUB
 
 ' Reads the scenario's leaders from cwslead.dat: every leader free, with his rating.
 SUB load_scenario_leaders
-    DIM file_num AS INTEGER
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, scenario_file$("CWSLEAD.DAT")
     FOR leader AS INTEGER = 1 TO MAX_LEADERS
         INPUT #file_num, leader_name$(leader), leader_rating(leader)
@@ -91,9 +88,8 @@ END SUB
 ' leaders.
 SUB load_scenario_armies (file_num, side)
     DIM army_count AS INTEGER
-    DIM first_army AS INTEGER
     INPUT #file_num, army_count
-    first_army = side_first_army(side)
+    DIM first_army AS INTEGER = side_first_army(side)
     FOR army AS INTEGER = first_army TO first_army + army_count - 1
         INPUT #file_num, army_city(army), army_size(army), army_experience(army), army_supply(army)
         city_army(army_city(army)) = army
@@ -106,9 +102,8 @@ END SUB
 SUB load_cities
     DIM unused AS INTEGER
     DIM owner AS INTEGER
-    DIM file_num AS INTEGER
     city_name$(0) = "NONE"
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, scenario_file$("CITIES.GRD")
     total_income = union_income_bonus + 200
     FOR city AS INTEGER = 1 TO MAX_CITIES
@@ -143,32 +138,28 @@ SUB load_game (slot, problem$)
     DIM config_side AS INTEGER
     DIM saved_side AS INTEGER
     DIM unused AS INTEGER
-    DIM row AS INTEGER
-    DIM file$
     DIM text$
     DIM folder$
-    DIM named AS INTEGER
     DIM done_count AS INTEGER
     DIM saved_tuning$
     DIM all_won&(2)
     DIM all_lost&(2)
-    DIM file_num AS INTEGER
     problem$ = ""
-    file$ = save_file_name$(slot)
+    DIM file$ = save_file_name$(slot)
     ' The first line names the scenario. A save of another scenario reads that scenario's files
     ' before the rest of the save.
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, file$
     LINE INPUT #file_num, text$
     CLOSE #file_num
-    named = (LEFT$(text$, 1) = CHR$(34))
+    DIM named AS INTEGER = (LEFT$(text$, 1) = CHR$(34))
     IF named THEN
         folder$ = MID$(text$, 2, LEN(text$) - 2)
     ELSE
         ' A game saved before saves named their scenario: the first scenario's.
         folder$ = scenario_folder$(1)
     END IF
-    row = scenario_find(folder$)
+    DIM row AS INTEGER = scenario_find(folder$)
     IF row < 0 THEN
         problem$ = file$ + " is a game of the scenario " + CHR$(34) + folder$ + CHR$(34) + ", which is not in SCENARIOS.LST"
         EXIT SUB
@@ -299,8 +290,7 @@ END SUB
 ' New Game, and a two-player game's autosave does not make the Rebels cws.cfg's side.
 SUB save_game_file (slot)
     DIM done_count AS INTEGER
-    DIM file_num AS INTEGER
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "O", file_num, save_file_name$(slot)
     WRITE #file_num, scenario_folder$(scenario_now)
     WRITE #file_num, turn_month, turn_year, union_income_bonus, current_side
@@ -374,9 +364,8 @@ END FUNCTION
 ' opt_theme$ is "" then; load_theme takes the first theme for a folder that the list does not hold.
 ' Autosave's field comes after it. Autosave is on unless the field is there and 0.
 SUB config_read (side)
-    DIM file_num AS INTEGER
     DIM autosave_field AS INTEGER
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, SETTINGS_FILE
     INPUT #file_num, side, opt_graphics, opt_sound, opt_difficulty, opt_players, opt_pause!, opt_event_balance, train_capacity(SIDE_UNION), train_capacity(SIDE_REBEL), opt_winter_campaigns, opt_realism, all_battles_won&(SIDE_UNION), all_battles_won&(SIDE_REBEL), all_casualties&(SIDE_UNION), all_casualties&(SIDE_REBEL), opt_history, opt_ai_aggression
     opt_theme$ = ""
@@ -420,8 +409,7 @@ END SUB
 ' theme's folder when one has been named, and Autosave's field while it is off. Without either
 ' the file keeps the 17 fields it had before themes.
 SUB config_write (side)
-    DIM file_num AS INTEGER
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "O", file_num, SETTINGS_FILE
     WRITE #file_num, side, opt_graphics, opt_sound, opt_difficulty, opt_players, opt_pause!, opt_event_balance, train_capacity(SIDE_UNION), train_capacity(SIDE_REBEL), opt_winter_campaigns, opt_realism, all_battles_won&(SIDE_UNION), all_battles_won&(SIDE_REBEL), all_casualties&(SIDE_UNION), all_casualties&(SIDE_REBEL), opt_history, opt_ai_aggression
     CLOSE #file_num
@@ -475,9 +463,8 @@ END SUB
 ' Reads CWS.CFG's fields as text into field$(), at most CONFIG_FIELDS; count is how many it has.
 ' INPUT takes off the quotes of the theme's field; config_write_fields puts them back.
 SUB config_read_fields (field$(), count)
-    DIM file_num AS INTEGER
     count = 0
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, SETTINGS_FILE
     DO WHILE NOT EOF(file_num) AND count < CONFIG_FIELDS
         count += 1
@@ -489,9 +476,7 @@ END SUB
 ' Writes field$(1) to field$(count) as CWS.CFG's one line, the theme's field in quotes, as WRITE
 ' writes a text.
 SUB config_write_fields (field$(), count)
-    DIM text$
-    DIM file_num AS INTEGER
-    text$ = field$(1)
+    DIM text$ = field$(1)
     FOR item AS INTEGER = 2 TO count
         IF item = CONFIG_THEME_FIELD THEN
             text$ += "," + CHR$(34) + field$(item) + CHR$(34)
@@ -499,7 +484,7 @@ SUB config_write_fields (field$(), count)
             text$ += "," + field$(item)
         END IF
     NEXT item
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "O", file_num, SETTINGS_FILE
     PRINT #file_num, text$
     CLOSE #file_num
@@ -527,11 +512,10 @@ END SUB
 ' Reads the Hall of Fame: five names and scores for each side. A missing file, or the entries
 ' past a short file's end, are left as they are: empty, as in the file that ships.
 SUB hall_of_fame_load (names$(), scores())
-    DIM file_num AS INTEGER
     IF NOT _FILEEXISTS(HALL_OF_FAME_FILE) THEN
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, HALL_OF_FAME_FILE
     FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         FOR place AS INTEGER = 1 TO HALL_OF_FAME_PLACES
@@ -546,13 +530,12 @@ END SUB
 ' Reads the help, HELP_FILE, into lines$(), a line in each, and gives their count in
 ' line_count. A missing file gives 0. The lines past the last of lines$() are left out.
 SUB help_load (lines$(), line_count)
-    DIM file_num AS INTEGER
     DIM text$
     line_count = 0
     IF NOT _FILEEXISTS(HELP_FILE) THEN
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "I", file_num, HELP_FILE
     DO WHILE NOT EOF(file_num) AND line_count < UBOUND(lines$)
         LINE INPUT #file_num, text$
@@ -567,8 +550,7 @@ END SUB
 
 ' Writes the five Hall of Fame names and scores for each side to HISCORE.CWS.
 SUB hall_of_fame_save (names$(), scores())
-    DIM file_num AS INTEGER
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "O", file_num, HALL_OF_FAME_FILE
     FOR side AS INTEGER = SIDE_UNION TO SIDE_REBEL
         FOR place AS INTEGER = 1 TO HALL_OF_FAME_PLACES
@@ -582,14 +564,13 @@ END SUB
 ' oldhist.ory, which it replaces. The original copied cws.his there and then emptied it, so a
 ' rename does the same. NAME fails when its target exists, so an old oldhist.ory goes first.
 SUB history_start
-    DIM file_num AS INTEGER
     IF _FILEEXISTS(HISTORY_FILE) THEN
         IF _FILEEXISTS(OLD_HISTORY_FILE) THEN
             KILL OLD_HISTORY_FILE
         END IF
         NAME HISTORY_FILE AS OLD_HISTORY_FILE
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "O", file_num, HISTORY_FILE
     PRINT #file_num, TAB(20); "[ HISTORY OF GAME BEGUN "; script_date$; " ]"
     ' A game played with tuning knobs off their defaults says which.

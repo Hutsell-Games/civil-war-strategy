@@ -17,14 +17,12 @@ END SUB
 
 ' The computer's move order for an army, or none (ordered is FALSE).
 SUB ai_army_order (side, army, ordered)
-    DIM city AS INTEGER
-    DIM enemy_strength AS INTEGER
     DIM neighbor AS INTEGER
     DIM neighbor_strength AS INTEGER
     DIM best_road AS INTEGER
     DIM other_army AS INTEGER
     ordered = FALSE
-    city = army_city(army)
+    DIM city AS INTEGER = army_city(army)
     IF NOT army_in_city(army) OR army_has_acted(army) THEN
         EXIT SUB
     END IF
@@ -32,7 +30,7 @@ SUB ai_army_order (side, army, ordered)
         EXIT SUB
     END IF
 
-    enemy_strength = city_nearby_enemy_strength(city)
+    DIM enemy_strength AS INTEGER = city_nearby_enemy_strength(city)
 
     ' hold capital
     IF enemy_strength > 0 AND city = side_capital(side) AND city_army(city) = army THEN
@@ -86,28 +84,21 @@ END SUB
 ' when the army stays. A road's score is what its city is worth, the battle there if the enemy
 ' holds it (ai_attack_score), and the cities beyond it (ai_beyond_score).
 SUB ai_evaluate_move (army, best_road)
-    DIM road_count AS INTEGER
-    DIM stay_weight AS INTEGER
     DIM best_score AS INTEGER
-    DIM from_city AS INTEGER
-    DIM enemy_strength AS INTEGER
-    DIM own_strength AS INTEGER
     DIM to_city AS INTEGER
     DIM score AS INTEGER
     DIM occupant AS INTEGER
-    DIM own_side AS INTEGER
-    DIM enemy_side AS INTEGER
-    enemy_side = current_side
-    own_side = other_side(enemy_side)
-    from_city = army_city(army)
-    enemy_strength = city_nearby_enemy_strength(from_city)
-    stay_weight = ai_stay_weight(enemy_strength)
-    own_strength = ai_move_strength(army)
+    DIM enemy_side AS INTEGER = current_side
+    DIM own_side AS INTEGER = other_side(enemy_side)
+    DIM from_city AS INTEGER = army_city(army)
+    DIM enemy_strength AS INTEGER = city_nearby_enemy_strength(from_city)
+    DIM stay_weight AS INTEGER = ai_stay_weight(enemy_strength)
+    DIM own_strength AS INTEGER = ai_move_strength(army)
 
     ' The best road is the first with the highest score above 0. best_score stays 0 with no road.
     best_score = 0
     best_road = 0
-    road_count = city_road_count(from_city)
+    DIM road_count AS INTEGER = city_road_count(from_city)
     FOR road AS INTEGER = 1 TO road_count
         to_city = city_road(from_city, road)
         occupant = city_army(to_city)
@@ -180,9 +171,8 @@ END FUNCTION
 ' The army's urge to move: a hundredth of its size less the armies of either side in the
 ' cities next to it, plus ai_aggression_strength for each level of the computer's aggression.
 FUNCTION ai_move_strength (army)
-    DIM strength AS INTEGER
     DIM to_city AS INTEGER
-    strength = army_size(army)
+    DIM strength AS INTEGER = army_size(army)
     FOR road AS INTEGER = 1 TO city_road_count(army_city(army))
         to_city = city_road(army_city(army), road)
         IF city_army(to_city) > 0 THEN
@@ -211,13 +201,11 @@ END FUNCTION
 ' by the odds of the battle. The odds count the city's fort, the realism setting and the
 ' computer's aggression.
 FUNCTION ai_attack_score (army, occupant, to_city, score_before)
-    DIM score AS INTEGER
-    DIM fort_factor AS INTEGER
     DIM odds!
-    score = score_before
+    DIM score AS INTEGER = score_before
     ' A fort multiplies the defender: 1 with none, 2 with a fort of 1, 3 with a fort of 2. The
     ' original gave a fort of 2 the factor of none (docs/rule-changes.md, G25).
-    fort_factor = 1 + city_fort(to_city)
+    DIM fort_factor AS INTEGER = 1 + city_fort(to_city)
     odds! = ai_odds!(army, occupant, fort_factor)
 
     IF army_size(army) < small_army_size THEN
@@ -311,8 +299,7 @@ FUNCTION city_nearby_enemy_strength (city)
     DIM neighbor AS INTEGER
     DIM far_city AS INTEGER
     DIM strength AS INTEGER
-    DIM enemy_side AS INTEGER
-    enemy_side = current_side
+    DIM enemy_side AS INTEGER = current_side
     strength = 0
     FOR road AS INTEGER = 1 TO city_road_count(city)
         neighbor = city_road(city, road)
@@ -335,7 +322,6 @@ END FUNCTION
 ' The computer combines the armies in one of the cities where armies can combine, picked at
 ' random.
 SUB ai_combine (side)
-    DIM city AS INTEGER
     DIM best_leaders_army AS INTEGER
     DIM joined AS INTEGER
     DIM cities(MAX_CITIES) AS INTEGER
@@ -344,7 +330,7 @@ SUB ai_combine (side)
     IF count = 0 THEN
         EXIT SUB
     END IF
-    city = cities(1 + INT(count * RND))
+    DIM city AS INTEGER = cities(1 + INT(count * RND))
     CALL army_combine_gather(side, city, best_leaders_army, joined)
     IF joined = 0 THEN
         EXIT SUB

@@ -23,8 +23,7 @@
 ' script a second game gets the same seed. The original seeded after its first game's setup,
 ' so that game's cash was the same in every session (G65).
 SUB script_seed
-    DIM seed$
-    seed$ = ENVIRON$("CWS_SEED")
+    DIM seed$ = ENVIRON$("CWS_SEED")
     IF seed$ = "" THEN
         RANDOMIZE TIMER
     ELSE
@@ -49,8 +48,7 @@ END SUB
 ' final victory points, as the victory screen shows them, and cities. A time limit names the
 ' Rebels, who win a technical victory (victory_winner, rules/victory.bm).
 SUB script_autoplay_end (side, rule)
-    DIM file_num AS INTEGER
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN "autoplay.txt" FOR OUTPUT AS #file_num
     WRITE #file_num, side, rule, turn_month, turn_year, side_victory_points(SIDE_UNION), side_victory_points(SIDE_REBEL), side_city_count(SIDE_UNION), side_city_count(SIDE_REBEL)
     CLOSE #file_num
@@ -81,12 +79,11 @@ END SUB
 ' Returns the next forced die value, or RND when the script gives r or has no values left.
 ' tests/play.py checks the values when it reads a script's "#! dice" line (dice_error).
 FUNCTION script_rnd!
-    DIM item$
     IF script_dice_now$ = "" THEN
         script_rnd! = RND
         EXIT FUNCTION
     END IF
-    item$ = text_take_item$(script_dice_now$, ",")
+    DIM item$ = text_take_item$(script_dice_now$, ",")
     IF item$ = "r" THEN
         script_rnd! = RND
     ELSE

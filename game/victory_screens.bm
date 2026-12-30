@@ -171,23 +171,18 @@ SUB draw_rebel_victory
 END SUB
 
 SUB draw_surrender (army)
-    DIM side AS INTEGER
-    DIM side_color AS INTEGER
     DIM face_color AS INTEGER
-    DIM panel_left AS INTEGER
-    DIM x AS INTEGER
-    DIM y AS INTEGER
     CALL screen_show()
-    side = army_side(army)
-    side_color = side_panel_color(side)
+    DIM side AS INTEGER = army_side(army)
+    DIM side_color AS INTEGER = side_panel_color(side)
     COLOR COLOR_BLACK
-    panel_left = 514
+    DIM panel_left AS INTEGER = 514
     '               background
     LINE (panel_left + 15, 440)-(panel_left + 125, 16), 2, BF
     LINE (panel_left + 15, 16)-(panel_left + 125, 290), 3, BF
     LINE (panel_left + 14, 16)-(panel_left + 125, 440), side_color, B
-    x = 77
-    y = 280
+    DIM x AS INTEGER = 77
+    DIM y AS INTEGER = 280
     CIRCLE (panel_left + x + 10, y + 30), 30, 4, , , .1
     CALL paint_fill(panel_left + x + 10, y + 30, 6, 4)
     LINE (panel_left + x, y + 28)-(panel_left + x + 6, y + 28)

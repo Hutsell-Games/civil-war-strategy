@@ -15,11 +15,9 @@ END FUNCTION
 ' army's order. When the holder had acted, the one army joined alone and Join said "Only 1
 ' eligible army" (G57).
 SUB army_list_combine_cities (side, cities(), count)
-    DIM last_army AS INTEGER
-    DIM first_army AS INTEGER
     DIM free_armies AS INTEGER
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
+    DIM first_army AS INTEGER = side_first_army(side)
+    DIM last_army AS INTEGER = side_last_army(side)
     count = 0
     FOR city AS INTEGER = 1 TO MAX_CITIES
         IF city_owner(city) = side AND city_army(city) > 0 THEN
@@ -60,7 +58,6 @@ END SUB
 ' The original took the first leader only when his rating was above 0, so armies whose leaders
 ' all had 0 joined army 0 and were lost (G35).
 SUB army_combine_add (army, city, best_leaders_army, status AS CombineStatus)
-    DIM share!
     DIM slot AS INTEGER
     status = CombineStatus.Skipped
     IF NOT army_may_join(army, city) THEN
@@ -81,7 +78,7 @@ SUB army_combine_add (army, city, best_leaders_army, status AS CombineStatus)
     END IF
 
     army_size(0) += army_size(army)
-    share! = (army_size(army) / army_size(0))
+    DIM share! = (army_size(army) / army_size(0))
     army_experience(0) = (1 - share!) * army_experience(0) + share! * army_experience(army)
     status = CombineStatus.Joined
 END SUB

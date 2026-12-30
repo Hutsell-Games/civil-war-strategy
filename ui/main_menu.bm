@@ -111,8 +111,7 @@ END SUB
 ' Loads the mountains' picture for the map (pic_mountain), the theme's own when it has one
 ' (graphic_file$). Without the file the game goes on with a message, and no mountains.
 SUB load_mountain_picture
-    DIM file$
-    file$ = graphic_file$("MTN.PNG")
+    DIM file$ = graphic_file$("MTN.PNG")
     IF _FILEEXISTS(file$) THEN
         IF pic_mountain < -1 THEN
             _FREEIMAGE pic_mountain

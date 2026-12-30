@@ -85,24 +85,20 @@ END SUB
 ' byte, and leaves that key in menu_key$. That is the key's one byte, a letter in upper case,
 ' or CHR$(0) and KEY_UP$ or KEY_DOWN$. menu_choice is no choice then.
 SUB menu_select (kind, start_row)
-    DIM previous_row AS INTEGER
     DIM done AS INTEGER
     DIM pressed$
-    DIM menu_width AS INTEGER
-    DIM row AS INTEGER
-    DIM title_col AS INTEGER
     DIM letter_row AS INTEGER
     LOCATE 1, 1, 0
     IF menu_text$(0) = "" THEN
         menu_text$(0) = "M E N U"
     END IF
-    menu_width = menu_measure_width
+    DIM menu_width AS INTEGER = menu_measure_width
     CALL menu_place(menu_width)
-    row = menu_start_row(start_row)
+    DIM row AS INTEGER = menu_start_row(start_row)
     menu_choice = row
-    previous_row = row
+    DIM previous_row AS INTEGER = row
 
-    title_col = INT(.5 * (menu_width - LEN(menu_text$(0))) + .5) + 1
+    DIM title_col AS INTEGER = INT(.5 * (menu_width - LEN(menu_text$(0))) + .5) + 1
 
     CALL draw_menu(title_col, menu_width)
     DO
@@ -260,8 +256,7 @@ END SUB
 ' (done = TRUE) at the main menu only: the original took it at every plain menu, where the 99
 ' it gives back was read as a row.
 SUB menu_arrow_key (kind, pressed$, row, title_col, menu_width, done)
-    DIM takes_keys AS INTEGER
-    takes_keys = (kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS)
+    DIM takes_keys AS INTEGER = (kind = MENU_PLAIN OR kind = MENU_MAIN_KEYS)
     SELECT CASE pressed$
         CASE KEY_UP$
             row -= 1
@@ -368,8 +363,7 @@ END SUB
 ' The width a menu needs: its longest option, or its title and a space.
 FUNCTION menu_measure_width
     DIM menu_option_length AS INTEGER
-    DIM menu_width AS INTEGER
-    menu_width = LEN(menu_text$(0)) + 1
+    DIM menu_width AS INTEGER = LEN(menu_text$(0)) + 1
     FOR row AS INTEGER = 1 TO menu_item_count
         menu_option_length = LEN(menu_text$(row))
         IF menu_option_length > menu_width THEN

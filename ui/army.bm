@@ -5,7 +5,6 @@
 ' Commands, Join: the player picks a city where armies can combine, and they become one.
 ' found is FALSE when there is no such city.
 SUB menu_army_combine (side, found)
-    DIM city AS INTEGER
     DIM best_leaders_army AS INTEGER
     DIM joined AS INTEGER
     DIM cities(MAX_CITIES) AS INTEGER
@@ -26,7 +25,7 @@ SUB menu_army_combine (side, found)
     IF menu_choice < 1 THEN
         EXIT SUB
     END IF
-    city = menu_value(menu_choice)
+    DIM city AS INTEGER = menu_value(menu_choice)
     CALL army_combine_gather(side, city, best_leaders_army, joined)
     IF joined = 0 THEN
         PRINT "No valid armies to combine at this time in "; city_name$(city);
@@ -102,16 +101,14 @@ END SUB
 ' Picks an unordered army and its city, returning army = -1 when none is available and 0 on cancellation.
 ' purpose (a PickPurpose: Any, Drill or Detach) limits the armies offered (menu_army_offered).
 SUB menu_army_select (army, city, purpose AS PickPurpose)
-    DIM last_army AS INTEGER
-    DIM first_army AS INTEGER
     menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 5
     army = 0
     menu_item_count = 0
     city = 0
-    first_army = side_first_army(current_side)
-    last_army = side_last_army(current_side)
+    DIM first_army AS INTEGER = side_first_army(current_side)
+    DIM last_army AS INTEGER = side_last_army(current_side)
     FOR candidate AS INTEGER = first_army TO last_army
         IF menu_army_offered(candidate, purpose) _ANDALSO NOT menu_has_value(army_city(candidate)) THEN
             CALL menu_add_row(city_name$(army_city(candidate)), army_city(candidate))
@@ -177,7 +174,6 @@ END FUNCTION
 SUB menu_army_recruit (side)
     DIM city AS INTEGER
     DIM raised AS INTEGER
-    DIM start_row AS INTEGER
     IF side_cash(side) < cost_recruit THEN
         EXIT SUB
     END IF
@@ -185,7 +181,7 @@ SUB menu_army_recruit (side)
     IF menu_item_count = 0 THEN
         EXIT SUB
     END IF
-    start_row = 1
+    DIM start_row AS INTEGER = 1
     DO
         IF side_cash(side) < cost_recruit THEN
             EXIT SUB
@@ -237,12 +233,9 @@ END FUNCTION
 ' name is the row's. The original took any army there whose name held the row's, and the last
 ' of them, so "Rebel II" cancelled the move of "Rebel III" (G37).
 SUB menu_army_cancel (side)
-    DIM last_army AS INTEGER
-    DIM first_army AS INTEGER
-    DIM city AS INTEGER
     DIM army AS INTEGER
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
+    DIM first_army AS INTEGER = side_first_army(side)
+    DIM last_army AS INTEGER = side_last_army(side)
     CALL clear_right_panel()
     menu_item_count = 0
     FOR listed_army AS INTEGER = first_army TO last_army
@@ -266,7 +259,7 @@ SUB menu_army_cancel (side)
         CALL clear_right_panel()
         EXIT SUB
     END IF
-    city = menu_value(menu_choice)
+    DIM city AS INTEGER = menu_value(menu_choice)
 
     army = 0
     FOR candidate AS INTEGER = first_army TO last_army
@@ -292,16 +285,11 @@ END SUB
 
 ' Lets the player replace an unordered army's commander with a leader from the available list.
 SUB menu_army_relieve (side)
-    DIM last_army AS INTEGER
-    DIM first_army AS INTEGER
-    DIM army AS INTEGER
-    DIM old_name$
-    DIM new_name$
     menu_color = theme_menu_pick
     menu_col = PANEL_COL
     menu_row = 2
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
+    DIM first_army AS INTEGER = side_first_army(side)
+    DIM last_army AS INTEGER = side_last_army(side)
     menu_item_count = 0
     FOR candidate AS INTEGER = first_army TO last_army
         IF army_size(candidate) > 0 AND army_is_idle(candidate) THEN
@@ -320,10 +308,10 @@ SUB menu_army_relieve (side)
     IF menu_choice < 1 THEN
         EXIT SUB
     END IF
-    army = menu_value(menu_choice)
+    DIM army AS INTEGER = menu_value(menu_choice)
     CALL draw_map_marker(army_city(army), 0, MapMark.Pointer)
 
-    old_name$ = army_name$(army)
+    DIM old_name$ = army_name$(army)
     CALL army_free_leader(army)
 
     menu_item_count = 0
@@ -342,7 +330,7 @@ SUB menu_army_relieve (side)
         CALL menu_select(MENU_PLAIN, 1)
         CALL clear_right_panel()
     LOOP WHILE menu_choice < 1
-    new_name$ = leader_name$(menu_value(menu_choice))
+    DIM new_name$ = leader_name$(menu_value(menu_choice))
     CALL army_take_leader(army, menu_value(menu_choice))
     COLOR theme_emphasis
     CALL say_in_current_color(new_name$ + " has replaced " + old_name$ + " in " + city_name$(army_city(army)), PAUSE_LONG)
@@ -352,8 +340,6 @@ END SUB
 
 ' Chooses a neighboring friendly retreat city for a human defender, leaving retreat_city at 0 when none is chosen.
 SUB menu_army_retreat (defender, retreat_city)
-    DIM city AS INTEGER
-    DIM side AS INTEGER
     retreat_city = 0
     IF army_is_computers(defender) THEN
         EXIT SUB
@@ -364,8 +350,8 @@ SUB menu_army_retreat (defender, retreat_city)
     menu_col = PANEL_COL
     menu_row = 5
     menu_item_count = 0
-    city = army_city(defender)
-    side = army_side(defender)
+    DIM city AS INTEGER = army_city(defender)
+    DIM side AS INTEGER = army_side(defender)
     FOR road AS INTEGER = 1 TO city_road_count(city)
         IF city_owner(city_road(city, road)) = side THEN
             CALL menu_add_row(city_name$(city_road(city, road)), city_road(city, road))

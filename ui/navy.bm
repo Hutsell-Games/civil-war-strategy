@@ -31,12 +31,11 @@ END SUB
 ' player picks. With the money for it, the player chooses wood or iron. Esc at either menu
 ' builds nothing. again is FALSE only when there is no port for a new fleet.
 SUB menu_navy_build (side, again)
-    DIM cost AS INTEGER
     DIM ship$
     DIM cities(MAX_CITIES) AS INTEGER
     DIM count AS INTEGER
     again = TRUE
-    cost = ship_cost(SHIP_WOODEN$)
+    DIM cost AS INTEGER = ship_cost(SHIP_WOODEN$)
     IF NOT navy_can_build(side) THEN
         EXIT SUB
     END IF

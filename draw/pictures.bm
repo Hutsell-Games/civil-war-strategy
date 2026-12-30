@@ -5,16 +5,12 @@
 ' point is rounded to whole pixels, as the callers did. A PAINT without a border takes the
 ' fill color as its border, so those callers pass the fill twice.
 SUB paint_at_pen (fill, border)
-    DIM x AS INTEGER
-    DIM y AS INTEGER
-    x = POINT(2)
-    y = POINT(3)
+    DIM x AS INTEGER = POINT(2)
+    DIM y AS INTEGER = POINT(3)
     CALL paint_fill(x, y, fill, border)
 END SUB
 
 SUB draw_cannon
-    DIM x AS INTEGER
-    DIM y AS INTEGER
     CALL clear_right_panel()
     LINE (528, 80)-(DRAW_RIGHT, 310), 3, BF
     LINE (528, 310)-(DRAW_RIGHT, 435), 2, BF
@@ -25,8 +21,8 @@ SUB draw_cannon
     PSET (580, 380), 0
 
     DRAW "BR15"
-    x = POINT(2)
-    y = POINT(3)
+    DIM x AS INTEGER = POINT(2)
+    DIM y AS INTEGER = POINT(3)
     CIRCLE (x, y), 25, 1, , , 1.4
     CIRCLE (x + 5, y), 27, 1, 4, 1.5, 1.4
     CIRCLE (x, y), 29, 1, , , 1.4
@@ -123,8 +119,7 @@ END FUNCTION
 
 ' Draws a picture file with its top left corner at x, y, and frees it.
 SUB draw_picture (x, y, file$)
-    DIM picture AS LONG
-    picture = load_picture(file$)
+    DIM picture AS LONG = load_picture(file$)
     _PUTIMAGE (x, y), picture
     _FREEIMAGE picture
 END SUB

@@ -8,12 +8,10 @@ END SUB
 ' Draws a ship of kind ship$ near the current graphics position, flying the side's flag: an
 ' ironclad for SHIP_IRONCLAD$, and a wooden ship for any other letter, or none.
 SUB draw_ship_icon (side, ship$)
-    DIM x AS INTEGER
-    DIM y AS INTEGER
     DIM edge AS SINGLE
     DIM half AS SINGLE
-    x = POINT(2) - 10
-    y = POINT(3) - 10
+    DIM x AS INTEGER = POINT(2) - 10
+    DIM y AS INTEGER = POINT(3) - 10
     ' The oval's inside is cleared first. The fill below stops at light blue, so over an icon
     ' drawn here before it filled nothing, and the new ship was drawn on the old one (U43).
     ' The oval is 18 wide and 7.2 high (18 * .4, the CIRCLE's aspect); each row stops 1

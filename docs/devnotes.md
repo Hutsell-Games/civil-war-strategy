@@ -69,6 +69,15 @@ A loop's counter is declared in its `FOR` line (QB64Rust's `DIMINIT` extension):
 where its SUB uses it outside its loops too, as `theme_rgb&` (`io\theme_file.bm`) reads `position` after an
 `EXIT FOR`. `tests\test_loop_counters.py` keeps the rule. `tests\rules_test.bas` keeps its `DIM` lines.
 
+Another variable is declared where it gets its first value, with the same extension:
+`DIM scale AS INTEGER = size + 1`. The `DIM` stays plain, at the top of the SUB, in these cases:
+
+- the first value is a blank start (0, `FALSE` or `""`), or it is replaced right after, as in the `IF` below it;
+- the first value is given inside a loop, an `IF`, a `$IF` or a `SELECT CASE`;
+- the first use is no assignment, as when a SUB fills the variable.
+
+`tests\test_declare_with_value.py` keeps the rule.
+
 ## What was changed from `canonical-source`, and why
 
 1. **One program, instead of three linked modules.** QB64 builds one source file. `CWSTRAT2.BAS` and

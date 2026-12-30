@@ -62,12 +62,10 @@ END SUB
 ' but is not free (army_in_field). The original could give its slot to a new army; the train
 ' then unloaded it in city -1, its order ORDER_BUSY (G48).
 SUB army_pick_commander (side, army_slot)
-    DIM last_army AS INTEGER
     DIM generated_name$
-    DIM first_army AS INTEGER
     army_slot = 0
-    first_army = side_first_army(side)
-    last_army = side_last_army(side)
+    DIM first_army AS INTEGER = side_first_army(side)
+    DIM last_army AS INTEGER = side_last_army(side)
     FOR army AS INTEGER = first_army TO last_army
         IF NOT army_in_field(army) AND leader_name$(army) <> "" THEN
             army_slot = army
@@ -91,8 +89,7 @@ END SUB
 ' army is left as it was.
 SUB army_generate_name (army, name$)
     DIM ones AS INTEGER
-    DIM number AS INTEGER
-    number = army
+    DIM number AS INTEGER = army
     name$ = "Union "
     IF army_side(army) = SIDE_REBEL THEN
         name$ = "Rebel "

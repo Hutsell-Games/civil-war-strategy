@@ -12,7 +12,6 @@ SUB help_show
     DIM topic AS INTEGER
     DIM first AS INTEGER
     DIM last AS INTEGER
-    DIM top AS INTEGER
     DIM pressed$
     CALL help_load(lines$(), line_count)
     IF line_count = 0 THEN
@@ -25,7 +24,7 @@ SUB help_show
     END IF
     topic = 0
     CALL help_topic_lines(lines$(), line_count, topic, first, last)
-    top = first
+    DIM top AS INTEGER = first
     DO
         CALL help_draw_page(lines$(), first, last, top)
         pressed$ = key_wait$(3, LTRIM$(STR$(topic)))

@@ -6,9 +6,6 @@
 SUB menu_railroad (side, army, city)
     DIM chosen_army AS INTEGER
     DIM chosen_city AS INTEGER
-    DIM routes AS INTEGER
-    DIM capacity AS INTEGER
-    DIM route_city AS INTEGER
     DIM to_city AS INTEGER
     army = 0
     city = 0
@@ -18,15 +15,15 @@ SUB menu_railroad (side, army, city)
         PRINT "Railroad move not allowed";
         EXIT SUB
     END IF
-    capacity = railroad_capacity(side)
+    DIM capacity AS INTEGER = railroad_capacity(side)
     IF army_size(chosen_army) > capacity THEN
         CALL clear_bottom_line()
         PRINT "Too many troops for railroad capacity";
         EXIT SUB
     END IF
 
-    route_city = army_city(chosen_army)
-    routes = railroad_route_count(side, route_city)
+    DIM route_city AS INTEGER = army_city(chosen_army)
+    DIM routes AS INTEGER = railroad_route_count(side, route_city)
     IF routes < rail_departure_routes THEN
         CALL clear_bottom_line()
         PRINT "Track from "; city_name$(route_city); " is blocked";

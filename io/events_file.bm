@@ -7,7 +7,6 @@
 ' file and the line and says why. It is "" when the whole file was read. A file that is not
 ' there is an error too.
 SUB load_events (file$)
-    DIM file_num AS INTEGER
     DIM line_num AS INTEGER
     DIM row AS INTEGER
     DIM other AS INTEGER
@@ -33,7 +32,7 @@ SUB load_events (file$)
         event_file_error$ = file$ + ": the file is not there"
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN file$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND why$ = ""
         text$ = text_read_line$(file_num, line_num)
@@ -306,9 +305,8 @@ END FUNCTION
 SUB event_read_conditions (list$, why$)
     DIM first_space AS INTEGER
     DIM last_space AS INTEGER
-    DIM rest$
     DIM item$
-    rest$ = LCASE$(list$)
+    DIM rest$ = LCASE$(list$)
     DO WHILE rest$ <> "" AND why$ = ""
         item$ = text_trim$(text_take_item$(rest$, ","))
         first_space = INSTR(item$, " ")
@@ -365,10 +363,9 @@ SUB event_read_effect (row, value$, why$)
     DIM numbers AS INTEGER
     DIM least AS INTEGER
     DIM most AS INTEGER
-    DIM rest$
     DIM word$
     DIM need$
-    rest$ = LCASE$(text_trim$(value$))
+    DIM rest$ = LCASE$(text_trim$(value$))
     DO
         last_space = text_last_space(rest$)
         word$ = MID$(rest$, last_space + 1)
@@ -435,14 +432,12 @@ END SUB
 ' Reads the chance line, as in ".005 x (year - 1860) x weight x weight, at most .9": factors
 ' parted by " x ", then "plus" a number and "at most" a number, parted by commas.
 SUB event_read_chance (value$, why$)
-    DIM rest$
-    DIM factors$
     DIM item$
     DIM inner$
     DIM name$
     DIM number$
-    rest$ = LCASE$(value$) + ","
-    factors$ = text_take_item$(rest$, ",") + " x "
+    DIM rest$ = LCASE$(value$) + ","
+    DIM factors$ = text_take_item$(rest$, ",") + " x "
     DO WHILE factors$ <> "" AND why$ = ""
         item$ = text_trim$(text_take_item$(factors$, " x "))
         IF chance_count = MAX_CHANCE_FACTORS THEN

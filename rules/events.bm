@@ -10,14 +10,13 @@
 ' First the announcements are tried, every month, even with random events off. Then, when
 ' the month's chance passes, a side is drawn and the events good for it are tried.
 SUB event_roll (event, variant, favored_side)
-    DIM event_weight AS INTEGER
     event = EVENT_NONE
     variant = 0
     favored_side = 0
     event_city = 0
     event_army = 0
     CALL script_dice_next()
-    event_weight = balance_seen_by_player
+    DIM event_weight AS INTEGER = balance_seen_by_player
     CALL event_pick(TRUE, SIDE_NONE, event_weight, event, variant)
     IF event <> EVENT_NONE THEN
         EXIT SUB
@@ -103,9 +102,8 @@ END FUNCTION
 ' and the sum is rounded to single precision once, as the line it replaced was:
 ' .005 * (turn_year - 1860) * weight * weight (TestEventChanceAsBefore).
 FUNCTION event_chance! (weight)
-    DIM product#
     DIM chance!
-    product# = 1
+    DIM product# = 1
     FOR factor AS INTEGER = 1 TO chance_count
         SELECT CASE chance_kind(factor)
             CASE ChanceKind.Number
@@ -230,17 +228,14 @@ END SUB
 ' Carries out an event's effect for the side it is good for. weight is 1 to 5, from the
 ' Balance setting. It sets event_city for a riot and event_army for a reinforcement.
 SUB event_apply (row, favored_side, weight)
-    DIM hurt_side AS INTEGER
     DIM first AS INTEGER
     DIM new_ships AS INTEGER
     DIM port AS INTEGER
     DIM found AS INTEGER
-    DIM amount!
-    DIM second!
     DIM capital AS INTEGER
-    hurt_side = other_side(favored_side)
-    amount! = event_amount!(row, 0)
-    second! = event_amount!(row, 1)
+    DIM hurt_side AS INTEGER = other_side(favored_side)
+    DIM amount! = event_amount!(row, 0)
+    DIM second! = event_amount!(row, 1)
     SELECT CASE event_effect(row)
         CASE EventEffect.Points
             side_victory_points(favored_side) += amount!

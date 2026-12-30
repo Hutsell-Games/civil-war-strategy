@@ -26,8 +26,9 @@ KEYWORDS = {
     "loop", "while", "wend", "select", "print", "call", "let", "return", "type", "declare",
 }
 
-# The target of an assignment: a name with its type suffix, and an index in parentheses.
-TARGET = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_.]*[!%&#$~`]*)\s*")
+# The target of an assignment: a name with its type suffix, and an index in parentheses. Or the name and
+# type of a DIM with a value.
+TARGET = re.compile(r"\s*(?:DIM +)?([A-Za-z_][A-Za-z0-9_.]*[!%&#$~`]*)(?: +AS +\w+)?\s*", re.I)
 
 
 def split_comment(line):
@@ -121,6 +122,7 @@ class FlagStyle(unittest.TestCase):
         self.assertIsNotNone(bare_comparison('    autoplay = ENVIRON$("CWS_AUTOPLAY") = "1"'))
         self.assertIsNotNone(bare_comparison("        met(i) = amount! <= limit! ' note"))
         self.assertIsNotNone(bare_comparison("    matches(i) += side = current_side"))
+        self.assertIsNotNone(bare_comparison("    DIM raze AS INTEGER = menu_choice = 2"))
 
     def test_passes_the_other_forms(self):
         for line in [
@@ -130,6 +132,8 @@ class FlagStyle(unittest.TestCase):
             "    total += 1",
             "    IF a = b THEN c = 1",
             "    CONST A = 1",
+            "    DIM raze AS INTEGER = (menu_choice = 2)",
+            "    DIM SHARED grid(5) AS INTEGER",
             '    message$ = "a = b"',
             "    share! = (size / count)",
             "    x = f(a = b)",

@@ -109,12 +109,9 @@ END SUB
 ' (side_strength), but only the armies in cities are counted (side_armies_in_cities), as in the
 ' original.
 FUNCTION ai_has_armies_enough (side)
-    DIM army_count AS INTEGER
-    DIM enemy_strength AS INTEGER
-    DIM own_strength AS INTEGER
-    enemy_strength = side_strength(other_side(side))
-    own_strength = side_strength(side)
-    army_count = side_armies_in_cities(side)
+    DIM enemy_strength AS INTEGER = side_strength(other_side(side))
+    DIM own_strength AS INTEGER = side_strength(side)
+    DIM army_count AS INTEGER = side_armies_in_cities(side)
     IF enemy_strength > own_strength THEN
         army_count -= 2
     END IF

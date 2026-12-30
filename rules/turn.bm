@@ -77,8 +77,7 @@ END SUB
 ' (blockaded is TRUE). An army left without supplies may lose troops, keeping starve_keep_share of
 ' them (starved is TRUE).
 SUB turn_army_supply (army, blockaded, starved)
-    DIM side AS INTEGER
-    side = army_side(army)
+    DIM side AS INTEGER = army_side(army)
     IF side_cash(side) >= upkeep_per_size# * army_size(army) _ANDALSO NOT army_supply_cut_off(army) THEN
         army_supply(army) += 1
         side_cash(side) -= upkeep_per_size# * army_size(army)
@@ -104,8 +103,7 @@ END SUB
 ' The strength ratio the computer plays by: the other side's strength divided by the current
 ' side's, or 1 when the current side has none.
 SUB turn_strength_ratio
-    DIM own_strength AS INTEGER
-    own_strength = side_strength(current_side)
+    DIM own_strength AS INTEGER = side_strength(current_side)
     ai_strength_ratio! = 1
     IF own_strength > 0 THEN
         ai_strength_ratio! = side_strength(other_side(current_side)) / own_strength
@@ -182,8 +180,7 @@ END SUB
 ' stays free: the army's commander is never on the list. The original cleared the slot's free
 ' leader, one who had been relieved or freed by a Join (G53).
 SUB turn_army_lost (army, winner)
-    DIM side AS INTEGER
-    side = army_side(winner)
+    DIM side AS INTEGER = army_side(winner)
     side_victory_points(side) += army_destroyed_points
     CALL army_take_supplies(winner, army)
     CALL army_remove(army)

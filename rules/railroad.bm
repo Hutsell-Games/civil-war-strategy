@@ -4,8 +4,7 @@
 ' Puts an army on the train for a city. The army leaves its city, which passes to the next army
 ' there, if any.
 SUB railroad_board (side, army, city)
-    DIM from_city AS INTEGER
-    from_city = army_city(army)
+    DIM from_city AS INTEGER = army_city(army)
     train_city(side) = from_city
     train_from_city(side) = from_city
     train_army(side) = army
@@ -17,9 +16,8 @@ END SUB
 ' The train arrives: the city it left passes to the next army there, and its army gets off in
 ' the city it was sent to, where army_order becomes ORDER_BUSY.
 SUB railroad_unload (side)
-    DIM army AS INTEGER
     CALL city_update_occupier(train_from_city(side))
-    army = train_army(side)
+    DIM army AS INTEGER = train_army(side)
     train_city(side) = army_order(army)
     train_army(side) = 0
     army_city(army) = army_order(army)
@@ -57,8 +55,6 @@ END FUNCTION
 ' The largest army that side's railroad can carry.
 FUNCTION railroad_capacity (side)
     DIM base_cities AS INTEGER
-    DIM max_capacity AS INTEGER
-    DIM capacity AS INTEGER
     IF opt_realism = REALISM_OFF THEN
         railroad_capacity = train_capacity(side)
         EXIT FUNCTION
@@ -67,7 +63,7 @@ FUNCTION railroad_capacity (side)
     IF side = SIDE_REBEL THEN
         base_cities = rail_rebel_cities
     END IF
-    capacity = train_capacity(side) + rail_per_city * (side_city_count(side) - base_cities)
-    max_capacity = rail_most_times * train_capacity(side)
+    DIM capacity AS INTEGER = train_capacity(side) + rail_per_city * (side_city_count(side) - base_cities)
+    DIM max_capacity AS INTEGER = rail_most_times * train_capacity(side)
     railroad_capacity = kept_between(capacity, max_capacity \ rail_least_divisor, max_capacity)
 END FUNCTION

@@ -7,17 +7,15 @@
 ' is "folder", "name", as in scenarios/SCENARIOS.LST. A blank line is passed over. theme_error$
 ' says so when the file is missing or names no theme.
 SUB load_theme_list
-    DIM file_num AS INTEGER
     DIM line_num AS INTEGER
-    DIM list$
     DIM text$
     theme_count = 0
-    list$ = THEMEDIR + THEME_LIST_FILE
+    DIM list$ = THEMEDIR + THEME_LIST_FILE
     IF NOT _FILEEXISTS(list$) THEN
         theme_error$ = "The list of themes " + list$ + " is missing."
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN list$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND theme_count < MAX_THEMES
         text$ = text_read_line$(file_num, line_num)
@@ -104,13 +102,10 @@ END FUNCTION
 ' need, they take the place of the fonts in use, which are freed. Otherwise the fonts in use stay,
 ' and theme_error$ says why.
 SUB theme_load_fonts
-    DIM file$
-    DIM text_font AS LONG
-    DIM name_font AS LONG
     theme_error$ = ""
-    file$ = theme_font_file$
-    text_font = _LOADFONT(file$, 32, "MONOSPACE")
-    name_font = _LOADFONT(file$, 16, "MONOSPACE")
+    DIM file$ = theme_font_file$
+    DIM text_font AS LONG = _LOADFONT(file$, 32, "MONOSPACE")
+    DIM name_font AS LONG = _LOADFONT(file$, 16, "MONOSPACE")
     IF text_font <= 0 OR name_font <= 0 THEN
         theme_error$ = "The font " + file$ + " could not be loaded."
     ELSEIF _FONTWIDTH(text_font) <> 16 OR _FONTHEIGHT(text_font) <> 32 THEN
@@ -165,9 +160,8 @@ END SUB
 ' read and, once the screen is made, its fonts loaded. Otherwise the theme in use stays, with its
 ' values and its fonts, and theme_error$ says why.
 FUNCTION theme_change (theme)
-    DIM was AS INTEGER
     DIM why$
-    was = theme_now
+    DIM was AS INTEGER = theme_now
     theme_now = theme
     CALL theme_load_values()
     IF theme_error$ = "" AND screen_image < -1 THEN
@@ -186,7 +180,6 @@ END FUNCTION
 ' file. A line that cannot be read ends the reading, and theme_error$ names the file and the line
 ' and says why.
 SUB theme_read (file$)
-    DIM file_num AS INTEGER
     DIM line_num AS INTEGER
     DIM cut AS INTEGER
     DIM text$
@@ -196,7 +189,7 @@ SUB theme_read (file$)
     IF NOT _FILEEXISTS(file$) THEN
         EXIT SUB
     END IF
-    file_num = FREEFILE
+    DIM file_num AS INTEGER = FREEFILE
     OPEN file$ FOR INPUT AS #file_num
     DO WHILE NOT EOF(file_num) AND why$ = ""
         text$ = text_read_line$(file_num, line_num)
@@ -233,10 +226,9 @@ END FUNCTION
 ' theme_set's check of a word: the number of value$ among the words of words$, parted by spaces,
 ' whatever its case. 0 when it is none of them, and why$ lists them.
 FUNCTION theme_word (key$, value$, words$, why$)
-    DIM rest$
     DIM number AS INTEGER
     theme_word = 0
-    rest$ = words$
+    DIM rest$ = words$
     DO WHILE rest$ <> ""
         number += 1
         IF LCASE$(value$) = text_take_item$(rest$, " ") THEN

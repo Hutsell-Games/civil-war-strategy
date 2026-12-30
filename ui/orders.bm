@@ -4,11 +4,10 @@
 ' Fortify does not: given up, or with no city to fortify, it shows the Commands menu again
 ' while the side can pay for a fort.
 SUB menu_commands
-    DIM row AS INTEGER
     DIM again AS INTEGER
     DIM picked AS INTEGER
     DIM found AS INTEGER
-    row = COMMANDS_CANCEL
+    DIM row AS INTEGER = COMMANDS_CANCEL
     DO
         menu_col = PANEL_COL
         menu_row = 13

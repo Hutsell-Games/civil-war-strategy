@@ -52,8 +52,7 @@ END SUB
 FUNCTION ai_pick_port (side, ports(), count)
     DIM best AS INTEGER
     DIM port AS INTEGER
-    DIM enemy_side AS INTEGER
-    enemy_side = other_side(side)
+    DIM enemy_side AS INTEGER = other_side(side)
     best = 0
     FOR entry AS INTEGER = 1 TO count
         port = ports(entry)
@@ -92,10 +91,9 @@ END FUNCTION
 ' again before each action (ai_navy_adjust). An action may ask for another, for example after
 ' a ship is built.
 SUB ai_navy_carry_out (side, order AS NavyOrder)
-    DIM action AS NavyOrder
     DIM quit AS INTEGER
     DIM again AS INTEGER
-    action = order
+    DIM action AS NavyOrder = order
     CALL ai_navy_first_action(side, action)
     CALL draw_ai_navy_color()
     DO
@@ -127,10 +125,8 @@ END SUB
 ' again is TRUE when a ship was built, or when the cash or a fleet at sea prevented it.
 SUB ai_navy_build (side, again)
     DIM ship$
-    DIM cost AS INTEGER
     DIM cities(MAX_CITIES) AS INTEGER
     DIM count AS INTEGER
-    DIM choice AS INTEGER
     again = FALSE
     IF NOT navy_can_build(side) THEN
         EXIT SUB
@@ -142,7 +138,7 @@ SUB ai_navy_build (side, again)
     IF navy_has_ironclads AND side_cash(side) >= ship_cost(SHIP_IRONCLAD$) THEN
         ship$ = SHIP_IRONCLAD$
     END IF
-    cost = ship_cost(ship$)
+    DIM cost AS INTEGER = ship_cost(ship$)
 
     CALL navy_add_ship(side, ship$, cost)
     IF fleet_size(side) > 1 THEN
@@ -151,7 +147,7 @@ SUB ai_navy_build (side, again)
         EXIT SUB
     END IF
     CALL navy_list_shipyards(side, cities(), count)
-    choice = 1 + INT(count * RND)
+    DIM choice AS INTEGER = 1 + INT(count * RND)
     IF count < 1 THEN
         CALL navy_cancel_new_fleet(side)
         EXIT SUB

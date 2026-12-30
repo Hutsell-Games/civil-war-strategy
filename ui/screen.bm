@@ -78,8 +78,7 @@ END SUB
 
 ' Waits until the window reports the height asked for, or for a second at most.
 SUB window_wait_height (height)
-    DIM started!
-    started! = TIMER
+    DIM started! = TIMER
     DO
         _LIMIT 200
         IF _RESIZE _ANDALSO _RESIZEHEIGHT = height THEN
@@ -102,11 +101,6 @@ END SUB
 SUB line_styled (x1, y1, x2, y2, line_color, style AS LONG)
     DIM x AS INTEGER
     DIM y AS INTEGER
-    DIM across AS INTEGER
-    DIM down AS INTEGER
-    DIM step_x AS INTEGER
-    DIM step_y AS INTEGER
-    DIM excess AS INTEGER
     DIM count AS INTEGER
     DIM twice AS INTEGER
     DIM end_x AS INTEGER
@@ -128,11 +122,11 @@ SUB line_styled (x1, y1, x2, y2, line_color, style AS LONG)
         end_y = y1
         reversed = TRUE
     END IF
-    across = ABS(end_x - x)
-    down = ABS(end_y - y)
-    step_x = SGN(end_x - x)
-    step_y = SGN(end_y - y)
-    excess = across - down
+    DIM across AS INTEGER = ABS(end_x - x)
+    DIM down AS INTEGER = ABS(end_y - y)
+    DIM step_x AS INTEGER = SGN(end_x - x)
+    DIM step_y AS INTEGER = SGN(end_y - y)
+    DIM excess AS INTEGER = across - down
     DO
         bit_number = count
         IF reversed THEN
@@ -165,7 +159,6 @@ END SUB
 ' of border_color is a border. Each block the fill reaches is filled whole. A border block beside
 ' one is filled in its pixels on the fill's side of the line.
 SUB paint_fill (x, y, fill_color, border_color)
-    DIM image AS _MEM
     DIM done(DRAW_RIGHT, DRAW_BOTTOM) AS _BYTE
     DIM queue_x((DRAW_RIGHT + 1) * (DRAW_BOTTOM + 1) - 1) AS INTEGER
     DIM queue_y((DRAW_RIGHT + 1) * (DRAW_BOTTOM + 1) - 1) AS INTEGER
@@ -181,7 +174,7 @@ SUB paint_fill (x, y, fill_color, border_color)
     IF x < 0 OR x > DRAW_RIGHT OR y < 0 OR y > DRAW_BOTTOM THEN
         EXIT SUB
     END IF
-    image = _MEMIMAGE(_DEST)
+    DIM image AS _MEM = _MEMIMAGE(_DEST)
     IF paint_block_is_border(image, x, y, border_color) THEN
         ' The point's block has a line in it: fill the block's pixels that its pixel reaches, and
         ' start from the blocks beside those pixels.
@@ -257,8 +250,7 @@ END SUB
 
 ' Whether the block of 2 by 2 pixels of the DOS game's pixel bx, by has a pixel of border_color.
 FUNCTION paint_block_is_border (image AS _MEM, bx, by, border_color)
-    DIM offset AS _OFFSET
-    offset = image.OFFSET + (2 * by) * SCREEN_PIXEL_WIDTH + 2 * bx
+    DIM offset AS _OFFSET = image.OFFSET + (2 * by) * SCREEN_PIXEL_WIDTH + 2 * bx
     paint_block_is_border = (_MEMGET(image, offset, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + 1, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + SCREEN_PIXEL_WIDTH, _UNSIGNED _BYTE) = border_color OR _MEMGET(image, offset + SCREEN_PIXEL_WIDTH + 1, _UNSIGNED _BYTE) = border_color)
 END FUNCTION
 
@@ -266,17 +258,15 @@ END FUNCTION
 ' pixels in start inside the block. Bit `corner` is that corner's pixel: x + (corner AND 1),
 ' y + corner \ 2. Returns the pixels it filled, as bits.
 FUNCTION paint_block_part (image AS _MEM, bx, by, start, fill_color, border_color)
-    DIM offset AS _OFFSET
     DIM open_pixels AS INTEGER
-    DIM filled AS INTEGER
     DIM grown AS INTEGER
-    offset = image.OFFSET + (2 * by) * SCREEN_PIXEL_WIDTH + 2 * bx
+    DIM offset AS _OFFSET = image.OFFSET + (2 * by) * SCREEN_PIXEL_WIDTH + 2 * bx
     FOR corner AS INTEGER = 0 TO 3
         IF _MEMGET(image, offset + (corner \ 2) * SCREEN_PIXEL_WIDTH + (corner AND 1), _UNSIGNED _BYTE) <> border_color THEN
             open_pixels = open_pixels OR 2 ^ corner
         END IF
     NEXT corner
-    filled = start AND open_pixels
+    DIM filled AS INTEGER = start AND open_pixels
     DO
         ' A pixel's neighbors in the block: corner XOR 1 beside it, corner XOR 2 above or below it.
         grown = filled
@@ -343,9 +333,8 @@ END SUB
 ' most 79 characters, one after another, each for pause! seconds. A piece ends at a space when
 ' one is in reach.
 SUB say_in_pieces (text$, pause!)
-    DIM rest$
     DIM cut AS INTEGER
-    rest$ = text$
+    DIM rest$ = text$
     DO WHILE LEN(rest$) > 79
         cut = 80
         DO WHILE cut > 1 AND MID$(rest$, cut, 1) <> " "
@@ -403,11 +392,10 @@ END SUB
 
 ' Pauses for the requested time or until a key is pressed, using the script wait hook during scripted play.
 SUB wait_seconds (seconds!)
-    DIM start!
     IF script_tick(seconds!) THEN
         EXIT SUB
     END IF
-    start! = TIMER
+    DIM start! = TIMER
     DO WHILE TIMER - start! < seconds! AND INKEY$ = ""
         ' rest between checks, so that the wait does not use a whole processor core
         _LIMIT 60
@@ -420,8 +408,7 @@ END SUB
 
 ' Waits until a key is pressed. The letter tells a script which wait this is (io/script.bm).
 SUB wait_key (letter$)
-    DIM pressed$
-    pressed$ = key_wait$(1, letter$)
+    DIM pressed$ = key_wait$(1, letter$)
 END SUB
 
 ' Waits for a key and gives it, after telling a script of the wait. place and letter$ are those
@@ -452,9 +439,7 @@ END SUB
 
 ' Shows the current side and date above the map, with its flag, funds, victory points and settings in the right panel.
 SUB draw_top_bar
-    DIM total_points AS INTEGER
     DIM percent AS INTEGER
-    DIM side_color AS INTEGER
     DIM bar_back_color AS INTEGER
     DIM settings$
     LOCATE 1, 1
@@ -475,9 +460,9 @@ SUB draw_top_bar
     LOCATE 7, PANEL_TEXT_COL
     PRINT "Funds:"; side_cash(current_side);
 
-    total_points = side_victory_points(SIDE_UNION) + side_victory_points(SIDE_REBEL)
+    DIM total_points AS INTEGER = side_victory_points(SIDE_UNION) + side_victory_points(SIDE_REBEL)
     percent = 0
-    side_color = side_color_of(current_side)
+    DIM side_color AS INTEGER = side_color_of(current_side)
     ' The original drew the background in 8 minus the side's color. For the Union that is -1,
     ' which QB64pe draws as 15.
     bar_back_color = COLOR_WHITE
@@ -523,8 +508,7 @@ END SUB
 
 ' The screen between two players' turns: whose turn it is. Waits for a key.
 SUB draw_player_turn
-    DIM side_color AS INTEGER
-    side_color = side_panel_color(current_side)
+    DIM side_color AS INTEGER = side_panel_color(current_side)
     CLS
     LINE (100, 200)-(500, 300), side_color, BF
     LINE (100, 200)-(500, 300), side_panel_color(other_side(current_side)), B

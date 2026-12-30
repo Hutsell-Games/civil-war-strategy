@@ -43,7 +43,6 @@ SUB army_recruit_cities (side, cities(), count)
     CONST CHANCE_CATCH_UP = .3
     ' The chance of a city where the side has an army.
     CONST CHANCE_WITH_ARMY = .4
-    DIM offer_count AS INTEGER
     DIM chance!
     count = 0
     IF side = current_side AND turn_recruit_count > 0 THEN
@@ -54,7 +53,7 @@ SUB army_recruit_cities (side, cities(), count)
         CALL city_list_sort(cities(), count)
         EXIT SUB
     END IF
-    offer_count = recruit_cities_offered
+    DIM offer_count AS INTEGER = recruit_cities_offered
     IF RND > FEWER_CITIES_ROLL THEN
         offer_count -= 1
     END IF

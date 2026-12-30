@@ -6,15 +6,13 @@
 ' SupplyResult.Bought, SupplyResult.NoCash when the cash was not enough, or SupplyResult.CutOff
 ' when the army is cut off under the Realism setting. army_resupply (commands/army.bm) shows it.
 SUB army_buy_supply (army, result AS SupplyResult)
-    DIM side AS INTEGER
-    DIM supply_added AS INTEGER
     result = SupplyResult.CutOff
-    side = army_side(army)
+    DIM side AS INTEGER = army_side(army)
     IF army_supply_cut_off(army) THEN
         EXIT SUB
     END IF
     result = SupplyResult.NoCash
-    supply_added = army_supply_days(army)
+    DIM supply_added AS INTEGER = army_supply_days(army)
     IF supply_added >= 1 THEN
         army_supply(army) += supply_added
         side_cash(side) -= SUPPLY_PRICE * supply_added * army_size(army)

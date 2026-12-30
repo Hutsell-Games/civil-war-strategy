@@ -2,14 +2,11 @@
 ' here opens a menu or reads a key.
 
 SUB city_capture (moving_army, city, side, weaken_fort)
-    DIM message$
-    DIM was_enemy_capital AS INTEGER
-    DIM razed AS INTEGER
-    was_enemy_capital = (city = side_capital(other_side(side)))
-    razed = (city_fort(city) > 0 AND weaken_fort <> 0)
+    DIM was_enemy_capital AS INTEGER = (city = side_capital(other_side(side)))
+    DIM razed AS INTEGER = (city_fort(city) > 0 AND weaken_fort <> 0)
     CALL city_take(city, side, weaken_fort)
     CALL clear_bottom_line()
-    message$ = army_name$(moving_army) + " has captured " + city_name$(city)
+    DIM message$ = army_name$(moving_army) + " has captured " + city_name$(city)
     COLOR theme_message
     PRINT message$;
     CALL play_side_tune(army_side(moving_army))

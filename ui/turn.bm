@@ -103,16 +103,14 @@ END SUB
 ' One army's move for the month. It goes to the city of its order: into an empty city, to
 ' join a friend there, or to attack an enemy there.
 SUB turn_move_army (moving_army)
-    DIM side AS INTEGER
-    DIM to_city AS INTEGER
     DIM fought AS INTEGER
     DIM took AS INTEGER
     DIM starved AS INTEGER
-    side = army_side(moving_army)
+    DIM side AS INTEGER = army_side(moving_army)
     IF NOT army_has_move(moving_army) THEN
         EXIT SUB
     END IF
-    to_city = army_order(moving_army)
+    DIM to_city AS INTEGER = army_order(moving_army)
     CALL start_bottom_message()
     PRINT army_name$(moving_army); " is moving to "; city_name$(to_city);
 
@@ -236,11 +234,10 @@ END SUB
 ' player picks the city for an army of the player's; otherwise the richest is taken. gone is
 ' FALSE when there is no such city.
 SUB turn_defender_retreats (moving_army, city, defender, gone)
-    DIM attacker_side AS INTEGER
     DIM chosen_city AS INTEGER
     DIM retreat_city AS INTEGER
     gone = FALSE
-    attacker_side = army_side(moving_army)
+    DIM attacker_side AS INTEGER = army_side(moving_army)
     CALL draw_map_marker(army_city(moving_army), city, MapMark.EraseArmy)
     IF army_has_move(defender) THEN
         CALL draw_map_marker(city, army_order(defender), MapMark.EraseArmy)
@@ -275,7 +272,6 @@ END SUB
 ' army_destroyed_points and the army's supplies. The tune plays for a person's win: against the
 ' computer's army in a one-player game, and for every surrender in a two-player game.
 SUB turn_army_surrenders (army, winner)
-    DIM side AS INTEGER
     IF opt_graphics >= GRAPHICS_FULL THEN
         CALL draw_surrender(army)
         COLOR COLOR_YELLOW
@@ -284,7 +280,7 @@ SUB turn_army_surrenders (army, winner)
         LOCATE 4, PANEL_TEXT_COL
         PRINT "surrenders !"
     END IF
-    side = army_side(army)
+    DIM side AS INTEGER = army_side(army)
     IF opt_sound >= SOUND_MUSIC AND (opt_players = PLAYERS_TWO OR side <> current_side) THEN
         CALL play_surrender_tune()
     END IF
@@ -300,9 +296,8 @@ END SUB
 ' its side's. Without a battle, the player may raze a fort there, and the computer does. In a
 ' two-player game each player is asked for their own armies.
 SUB turn_enter_city (moving_army, to_city, fought)
-    DIM side AS INTEGER
     DIM raze AS INTEGER
-    side = army_side(moving_army)
+    DIM side AS INTEGER = army_side(moving_army)
     CALL draw_map_marker(army_city(moving_army), to_city, MapMark.EraseArmy)
     CALL turn_occupy(moving_army, to_city)
     CALL draw_army_flag(moving_army)
@@ -338,10 +333,8 @@ END SUB
 ' plays its own. While it decides, current_side, which the computer reads as its enemy, is the
 ' other side, and the strength ratio is worked out from the side that decides. Both are put back.
 SUB ai_player_turn
-    DIM side AS INTEGER
-    DIM ratio!
-    side = current_side
-    ratio! = ai_strength_ratio!
+    DIM side AS INTEGER = current_side
+    DIM ratio! = ai_strength_ratio!
     current_side = other_side(side)
     CALL turn_strength_ratio()
     CALL ai_side_turn(side)
@@ -352,8 +345,7 @@ END SUB
 ' The computer's decisions for ai_side: supply, forts, recruits, its fleet, Join, the train and
 ' each army's move.
 SUB ai_side_turn (ai_side)
-    DIM side_color AS INTEGER
-    side_color = side_bright_color(ai_side)
+    DIM side_color AS INTEGER = side_bright_color(ai_side)
     LOCATE 1, 1
     PRINT SPACE$(80);
     COLOR side_color

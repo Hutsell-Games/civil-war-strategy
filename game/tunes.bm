@@ -45,10 +45,9 @@ END SUB
 ' Plays tune$ one note at a time. Gives -1, with the rest of the tune not played, when a key is
 ' pressed (the key is used up), and 0 when the tune played to its end.
 FUNCTION play_until_key% (tune$)
-    DIM start AS INTEGER
     DIM finish AS INTEGER
     play_until_key% = 0
-    start = 1
+    DIM start AS INTEGER = 1
     DO WHILE start <= LEN(tune$)
         IF INKEY$ <> "" THEN
             play_until_key% = -1
@@ -65,11 +64,10 @@ END FUNCTION
 ' that starts with M (MF, MB, MN, ML, MS) is two letters, so the B, F or N in it is not a note.
 ' After the last note the piece runs to the end of tune$.
 FUNCTION tune_note_end% (tune$, start)
-    DIM position AS INTEGER
     DIM c$
     DIM noted AS INTEGER
     noted = FALSE
-    position = start
+    DIM position AS INTEGER = start
     DO WHILE position <= LEN(tune$)
         c$ = UCASE$(MID$(tune$, position, 1))
         IF c$ = "M" THEN

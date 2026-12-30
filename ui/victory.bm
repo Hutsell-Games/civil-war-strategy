@@ -127,8 +127,6 @@ END SUB
 ' the battle summary, the victory screen and the Hall of Fame.
 SUB end_game (side, rule)
     DIM reason$
-    DIM message$
-    DIM side_color AS INTEGER
     IF autoplay THEN
         ' The final score, as the victory screen below shows it, before autoplay.txt is written
         ' and the program ends. Autoplay skips the menus, so the game cannot be played on.
@@ -153,7 +151,7 @@ SUB end_game (side, rule)
             reason$ = "ENEMY ANNIHILATED"
     END SELECT
     CLS
-    side_color = side_panel_color(side)
+    DIM side_color AS INTEGER = side_panel_color(side)
     LINE (0, 0)-(DRAW_RIGHT, DRAW_BOTTOM), 4, BF
     LINE (0, 40)-(550, 460), 0, BF
     CALL draw_map()
@@ -161,7 +159,7 @@ SUB end_game (side, rule)
     LINE (50, 120)-(465, 250), side_color, BF
     LINE (50, 120)-(465, 250), 4, B
     COLOR COLOR_YELLOW
-    message$ = side_name$(side) + " SIDE IS WINNING"
+    DIM message$ = side_name$(side) + " SIDE IS WINNING"
     IF rule = VICTORY_YEAR THEN
         CALL print_centered(10, "Confederates will win a technical victory")
     ELSE

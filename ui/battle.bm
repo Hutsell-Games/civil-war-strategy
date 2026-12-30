@@ -3,15 +3,13 @@
 SUB calculate_battle (attacker, defender, winner, loser)
     DIM attack_steps(7) AS INTEGER
     DIM defend_steps(8) AS INTEGER
-    DIM attack_strength AS INTEGER
-    DIM defend_strength AS INTEGER
     DIM rounds AS INTEGER
     DIM attacker_losses AS INTEGER
     DIM defender_losses AS INTEGER
     CALL battle_armies_ready(attacker, defender)
     CALL battle_strengths(attacker, defender, attack_steps(), defend_steps())
-    attack_strength = attack_steps(7)
-    defend_strength = defend_steps(8)
+    DIM attack_strength AS INTEGER = attack_steps(7)
+    DIM defend_strength AS INTEGER = defend_steps(8)
 
     CALL draw_map_marker(army_city(defender), 0, MapMark.Pointer)
     LOCATE 1, 1
@@ -42,13 +40,11 @@ END SUB
 
 ' The attacker's half of the right panel: its name, its size and each step of its strength.
 SUB draw_battle_attacker (attacker, attack_steps())
-    DIM col AS INTEGER
-    DIM side_color AS INTEGER
-    col = PANEL_TEXT_COL
+    DIM col AS INTEGER = PANEL_TEXT_COL
     COLOR COLOR_LIGHT_CYAN
     LOCATE 1, col
     PRINT "Attacker"
-    side_color = side_color_of(army_side(attacker))
+    DIM side_color AS INTEGER = side_color_of(army_side(attacker))
     COLOR side_color
     LOCATE 2, col
     PRINT army_name$(attacker)
@@ -65,11 +61,9 @@ END SUB
 
 ' The defender's half of the right panel, below the attacker's, in the other side's color.
 SUB draw_battle_defender (defender, defend_steps())
-    DIM col AS INTEGER
-    DIM side_color AS INTEGER
     DIM fort_label$
-    col = PANEL_TEXT_COL
-    side_color = side_color_of(army_side(defender))
+    DIM col AS INTEGER = PANEL_TEXT_COL
+    DIM side_color AS INTEGER = side_color_of(army_side(defender))
     COLOR COLOR_LIGHT_CYAN
     LOCATE 13, col
     PRINT "Defender"
@@ -122,9 +116,8 @@ END SUB
 ' The attacker's share of the two strengths, a / (a + d), in whole percent and at least 1, such as
 ' "62%". It is not the chance of winning, which is higher for the stronger side (TODO.md).
 FUNCTION battle_odds_text$ (attack_strength, defend_strength)
-    DIM odds!
     DIM odds_pct AS INTEGER
-    odds! = attack_strength / (attack_strength + defend_strength)
+    DIM odds! = attack_strength / (attack_strength + defend_strength)
     odds_pct = INT(100 * odds!)
     odds_pct = at_least(odds_pct, 1)
     battle_odds_text$ = _TRIM$(STR$(odds_pct)) + "%"
@@ -132,8 +125,7 @@ END FUNCTION
 
 ' The odds, boxed at the foot of the right panel.
 SUB draw_battle_odds (attack_strength, defend_strength)
-    DIM col AS INTEGER
-    col = PANEL_TEXT_COL
+    DIM col AS INTEGER = PANEL_TEXT_COL
     COLOR COLOR_YELLOW
     LOCATE 27, col
     PRINT "Odds:  "; battle_odds_text$(attack_strength, defend_strength);
@@ -179,7 +171,6 @@ END SUB
 ' The winner's flag and name in the right panel, and who defeats whom on the bottom line.
 SUB draw_battle_winner (defender, winner, loser)
     DIM winner_label$
-    DIM winner_side AS INTEGER
     winner_label$ = "UNION"
     IF army_side(winner) = SIDE_REBEL THEN
         winner_label$ = "REBEL"
@@ -191,15 +182,14 @@ SUB draw_battle_winner (defender, winner, loser)
     PRINT "in"
     LOCATE 5, 69
     PRINT city_name$(army_city(defender))
-    winner_side = army_side(winner)
+    DIM winner_side AS INTEGER = army_side(winner)
     CALL draw_large_flag(winner_side, 0, 0)
     CALL say(army_name$(winner) + " defeats " + army_name$(loser) + " in " + city_name$(army_city(defender)), PAUSE_LONG)
 END SUB
 
 ' Both sides' losses on the top line, in troops and as a percentage of each army.
 SUB draw_battle_losses (attacker, defender, attacker_losses, defender_losses)
-    DIM side_color AS INTEGER
-    side_color = side_color_of(army_side(attacker))
+    DIM side_color AS INTEGER = side_color_of(army_side(attacker))
     COLOR side_color
     LOCATE 1, 1
     PRINT "Attack Loss: ";
@@ -217,10 +207,8 @@ END SUB
 ' The star marks the attacker. Each army shows its losses and its size before them, in troops. The
 ' attacker's text ends in a space, so a winning attacker's is followed by two.
 FUNCTION battle_history_line$ (attacker, defender, winner, loser, attacker_losses, defender_losses)
-    DIM attacker_text$
-    DIM defender_text$
-    attacker_text$ = " (" + troops_text$(attacker_losses) + "/" + troops_text$(army_size(attacker)) + ") "
-    defender_text$ = " (" + troops_text$(defender_losses) + "/" + troops_text$(army_size(defender)) + ")"
+    DIM attacker_text$ = " (" + troops_text$(attacker_losses) + "/" + troops_text$(army_size(attacker)) + ") "
+    DIM defender_text$ = " (" + troops_text$(defender_losses) + "/" + troops_text$(army_size(defender)) + ")"
     IF winner = defender THEN
         battle_history_line$ = city_name$(army_city(defender)) + ": " + army_name$(winner) + defender_text$ + " defeats *" + army_name$(loser) + attacker_text$
     ELSE
